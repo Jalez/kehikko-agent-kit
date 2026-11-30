@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.json",
-  "compilerOptions": { "module": "Preserve", "moduleResolution": "bundler", "rootDir": "..", "noEmit": true, "types": ["bun"] },
-  "include": ["."]
+  "compilerOptions": { "module": "Preserve", "moduleResolution": "bundler", "rootDir": "..", "noEmit": true, "allowImportingTsExtensions": true, "types": ["bun"] },
+  "include": [".", "../dev"]
 }

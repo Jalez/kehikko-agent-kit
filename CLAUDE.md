@@ -11,12 +11,16 @@ you add a rule, never loosen it to let a file in.
   differed.
 - A difference between the copies is either a program's behaviour (it stays in the module) or drift (fix
   it there, in its own PR, before the move). Never settle one silently by which copy was moved.
+- Anything for agents works in all five agent modules, by the same mechanism, never one program's feature.
+  A program that cannot do a part says so and reaches the same outcome another way; its own shortcut is
+  at most an extra on top.
 - A move changes nothing: same routes, same output, same page, same bytes on disk.
 
 ## What must not be
 
 - **A program, a vendor or a module, by name or by id.** No `if (id === …)`, not even in a comment. What
-  differs is passed in by the module.
+  differs is passed in by the module. (What is shipped, `src/` and `dist/`; `dev/` names the modules it
+  opens PRs in.)
 - CLI flags, finding and installing a program, hooks and their formats and scripts, transcript and
   database readers, reading a program's status, skill translation, models and modes, what counts as a
   secret in argv, anything near credentials, uninstall lists.
@@ -51,5 +55,14 @@ A version is an annotated `vX.Y.Z` tag on `main`; modules install the tag. Nobod
 2. Merge. `ci.yml`'s `tag` job tags the pushed commit when the version is newer than every `v*` tag and its
    entry exists.
 3. Then each module takes it in its own PR, with a version of its own. A tag is never moved or deleted.
+   `dev/bump.ts` opens those PRs with the login that is already there (no token, no workflow):
+
+   ```
+   bun dev/bump.ts v0.1.1 --modules vibe,opencode --note note.md --dry-run   # then without --dry-run
+   ```
+
+   The pilots first, the rest after. The note is what a person reads: true of every module named, and
+   "Internal: nothing looks or works differently." when that is so. It moves a pin that is there; adopting
+   the kit is a PR by hand, and so is a change that is not a fix, or going back. It merges and tags nothing.
 
 A kit release never needs a module restarted at once: a module takes it when it next stops or restarts.
