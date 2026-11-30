@@ -1,0 +1,55 @@
+# kehikot-agent-kit — notes for agents
+
+What Kehikot's agent modules share. README.md says what is in it and how a module uses it, CHANGELOG.md
+what each version added. `test/rules.test.ts` holds the rules below that a machine can hold; add to it when
+you add a rule, never loosen it to let a file in.
+
+## What may be shared
+
+- Code that is the same in the modules today and has no reason to differ: moved here as it is, with its
+  comments and its tests, then deleted in the modules. Compare the copies first, and say in the PR what
+  differed.
+- A difference between the copies is either a program's behaviour (it stays in the module) or drift (fix
+  it there, in its own PR, before the move). Never settle one silently by which copy was moved.
+- A move changes nothing: same routes, same output, same page, same bytes on disk.
+
+## What must not be
+
+- **A program, a vendor or a module, by name or by id.** No `if (id === …)`, not even in a comment. What
+  differs is passed in by the module.
+- CLI flags, finding and installing a program, hooks and their formats and scripts, transcript and
+  database readers, reading a program's status, skill translation, models and modes, what counts as a
+  secret in argv, anything near credentials, uninstall lists.
+- `manifest.ts`, ids, ports, icons, `intro.json`, notes, `plugin/`, stand-in binaries.
+- A running process, a store, or state on disk shared between modules. Each module is its own server.
+
+## How the code is written
+
+- **No `import.meta.dirname`, or any other way to ask where a file is.** A bundler does not rewrite it, so
+  it is this package's folder from source and the module's once bundled. A script stays in the module and
+  its path is passed in.
+- **Page code (`src/page/`) never imports anything else of this package**, nor anything a browser lacks.
+  The module's page imports `kehikot-agent-kit/page/…` only.
+- **Everything imported is a peer** (protocol, react, …), marked optional in `peerDependenciesMeta` so it is
+  never fetched from a registry. No `dependencies`, no install scripts.
+- **The protocol floor** is the lower end of the peer range. The protocol in `devDependencies` is pinned to
+  exactly that tag, so using something newer fails here; raise both together, and say so in the CHANGELOG.
+  A module asserts that the protocol it pins is in the range: the release order check
+  (`protocol-order`) reads only the module's own pin.
+- The protocol's checks (`kehikot-check-agent`, `-door-config`, `-addresses`) and the host's `check:storage`
+  skip `node_modules`. **Nothing they look at (server, doors, storage, the wake after a restart, a raw
+  `fetch('./api/…')`) moves here until they follow the package.**
+- Tailwind skips `node_modules`: before the first component moves, each module's `index.css` needs
+  `@source` for this package's `dist`, and a build test for one of its classes.
+
+## Releasing
+
+A version is an annotated `vX.Y.Z` tag on `main`; modules install the tag. Nobody tags by hand.
+
+1. In the PR: bump `version` in `package.json`, add the `## X.Y.Z — <date>` entry at the top of
+   CHANGELOG.md with its `Kind:` line, rebuild `dist/`. A CI- or docs-only change bumps nothing.
+2. Merge. `ci.yml`'s `tag` job tags the pushed commit when the version is newer than every `v*` tag and its
+   entry exists.
+3. Then each module takes it in its own PR, with a version of its own. A tag is never moved or deleted.
+
+A kit release never needs a module restarted at once: a module takes it when it next stops or restarts.

@@ -1,0 +1,91 @@
+# Every push to main and every pull request: on a pull request, check that a
+# version bump matches the Kind its CHANGELOG entry declares (semver,
+# Jalez/kehikko-desktop/.github/actions/version-kind); build, prove the
+# committed dist/ is what the source builds, typecheck, test on the oldest
+# protocol this package says it runs on (the one in the lock), and again on the
+# newest. Then, on a push to main only, tag the release: when package.json's
+# version is newer than every vX.Y.Z tag and CHANGELOG.md has its "## X.Y.Z"
+# entry, the annotated tag vX.Y.Z is created on the pushed commit
+# (Jalez/kehikko-desktop/.github/actions/tag-on-merge). The modules install a
+# tag (`#vX.Y.Z`), so the tag is the release. Nobody tags by hand.
+#
+# dist/ is committed because the modules install this package straight from git
+# and nothing builds it there. A dist/ that has drifted from src/ ships old code
+# without an error anywhere, so that is the check that matters most here.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push cancels an older pull request run, never a run on main: that
+# one may be about to tag a release.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: The version matches its kind
+        if: github.event_name == 'pull_request'
+        uses: Jalez/kehikko-desktop/.github/actions/version-kind@main
+        with:
+          changelog: CHANGELOG.md
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Build
+        run: bun run build
+
+      - name: The committed dist/ matches the source
+        run: |
+          git diff --exit-code dist
+          # and nothing new or left over: an untracked file is a build nobody committed
+          test -z "$(git status --porcelain dist)" || { git status --porcelain dist; exit 1; }
+
+      - name: Typecheck on the oldest protocol
+        run: bun run typecheck
+
+      - name: Test on the oldest protocol
+        run: bun test
+
+      # The peer range says every 2.x from the floor up, so both ends are run.
+      - name: Typecheck and test on the newest protocol
+        run: |
+          newest="$(git ls-remote --tags --refs https://github.com/Jalez/kehikko-protocol.git 'v2.*' | sed 's#.*refs/tags/##' | sort -V | tail -1)"
+          echo "The newest protocol is $newest."
+          bun add --dev --no-save "kehikot-module-protocol@git+https://github.com/Jalez/kehikko-protocol.git#$newest"
+          test "v$(jq -r .version node_modules/kehikot-module-protocol/package.json)" = "$newest"
+          bun run typecheck
+          bun test
+
+  tag:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: agent-kit-tag
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: Jalez/kehikko-desktop/.github/actions/tag-on-merge@main
+        with:
+          changelog: CHANGELOG.md
