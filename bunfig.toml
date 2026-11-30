@@ -1,0 +1,4 @@
+# A document for every test file, registered once (test/setup.ts).
+[test]
+preload = ["./test/setup.ts"]
+root = "./test"

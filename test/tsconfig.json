@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "module": "Preserve", "moduleResolution": "bundler", "rootDir": "..", "noEmit": true, "types": ["bun"] },
+  "include": ["."]
+}

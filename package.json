@@ -1,0 +1,60 @@
+{
+  "name": "kehikot-agent-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
+  "type": "module",
+  "exports": {
+    "./page/frames": {
+      "types": "./dist/page/frames.d.ts",
+      "default": "./dist/page/frames.js"
+    },
+    "./page/keep-last": {
+      "types": "./dist/page/keep-last.d.ts",
+      "default": "./dist/page/keep-last.js"
+    },
+    "./page/let-go": {
+      "types": "./dist/page/let-go.d.ts",
+      "default": "./dist/page/let-go.js"
+    },
+    "./page/settle-size": {
+      "types": "./dist/page/settle-size.d.ts",
+      "default": "./dist/page/settle-size.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p test/tsconfig.json",
+    "test": "bun run build && bun test"
+  },
+  "peerDependencies": {
+    "kehikot-module-protocol": ">=2.42.0 <3",
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "kehikot-module-protocol": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@happy-dom/global-registrator": "^20.12.0",
+    "@types/bun": "latest",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.5",
+    "kehikot-module-protocol": "git+https://github.com/Jalez/kehikko-protocol.git#v2.42.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "typescript": "^5.7.0",
+    "zod": "^3.25.76"
+  }
+}

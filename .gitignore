@@ -1,0 +1,4 @@
+node_modules
+.DS_Store
+
+# `dist` is committed on purpose: see README.md, "dist/ is committed".
