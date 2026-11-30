@@ -43,4 +43,4 @@ bun run typecheck
 bun run test        # builds dist/ first
 ```
 
-Not published to npm.
+MIT (LICENSE). Not published to npm.
