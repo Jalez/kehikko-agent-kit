@@ -7,6 +7,18 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.1.1 — 2026-12-02
+
+Kind: feature
+
+`page/land-on`: Go to it from Kehikot's Inbox (protocol 2.119.0) lands on the question in its conversation,
+the same way in every agent module. `landOn(terminal, search, question, { live, cannot })` leaves the screen
+on a question drawn now (the foot), or on the last line of a question the agent asked (searched from the
+bottom), and otherwise says in the module's words that the conversation is open and the question further
+up. `releaseGate()` drops a held key's repeats from the landing until a key is let go, so the key that
+pressed Go is never typed into the conversation. Nothing is ever typed. Page code; the protocol floor is
+unchanged (2.42.0): it imports nothing.
+
 ## 0.1.0 — 2026-11-30
 
 Kind: feature

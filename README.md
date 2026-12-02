@@ -8,6 +8,7 @@ knows no program, no vendor and no module.
 |---|---|
 | `kehikot-agent-kit/page/frames` | `keepFramesComing`: draws a frame the window owes, from a timer |
 | `kehikot-agent-kit/page/keep-last` | `useKeepLast`, `lastRow`: the last line kept out from under the host's rows, with no resize |
+| `kehikot-agent-kit/page/land-on` | `landOn`, `releaseGate`: Go to it lands on the question in its conversation, or says why not; a held key is never typed into it |
 | `kehikot-agent-kit/page/let-go` | `letGo`: a socket let go of before it has opened, which is not a failure |
 | `kehikot-agent-kit/page/settle-size` | `settleSize`: one resize for a container that is still moving |
 
