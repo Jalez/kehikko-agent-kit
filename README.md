@@ -9,13 +9,14 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/page/frames` | `keepFramesComing`: draws a frame the window owes, from a timer |
 | `kehikot-agent-kit/page/keep-last` | `useKeepLast`, `lastRow`: the last line kept out from under the host's rows, with no resize |
 | `kehikot-agent-kit/page/land-on` | `landOn`, `releaseGate`: Go to it lands on the question in its conversation, or says why not; a held key is never typed into it |
+| `kehikot-agent-kit/page/session-view` | `sessionOf`, `onOpenedLand`: the `agent.tasks` view shows any conversation by its own id, and lands when the host's `opened` carries `go` |
 | `kehikot-agent-kit/page/let-go` | `letGo`: a socket let go of before it has opened, which is not a failure |
 | `kehikot-agent-kit/page/settle-size` | `settleSize`: one resize for a container that is still moving |
 
 ## Using it
 
 ```json
-"kehikot-agent-kit": "git+https://github.com/Jalez/kehikko-agent-kit.git#v0.1.0"
+"kehikot-agent-kit": "git+https://github.com/Jalez/kehikko-agent-kit.git#v0.2.0"
 ```
 
 An exact tag, always. `bun install --frozen-lockfile` needs no credentials: the lock resolves it by commit
