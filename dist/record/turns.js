@@ -186,10 +186,11 @@ export class TurnRecorder {
         }
         if (one.done)
             return;
-        const held = (one.held ??= { token: heard.token, words: [], ends: [] });
-        const words = typeof heard.words === 'string' ? heard.words.trim() : '';
-        if (words && words !== one.lastWords && !held.words.includes(words))
-            held.words.push(words);
+        const held = (one.held ??= { token: heard.token, words: [], read: null, ends: [] });
+        if (typeof heard.words === 'function')
+            held.read = heard.words;
+        else
+            this.hear(one, held, heard.words);
         held.ends.push(heard.end);
         this.schedule(conversation, one);
     }
@@ -220,6 +221,12 @@ export class TurnRecorder {
             if (one.held && !one.done)
                 await this.flush(conversation, one);
         }
+    }
+    /** Words heard, unless they are the ones said last or already held. */
+    hear(one, held, words) {
+        const said = typeof words === 'string' ? words.trim() : '';
+        if (said && said !== one.lastWords && !held.words.includes(said))
+            held.words.push(said);
     }
     drop(conversation) {
         const one = this.conversations.get(conversation);
@@ -266,6 +273,8 @@ export class TurnRecorder {
             one.done = true;
             return;
         }
+        if (held.read)
+            this.hear(one, held, await held.read().catch(() => null));
         const entries = [];
         const firsts = held.words.map((words) => summaryLine(words, place.project)).filter(Boolean);
         /* One prompt: its first line, a few more under it. Several in one burst: each one's first line, the first on top. */

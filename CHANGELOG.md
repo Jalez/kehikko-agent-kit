@@ -14,7 +14,7 @@ Kind: feature
 `record/turns`: a conversation started for a step adds each of its turns to that step's record (protocol
 2.124.0, `record.add`), the same way in every agent module. `TurnRecorder.turn(conversation, { token, end,
 words })` when a turn ends: the person's words as a `said` row (`person: true`), when the module can read
-them, and what the agent's turn came to as a `did` row, said from the `TurnEnd` the module already made for
+them (`words` may be a reader, called only when the rows are added and only for a conversation with a step), and what the agent's turn came to as a `did` row, said from the `TurnEnd` the module already made for
 the Inbox (what the agent declared with `tell_finished`, or how the turn ended). One line each, at most the
 protocol's line (`RECORD_LINE`), a few lines under it at most; an address, a folder outside the project and
 anything that looks like a secret are left out (`redact`); never a transcript or a tool's output. The step is

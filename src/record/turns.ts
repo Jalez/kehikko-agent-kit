@@ -191,13 +191,19 @@ export interface TurnHeard {
   token: string
   /** How the turn ended, as `turnEnd` said it for the Inbox. */
   end: Pick<TurnEnd, 'event' | 'label' | 'detail'>
-  /** The person's latest words in the conversation, as the program's own record says them; null when the module cannot read them. */
-  words?: string | null
+  /**
+   * The person's latest words in the conversation, as the program's own record says them; null when the
+   * module cannot read them. A function is read only when the rows are added, and only for a conversation
+   * that has a step: a conversation started for none costs no read.
+   */
+  words?: string | null | (() => Promise<string | null>)
 }
 
 interface Held {
   token: string
   words: string[]
+  /** The latest way to read the words, read when the rows are added. */
+  read: (() => Promise<string | null>) | null
   ends: Array<Pick<TurnEnd, 'event' | 'label' | 'detail'>>
 }
 
@@ -259,9 +265,9 @@ export class TurnRecorder {
       while (this.conversations.size > MOST_CONVERSATIONS) this.drop(this.conversations.keys().next().value!)
     }
     if (one.done) return
-    const held = (one.held ??= { token: heard.token, words: [], ends: [] })
-    const words = typeof heard.words === 'string' ? heard.words.trim() : ''
-    if (words && words !== one.lastWords && !held.words.includes(words)) held.words.push(words)
+    const held = (one.held ??= { token: heard.token, words: [], read: null, ends: [] })
+    if (typeof heard.words === 'function') held.read = heard.words
+    else this.hear(one, held, heard.words)
     held.ends.push(heard.end)
     this.schedule(conversation, one)
   }
@@ -287,6 +293,12 @@ export class TurnRecorder {
       one.timer = null
       if (one.held && !one.done) await this.flush(conversation, one)
     }
+  }
+
+  /** Words heard, unless they are the ones said last or already held. */
+  private hear(one: Conversation, held: Held, words: string | null | undefined): void {
+    const said = typeof words === 'string' ? words.trim() : ''
+    if (said && said !== one.lastWords && !held.words.includes(said)) held.words.push(said)
   }
 
   private drop(conversation: string): void {
@@ -331,6 +343,7 @@ export class TurnRecorder {
       one.done = true
       return
     }
+    if (held.read) this.hear(one, held, await held.read().catch(() => null))
     const entries: TurnEntry[] = []
     const firsts = held.words.map((words) => summaryLine(words, place.project)).filter(Boolean)
     /* One prompt: its first line, a few more under it. Several in one burst: each one's first line, the first on top. */

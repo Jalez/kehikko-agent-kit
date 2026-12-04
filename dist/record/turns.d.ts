@@ -107,8 +107,12 @@ export interface TurnHeard {
     token: string;
     /** How the turn ended, as `turnEnd` said it for the Inbox. */
     end: Pick<TurnEnd, 'event' | 'label' | 'detail'>;
-    /** The person's latest words in the conversation, as the program's own record says them; null when the module cannot read them. */
-    words?: string | null;
+    /**
+     * The person's latest words in the conversation, as the program's own record says them; null when the
+     * module cannot read them. A function is read only when the rows are added, and only for a conversation
+     * that has a step: a conversation started for none costs no read.
+     */
+    words?: string | null | (() => Promise<string | null>);
 }
 /**
  * Adds each turn of a conversation started for a step to that step's record. One per module process;
@@ -131,6 +135,8 @@ export declare class TurnRecorder {
     forget(conversation: string): Promise<void>;
     /** Everything held is added now (a test, or the process stopping). */
     settle(): Promise<void>;
+    /** Words heard, unless they are the ones said last or already held. */
+    private hear;
     private drop;
     private schedule;
     private flush;

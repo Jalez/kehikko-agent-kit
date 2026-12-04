@@ -205,3 +205,26 @@ describe('the recorder', () => {
     await recorder.settle()
   })
 })
+
+describe('words read only when they are wanted', () => {
+  test('a reader is called when the rows are added, and never for a conversation with no step', async () => {
+    let reads = 0
+    const reader = async () => {
+      reads += 1
+      return 'Fix the login'
+    }
+    const none = world({ place: { project: PROJECT, step: null } })
+    none.recorder.turn('c1', { token: TOKEN, end: done(), words: reader })
+    await none.settle()
+    expect(reads).toBe(0)
+    const w = world()
+    w.recorder.turn('c1', { token: TOKEN, end: done(), words: reader })
+    await w.settle()
+    expect(reads).toBe(1)
+    expect(w.kinds()).toEqual(['said', 'did'])
+    await w.pass(20_000)
+    w.recorder.turn('c1', { token: TOKEN, end: done(), words: reader })
+    await w.settle()
+    expect(w.kinds()).toEqual(['said', 'did', 'did'])
+  })
+})
