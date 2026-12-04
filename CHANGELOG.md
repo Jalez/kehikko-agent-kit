@@ -7,6 +7,23 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.2.1 — 2026-12-05
+
+Kind: feature
+
+`record/turns`: a conversation started for a step adds each of its turns to that step's record (protocol
+2.124.0, `record.add`), the same way in every agent module. `TurnRecorder.turn(conversation, { token, end,
+words })` when a turn ends: the person's words as a `said` row (`person: true`), when the module can read
+them (`words` may be a reader, called only when the rows are added and only for a conversation with a step), and what the agent's turn came to as a `did` row, said from the `TurnEnd` the module already made for
+the Inbox (what the agent declared with `tell_finished`, or how the turn ended). One line each, at most the
+protocol's line (`RECORD_LINE`), a few lines under it at most; an address, a folder outside the project and
+anything that looks like a secret are left out (`redact`); never a transcript or a tool's output. The step is
+what the host's place answer says (`placeOf`), never the module's record alone: no step, no row. Turns that
+end within `TURN_GAP_MS` of the last ones are added together, so a burst is one row per kind. A host that
+does not answer `record.add` is not asked again for `OLDER_HOST_MS`, and nothing fails; a step or token the
+host will not take ends that conversation's rows. The module passes in the host calls (`placeOf`, `add`):
+nothing here asks a host itself. The protocol floor is unchanged (2.120.0).
+
 ## 0.2.0 — 2026-12-04
 
 Kind: breaking

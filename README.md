@@ -12,11 +12,12 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/page/session-view` | `sessionOf`, `onOpenedLand`: the `agent.tasks` view shows any conversation by its own id, and lands when the host's `opened` carries `go` |
 | `kehikot-agent-kit/page/let-go` | `letGo`: a socket let go of before it has opened, which is not a failure |
 | `kehikot-agent-kit/page/settle-size` | `settleSize`: one resize for a container that is still moving |
+| `kehikot-agent-kit/record/turns` | `TurnRecorder`, `saidEntry`, `didLine`, `redact`: a conversation started for a step adds each turn to the step's record (protocol 2.124.0), one summary line per turn, throttled, silent on an older host |
 
 ## Using it
 
 ```json
-"kehikot-agent-kit": "git+https://github.com/Jalez/kehikko-agent-kit.git#v0.2.0"
+"kehikot-agent-kit": "git+https://github.com/Jalez/kehikko-agent-kit.git#v0.2.1"
 ```
 
 An exact tag, always. `bun install --frozen-lockfile` needs no credentials: the lock resolves it by commit
