@@ -19,6 +19,8 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/record/restart` | `restartOf`, `hadTurn`, `resumeWhen`: one restart state (`turned`, `resumeLine`) |
 | `kehikot-agent-kit/serve/top` | `topOf`, `settledTop`: a sub-agent's conversation resolves to its parent, from the lineage a module reads |
 | `kehikot-agent-kit/serve/settings` | `agentSettingFields`, `agentSettingsOf`, `agentSettingIssue`: one settings shape and order |
+| `kehikot-agent-kit/serve/folder` | `startFolder`, `resumeFolder`, `folderOf`: a conversation runs in the folder the host sent, and resumes there or is refused in words |
+| `kehikot-agent-kit/serve/live` | `liveState`: the one live state, from what the program says and what the person did |
 | `kehikot-agent-kit/serve/names` | `saidName`, `placeName`, `sessionName`, `inboxLabel`: one conversation name |
 | `kehikot-agent-kit/serve/told` | `decisionReply`, `endReply`: what `tell_finished` is answered |
 | `kehikot-agent-kit/serve/work-queue` | `WorkQueueLookup`, `restartNote`, `unguardedSaid`: the work queue as the host names it, kept where the module says |
@@ -27,7 +29,7 @@ knows no program, no vendor and no module.
 ## Using it
 
 ```json
-"kehikot-agent-kit": "git+https://github.com/Jalez/kehikko-agent-kit.git#v0.3.0"
+"kehikot-agent-kit": "git+https://github.com/Jalez/kehikko-agent-kit.git#v0.3.2"
 ```
 
 An exact tag, always. `bun install --frozen-lockfile` needs no credentials: the lock resolves it by commit

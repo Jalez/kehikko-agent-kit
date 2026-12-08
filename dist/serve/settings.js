@@ -1,7 +1,11 @@
 import { ACT_ON_MESSAGES_SETTING, REMIND_TURN_SETTING, WAKE_ON_MESSAGES_SETTING, settingValueIssue, settingsDeclarationSchema } from 'kehikot-module-protocol';
 export const AGENT_DEFAULTS = { resumeCutOff: true, model: '', folders: [], wakeOnMessages: true, actOnMessages: true, remindTurnEnd: true };
-/** A model as a program takes one: one word, no spaces or quotes (`provider/model`, `name[1m]`, `name@version` included). */
-export const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/@[\]-]{0,79}$/;
+/**
+ * A model as a program takes one: one name, no quotes or control characters, never starting with a dash —
+ * `provider/model`, `name[1m]`, `name@version`, and a name with spaces and brackets ("Flash 3 (High)"),
+ * which a program is passed as one argument.
+ */
+export const MODEL = /^[A-Za-z0-9][A-Za-z0-9 ._:/@()[\]-]{0,79}$/;
 /** The declarations, in their one order: `extras` (a program's own switches) after the model, `after` at the end. */
 export function agentSettingFields(words, extras = [], after = []) {
     return settingsDeclarationSchema.parse([
@@ -19,7 +23,7 @@ export function agentSettingFields(words, extras = [], after = []) {
 export function modelIssue(value) {
     if (value === '')
         return null;
-    return typeof value === 'string' && MODEL.test(value) ? null : 'A model is one word, as the program names it.';
+    return typeof value === 'string' && MODEL.test(value) ? null : 'A model is one name, as the program names it.';
 }
 /**
  * Why `value` cannot be setting `key`, or null: unknown keys, the protocol's type check, and a model's

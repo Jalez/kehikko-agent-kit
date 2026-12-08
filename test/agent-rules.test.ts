@@ -6,6 +6,8 @@ import { hadTurn, restartOf, resumeWhen } from '../src/record/restart.ts'
 import { inboxLabel, isPlaceName, placeName, saidName, sessionName } from '../src/serve/names.ts'
 import { AGENT_DEFAULTS, agentSettingFields, agentSettingIssue, agentSettingsOf, modelIssue } from '../src/serve/settings.ts'
 import { settledTop, topOf, type Lineage } from '../src/serve/top.ts'
+import { folderOf, resumeFolder, startFolder } from '../src/serve/folder.ts'
+import { liveState } from '../src/serve/live.ts'
 import { WorkQueueLookup, readWorkQueue, restartNote } from '../src/serve/work-queue.ts'
 
 describe('the remembered "Open a copy anyway / Leave it" answer', () => {
@@ -97,14 +99,14 @@ describe('one settings shape', () => {
   })
 
   test('read off a file: the default for what it cannot be', () => {
-    const read = agentSettingsOf({ resumeCutOff: false, model: 'bad model', wakeOnMessages: 'yes', folders: ['/x'] }, fields, (raw) => (Array.isArray(raw) ? raw : []))
+    const read = agentSettingsOf({ resumeCutOff: false, model: 'bad "model"', wakeOnMessages: 'yes', folders: ['/x'] }, fields, (raw) => (Array.isArray(raw) ? raw : []))
     expect(read).toEqual({ ...AGENT_DEFAULTS, resumeCutOff: false, folders: ['/x'] })
     expect(agentSettingsOf({ model: 'opus[1m]' }, fields, () => []).model).toBe('opus[1m]')
   })
 
-  test('a model is one word; folders are the module’s to check', () => {
+  test('a model is one name; folders are the module’s to check', () => {
     expect(modelIssue('provider/model-5.5')).toBeNull()
-    expect(modelIssue('two words')).not.toBeNull()
+    expect(modelIssue('-two')).not.toBeNull()
     expect(agentSettingIssue(fields, 'folders', ['/'], () => 'no')).toBe('no')
     expect(agentSettingIssue(fields, 'nope', 1, () => null)).toContain('no setting')
   })
@@ -140,4 +142,61 @@ describe('the work queue, kept where the module says', () => {
     expect(readWorkQueue({ nope: 1 })).toBeNull()
     expect(restartNote(descriptor, null)).toContain('(lane_take and the others)')
   })
+})
+
+describe('where a conversation runs: the folder the host sent, and the same folder on every resume', () => {
+  const ok = (folder: string) => ({ ok: true as const, folder, env: { GIT_CEILING_DIRECTORIES: folder.slice(0, folder.lastIndexOf('/')) } })
+  const check = (folder: string) => (folder === '/w/space' ? ok(folder) : { ok: false as const, why: 'It is not a worktree of this project.' })
+
+  test('a start with no folder runs in the project; with one, there, bounded, or is declined in words', () => {
+    expect(startFolder('/p', undefined, check)).toEqual({ ok: true, cwd: '/p', env: {}, folder: null })
+    expect(startFolder('/p', '/w/space', check)).toEqual({ ok: true, cwd: '/w/space', env: { GIT_CEILING_DIRECTORIES: '/w' }, folder: '/w/space' })
+    for (const bad of ['/elsewhere', '', 5]) {
+      const said = startFolder('/p', bad, check)
+      expect(said.ok).toBe(false)
+      expect(!said.ok && said.why.length).toBeGreaterThan(3)
+    }
+  })
+
+  test('a resume runs where it was started, checked again, or is refused naming the folder — never in the project', () => {
+    expect(resumeFolder('/p', '/w/space', check)).toMatchObject({ ok: true, cwd: '/w/space', folder: '/w/space' })
+    expect(resumeFolder('/p', null, check)).toEqual({ ok: true, cwd: '/p', env: {}, folder: null })
+    const gone = resumeFolder('/p', '/w/removed', check)
+    expect(gone.ok).toBe(false)
+    expect(!gone.ok && gone.why).toContain('/w/removed')
+  })
+
+  test('the folder kept in a record reads back as an absolute path, or not at all', () => {
+    expect(folderOf({ folder: '/w/space' })).toEqual({ folder: '/w/space' })
+    for (const bad of [undefined, null, {}, { folder: 'rel' }, { folder: 3 }, { folder: '/a\nb' }]) expect(folderOf(bad)).toEqual({})
+  })
+})
+
+describe('the live state: worked out from what the program says and what the person did', () => {
+  const base = { said: null, turned: true, looking: false, looked: false } as const
+
+  test('the program’s words win; the screen is read only when it said nothing', () => {
+    expect(liveState(null, { ...base, said: 'working', screen: 'finished' })?.state).toBe('working')
+    expect(liveState(null, { ...base, screen: 'finished' })?.state).toBe('finished')
+    expect(liveState('working', { ...base })).toBeNull()
+    expect(liveState('working', { ...base, said: 'working' })).toBeNull()
+  })
+
+  test('no question before a first turn; working or finishing is a turn', () => {
+    expect(liveState(null, { ...base, turned: false, said: 'needs-you' })).toBeNull()
+    expect(liveState(null, { ...base, turned: false, said: 'working' })).toEqual({ state: 'working', turned: true, seen: false })
+    expect(liveState('working', { ...base, said: 'needs-you' })?.state).toBe('needs-you')
+  })
+
+  test('seen is on screen now, or a question looked at before', () => {
+    expect(liveState('working', { ...base, said: 'needs-you', looked: true })?.seen).toBe(true)
+    expect(liveState('working', { ...base, said: 'finished', looked: true })?.seen).toBe(false)
+    expect(liveState('working', { ...base, said: 'finished', looking: true })?.seen).toBe(true)
+  })
+})
+
+test('a model name may have spaces and brackets, never a leading dash or a quote', () => {
+  expect(modelIssue('Flash 3 (High)')).toBeNull()
+  expect(modelIssue('anthropic/claude-sonnet-5-5')).toBeNull()
+  for (const bad of ['--yolo', '"x"', ' x', 'a\nb']) expect(modelIssue(bad)).not.toBeNull()
 })

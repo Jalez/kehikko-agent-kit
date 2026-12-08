@@ -29,8 +29,12 @@ export interface AgentSettings {
 
 export const AGENT_DEFAULTS: AgentSettings = { resumeCutOff: true, model: '', folders: [], wakeOnMessages: true, actOnMessages: true, remindTurnEnd: true }
 
-/** A model as a program takes one: one word, no spaces or quotes (`provider/model`, `name[1m]`, `name@version` included). */
-export const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/@[\]-]{0,79}$/
+/**
+ * A model as a program takes one: one name, no quotes or control characters, never starting with a dash —
+ * `provider/model`, `name[1m]`, `name@version`, and a name with spaces and brackets ("Flash 3 (High)"),
+ * which a program is passed as one argument.
+ */
+export const MODEL = /^[A-Za-z0-9][A-Za-z0-9 ._:/@()[\]-]{0,79}$/
 
 /** The words a program gives its common settings. */
 export interface AgentSettingWords {
@@ -59,7 +63,7 @@ export function agentSettingFields(words: AgentSettingWords, extras: readonly Se
 /** Why a model cannot be the setting, or null. */
 export function modelIssue(value: unknown): string | null {
   if (value === '') return null
-  return typeof value === 'string' && MODEL.test(value) ? null : 'A model is one word, as the program names it.'
+  return typeof value === 'string' && MODEL.test(value) ? null : 'A model is one name, as the program names it.'
 }
 
 /**
