@@ -7,6 +7,15 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.3.1 — 2026-12-08
+
+Kind: feature
+
+- `serve/between-tools`: messages and notices reach a session during a turn, at its next tool call, in all five
+  agent modules by one rule (Jalez/kehikko#558). Between tool calls a session is told what it would be told at a
+  prompt, and the host is asked only after it knocked for the session's project (`knocked`) or once a minute
+  (`BETWEEN_TOOLS_EVERY_MS`). Which hook runs between tool calls is the module's.
+
 ## 0.3.0 — 2026-12-08
 
 Kind: breaking
