@@ -7,6 +7,19 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.3.2 — 2026-12-08
+
+Kind: fix
+
+`serve/needs-you` (Jalez/kehikko#561): what a session that needs the person says in the Inbox, the same in
+every agent module. `activityPlace` is the item's place, always: the space by its whole path (`space`, at any
+depth), the epic and depth-2 space an older host reads, and the kehikko. A session in no space sends none.
+`needsYouDetail` says what it waits for (the permission's tool and command, or its question) and "not placed
+in a space" where that is so; a module that cannot tell says "can’t tell what it’s waiting for", never the
+generic "a permission or an answer". `needsYouQuestion` makes that the item's question, answered in the
+session, so the Inbox offers Go to it to that session in its place. Nothing in a module changes until it
+uses them.
+
 ## 0.3.1 — 2026-12-08
 
 Kind: feature
