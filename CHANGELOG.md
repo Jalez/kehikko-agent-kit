@@ -7,6 +7,17 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.3.4 — 2026-12-09
+
+Kind: feature
+
+- `serve/needs-you`: `activityPlace` says Root for a session in Root, the whole project: `space: []` with its
+  kehikko, as every space reference spells Root (protocol 2.142.0, Jalez/kehikko#561). Root is a place like
+  any other, so the host's Go to it goes there; `NOT_PLACED` is said only for a session with no place at all.
+  The protocol's client leaves Root out for a host that has not said it takes it (`activitySetResult.roots`).
+- The protocol floor is 2.142.0 (`peerDependencies`), so a module sending Root has the client that holds it
+  back from an older host.
+
 ## 0.3.3 — 2026-12-08
 
 Kind: feature
