@@ -54,3 +54,9 @@ export async function settledTop(id: string, lineageOf: LineageOf): Promise<stri
   const top = await topOf(id, lineageOf)
   return top && 'id' in top ? top.id : null
 }
+
+/** The close code a view is ended with when what a place recorded is a sub-agent's whose parent is not here. */
+export const CLOSED_ORPHANED = 4410
+
+/** Said then: what it was, and what to do. A close reason: at most 123 bytes. */
+export const ORPHANED = 'This was a helper agent inside a conversation that is not on this computer. Start a new conversation.'

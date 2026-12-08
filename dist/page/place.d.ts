@@ -47,8 +47,11 @@ export interface Place {
     parts: string[];
     /** The kehikko it is on, when there is one: kept beside the key, never part of it. */
     kehikko: Kehikko | null;
-    /** The space by ids, root first (`[]` is the root). What the place is filed under; from `epic` and `parts` when absent. */
-    space?: string[];
+    /**
+     * The space, root first (`[]` is the root): by ids, or by steps with what a person calls each. What the
+     * place is filed under, by its ids; from `epic` and `parts` when absent.
+     */
+    space?: readonly (string | SpaceStep)[];
 }
 /** One step of a space's path: an id, and what a person calls it when the host said. */
 export interface SpaceStep {
@@ -71,14 +74,15 @@ export declare function kehikkoOf(said: {
 /** The parts as a set: no duplicates, sorted, so picking order never matters. */
 export declare function sortedParts(parts: readonly string[]): string[];
 /**
- * The space a place stands for, by ids: its `space` when it says one, else its epic and its one part
- * (one picked part is standing in that part; several are picked within the epic), else the root.
- * The protocol's `placeSpaceIds`, written out because this file imports nothing.
+ * The space a place stands for, by ids: its `space` when it says one (`[]`, the root, included), else
+ * its epic and its one part (one picked part is standing in that part; several are picked within the
+ * epic), else the root. The protocol's `placeSpaceIds` but for an empty `space`, which the protocol reads
+ * as unsaid and this as the root a page said; written out because this file imports nothing.
  */
 export declare function spaceOf(place: {
     epic?: string | null;
     parts?: readonly string[];
-    space?: readonly string[];
+    space?: readonly (string | SpaceStep)[] | null;
 } | null | undefined): string[];
 /** The epic and parts a host that reads epics is told for a space (the protocol's `epicPartsOf`, without picks). */
 export declare function epicPartsOf(space: readonly string[]): {
@@ -90,18 +94,28 @@ export declare function samePlace(a: Parameters<typeof spaceOf>[0], b: Parameter
 /** A place spelled as releases before 2.133.0 filed it, its kehikko included. Read, and said to a host; never filed under. */
 export declare function olderKey(place: Place): string;
 /** An older key read back, or null for anything `olderKey` did not write. Strict: it must round-trip. */
-export declare function readOlderKey(key: string): Place | null;
+export declare function readOlderKey(key: string): (Omit<Place, 'space'> & {
+    space: SpaceStep[];
+}) | null;
 /** The key functions for one module: what every agent module files its places with. */
 export interface PlaceKeys {
     /** The one spelling of a place: its space's instance key. Stable: written in people's files. */
-    placeKey(place: Pick<Place, 'epic' | 'parts' | 'space'>): string;
+    placeKey(place: {
+        epic?: string | null;
+        parts?: readonly string[];
+        space?: Place['space'] | null;
+        kehikko?: Kehikko | null;
+    }): string;
     /** The key a space's ids are filed under. */
     spaceKey(space: readonly string[]): string;
     /**
-     * A key read back into a place, or null for anything this module never wrote. An instance key of
-     * this module, or any older spelling (which keeps the kehikko it named, beside the space).
+     * A key read back into a place, its space as steps with no names, or null for anything this module
+     * never wrote. An instance key of this module, or any older spelling (which keeps the kehikko it
+     * named, beside the space).
      */
-    readPlaceKey(key: string): Place | null;
+    readPlaceKey(key: string): (Omit<Place, 'space'> & {
+        space: SpaceStep[];
+    }) | null;
     /** The key a place is filed under now, for any key this module ever wrote; null for anything else. */
     spaceKeyOf(key: string): string | null;
 }
@@ -111,11 +125,13 @@ export declare function readSpace(raw: unknown): SpaceStep[] | undefined;
 /** Space ids off the wire, or undefined: a bounded list of ids (`[]` is the root). */
 export declare function readSpaceIds(raw: unknown): string[] | undefined;
 /**
- * The space a host's context stands in, by ids: the instance's when the host said one (protocol
- * 2.133.0), else `context.space`'s path, else from the epic and the picked parts (a host before
- * spaces). The root is `[]`. Never the kehikko.
+ * The space a host's context stands in, by ids: the root (`[]`) at the `project` scope — the project
+ * itself is the root space — else the instance's when the host said one (protocol 2.133.0), else
+ * `context.space`'s path, else from the epic and the picked parts (a host before spaces). Never the
+ * kehikko.
  */
 export declare function contextSpace(context: {
+    scope?: string | null;
     instance?: {
         space?: readonly string[];
     } | null;

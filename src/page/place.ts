@@ -45,8 +45,11 @@ export interface Place {
   parts: string[]
   /** The kehikko it is on, when there is one: kept beside the key, never part of it. */
   kehikko: Kehikko | null
-  /** The space by ids, root first (`[]` is the root). What the place is filed under; from `epic` and `parts` when absent. */
-  space?: string[]
+  /**
+   * The space, root first (`[]` is the root): by ids, or by steps with what a person calls each. What the
+   * place is filed under, by its ids; from `epic` and `parts` when absent.
+   */
+  space?: readonly (string | SpaceStep)[]
 }
 
 /** One step of a space's path: an id, and what a person calls it when the host said. */
@@ -83,13 +86,15 @@ export function sortedParts(parts: readonly string[]): string[] {
 }
 
 /**
- * The space a place stands for, by ids: its `space` when it says one, else its epic and its one part
- * (one picked part is standing in that part; several are picked within the epic), else the root.
- * The protocol's `placeSpaceIds`, written out because this file imports nothing.
+ * The space a place stands for, by ids: its `space` when it says one (`[]`, the root, included), else
+ * its epic and its one part (one picked part is standing in that part; several are picked within the
+ * epic), else the root. The protocol's `placeSpaceIds` but for an empty `space`, which the protocol reads
+ * as unsaid and this as the root a page said; written out because this file imports nothing.
  */
-export function spaceOf(place: { epic?: string | null; parts?: readonly string[]; space?: readonly string[] } | null | undefined): string[] {
+export function spaceOf(place: { epic?: string | null; parts?: readonly string[]; space?: readonly (string | SpaceStep)[] | null } | null | undefined): string[] {
   if (!place) return []
-  if (place.space && place.space.length > 0) return [...place.space]
+  /* A space that is said is the place, the root (`[]`) included; only a place that says none is read off its epic and parts. */
+  if (place.space) return place.space.map((step) => (typeof step === 'string' ? step : step.id))
   if (!place.epic) return []
   const parts = place.parts ?? []
   return parts.length === 1 ? [place.epic, parts[0]!] : [place.epic]
@@ -115,7 +120,7 @@ export function olderKey(place: Place): string {
 }
 
 /** An older key read back, or null for anything `olderKey` did not write. Strict: it must round-trip. */
-export function readOlderKey(key: string): Place | null {
+export function readOlderKey(key: string): (Omit<Place, 'space'> & { space: SpaceStep[] }) | null {
   const found = /^epic=([^;]+);parts=([^;]+);kehikko=([^;]+)$/.exec(key)
   if (!found) return null
   const [, epic = '', parts = '', kehikko = ''] = found
@@ -133,8 +138,11 @@ export function readOlderKey(key: string): Place | null {
     which = { id: Number(kehikko) }
   }
   const place: Place = { epic: epic === NONE ? null : epic, parts: ids, kehikko: which }
-  return olderKey(place) === key ? { ...place, space: spaceOf(place) } : null
+  return olderKey(place) === key ? { ...place, space: steps(spaceOf(place)) } : null
 }
+
+/** A space's ids as steps, with no names: what a key read back says. */
+const steps = (ids: readonly string[]): SpaceStep[] => ids.map((id) => ({ id }))
 
 /** The protocol's instance key: the space's ids joined by `/`, a colon, the module. */
 function instanceKey(space: readonly string[], module: string): string {
@@ -154,21 +162,22 @@ function readInstanceKey(key: string): { space: string[]; module: string } | nul
 }
 
 /** A place filed under an instance key: the space, and the epic and parts a host that reads them is told. */
-function placeOfSpace(space: string[]): Place {
-  return { ...epicPartsOf(space), kehikko: null, space }
+function placeOfSpace(space: string[]): Omit<Place, 'space'> & { space: SpaceStep[] } {
+  return { ...epicPartsOf(space), kehikko: null, space: steps(space) }
 }
 
 /** The key functions for one module: what every agent module files its places with. */
 export interface PlaceKeys {
   /** The one spelling of a place: its space's instance key. Stable: written in people's files. */
-  placeKey(place: Pick<Place, 'epic' | 'parts' | 'space'>): string
+  placeKey(place: { epic?: string | null; parts?: readonly string[]; space?: Place['space'] | null; kehikko?: Kehikko | null }): string
   /** The key a space's ids are filed under. */
   spaceKey(space: readonly string[]): string
   /**
-   * A key read back into a place, or null for anything this module never wrote. An instance key of
-   * this module, or any older spelling (which keeps the kehikko it named, beside the space).
+   * A key read back into a place, its space as steps with no names, or null for anything this module
+   * never wrote. An instance key of this module, or any older spelling (which keeps the kehikko it
+   * named, beside the space).
    */
-  readPlaceKey(key: string): Place | null
+  readPlaceKey(key: string): (Omit<Place, 'space'> & { space: SpaceStep[] }) | null
   /** The key a place is filed under now, for any key this module ever wrote; null for anything else. */
   spaceKeyOf(key: string): string | null
 }
@@ -176,7 +185,7 @@ export interface PlaceKeys {
 export function placeKeys(module: string): PlaceKeys {
   if (!MODULE.test(module)) throw new Error(`${module} is not a module id`)
   const spaceKey = (space: readonly string[]) => instanceKey(space, module)
-  const readPlaceKey = (key: string): Place | null => {
+  const readPlaceKey = (key: string): (Omit<Place, 'space'> & { space: SpaceStep[] }) | null => {
     if (typeof key !== 'string' || key.length > SPACE_DEPTH * 81 + 64) return null
     const read = readInstanceKey(key)
     if (read) return read.module === module ? placeOfSpace(read.space) : null
@@ -213,16 +222,19 @@ export function readSpaceIds(raw: unknown): string[] | undefined {
 }
 
 /**
- * The space a host's context stands in, by ids: the instance's when the host said one (protocol
- * 2.133.0), else `context.space`'s path, else from the epic and the picked parts (a host before
- * spaces). The root is `[]`. Never the kehikko.
+ * The space a host's context stands in, by ids: the root (`[]`) at the `project` scope — the project
+ * itself is the root space — else the instance's when the host said one (protocol 2.133.0), else
+ * `context.space`'s path, else from the epic and the picked parts (a host before spaces). Never the
+ * kehikko.
  */
 export function contextSpace(context: {
+  scope?: string | null
   instance?: { space?: readonly string[] } | null
   space?: { path: readonly { id: string }[] } | null
   epic?: string | null
   parts?: readonly { id: string; picked?: boolean }[] | readonly string[]
 }): string[] {
+  if (context.scope === 'project') return []
   const instance = readSpaceIds(context.instance?.space)
   if (instance) return instance
   if (context.space) return context.space.path.map((step) => step.id)

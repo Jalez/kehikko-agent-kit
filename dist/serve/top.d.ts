@@ -35,3 +35,7 @@ export declare const MOST_DEPTH = 8;
 export declare function topOf(id: string, lineageOf: LineageOf, most?: number): Promise<Top | null>;
 /** The conversation an id settles as: its top-level conversation, or null for none here (no record, or an orphan). */
 export declare function settledTop(id: string, lineageOf: LineageOf): Promise<string | null>;
+/** The close code a view is ended with when what a place recorded is a sub-agent's whose parent is not here. */
+export declare const CLOSED_ORPHANED = 4410;
+/** Said then: what it was, and what to do. A close reason: at most 123 bytes. */
+export declare const ORPHANED = "This was a helper agent inside a conversation that is not on this computer. Start a new conversation.";

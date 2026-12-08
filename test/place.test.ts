@@ -13,7 +13,7 @@ describe('a place is filed under its space’s instance key, the same at every d
       const key = keys.placeKey({ epic: null, parts: [], space })
       expect(key).toBe(instanceKey(space, M))
       expect(INSTANCE_KEY.test(key)).toBe(true)
-      expect(keys.readPlaceKey(key)?.space).toEqual(space)
+      expect(spaceOf(keys.readPlaceKey(key))).toEqual(space)
     }
   })
 
@@ -35,7 +35,8 @@ describe('a place is filed under its space’s instance key, the same at every d
   })
 
   test('the same comparison as the protocol’s', () => {
-    const pairs: [Parameters<typeof samePlace>[0], Parameters<typeof samePlace>[0]][] = [
+    type Said = { epic?: string | null; parts?: string[]; space?: string[] } | null
+    const pairs: [Said, Said][] = [
       [{ epic: 'a', parts: ['b'] }, { space: ['a', 'b'] }],
       [{ epic: 'a', parts: ['b', 'c'] }, { epic: 'a', parts: [] }],
       [{ space: ['a', 'b', 'c'] }, { epic: 'a', parts: ['b'] }],
@@ -62,7 +63,7 @@ describe('every older spelling is read as the space it maps to', () => {
     expect(keys.spaceKeyOf('epic=a;parts=-;kehikko=3')).toBe('a:kehikot.example')
     expect(keys.spaceKeyOf('epic=a;parts=b+c;kehikko=-')).toBe('a:kehikot.example')
     expect(keys.spaceKeyOf('epic=-;parts=-;kehikko=-')).toBe(':kehikot.example')
-    expect(keys.readPlaceKey('epic=a;parts=b;kehikko=key:k1')).toEqual({ epic: 'a', parts: ['b'], kehikko: { key: 'k1' }, space: ['a', 'b'] })
+    expect(keys.readPlaceKey('epic=a;parts=b;kehikko=key:k1')).toEqual({ epic: 'a', parts: ['b'], kehikko: { key: 'k1' }, space: [{ id: 'a' }, { id: 'b' }] })
   })
 
   test('olderKey round-trips', () => {
@@ -76,6 +77,7 @@ describe('a host’s context as a space', () => {
     expect(contextSpace({ instance: { space: ['x', 'y', 'z'] }, space: { path: [{ id: 'x' }] } })).toEqual(['x', 'y', 'z'])
     expect(contextSpace({ space: { path: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] }, epic: 'a', parts: [{ id: 'b', picked: true }] })).toEqual(['a', 'b', 'c'])
     expect(contextSpace({ space: { path: [] } })).toEqual([])
+    expect(contextSpace({ scope: 'project', space: { path: [{ id: 'a' }] } })).toEqual([])
     expect(contextSpace({ epic: 'a', parts: [{ id: 'b', picked: true }, { id: 'c', picked: false }] })).toEqual(['a', 'b'])
   })
 

@@ -31,7 +31,7 @@ export declare const MODEL: RegExp;
 export interface AgentSettingWords {
     /** What resuming a cut-off conversation means for this program, in one sentence or two. */
     resume: string;
-    /** How the program names a model, and its default: "as Codex names it (for example gpt-5.5). Empty: what your Codex config says." */
+    /** How the program names a model, and its default: "as <program> names it (for example <model>). Empty: what your <program> config says." */
     model: string;
     /** What another folder means for this program's sessions. */
     folders: string;
