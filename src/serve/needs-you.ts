@@ -7,9 +7,10 @@ import { isKehikkoKey, spaceOf, type Kehikko, type Place } from '../page/place.j
  * module:
  *
  *  - its PLACE, always: the space it belongs to by its whole path (`space`, at any depth) with the epic and
- *    the depth-2 space an older host reads, and the kehikko it was opened on. The host goes there, and opens
- *    that session there, on Go to it; it never guesses. A session that belongs to no space (the root, or no
- *    place at all) sends none and says so in words: "not placed in a space".
+ *    the depth-2 space an older host reads, and the kehikko it was opened on. Root, the whole project, is a space
+ *    like any other: `space: []` (protocol 2.142.0). The host goes there, and opens that session there, on
+ *    Go to it; it never guesses. Only a session with no place at all sends none and says so in words: "not
+ *    placed in a space".
  *  - what it is WAITING FOR, in words: the permission it asks for (the tool, and the command when there is
  *    one), or its question. A module that truly cannot tell says "can't tell what it's waiting for", never a
  *    generic pair of guesses.
@@ -18,7 +19,7 @@ import { isKehikkoKey, spaceOf, type Kehikko, type Place } from '../page/place.j
  * what its program said.
  */
 
-/** Said of a session that belongs to no space: the Inbox has nowhere to take the person for it. */
+/** Said of a session that has no place at all: the Inbox has nowhere to take the person for it. */
 export const NOT_PLACED = 'not placed in a space'
 
 /** Said when the module cannot tell what its session waits for. Never a guess at which. */
@@ -33,7 +34,9 @@ const PLACE_PARTS = 16
 /**
  * The place a session's item carries: the space by its whole path, root first (`space`; its first id is the
  * `epic`), the depth-2 space as `parts` for a host that reads epics and parts, and the kehikko's key when it
- * was opened on one. Null for the root or no place: the item then says `NOT_PLACED`.
+ * was opened on one. A session in Root, the whole project, says Root as every space reference does: `space: []`
+ * with no epic or parts (protocol 2.142.0; the protocol's client leaves it out for a host that does not take
+ * it). Null only for no place: the item then says `NOT_PLACED`.
  *
  * `parts` the place picked in its epic (an older place) are kept when there is no deeper space, up to the
  * protocol's limit.
@@ -42,13 +45,9 @@ export function activityPlace(place: (Partial<Place> & { kehikko?: Kehikko | nul
   if (!place) return null
   const space = spaceOf(place)
   const epic = space[0]
-  // TODO(Jalez/kehikko#561): a session in Root belongs to a place too, and its item should name Root. The
-  // protocol's place cannot say Root yet (a `space` needs its `epic`); a protocol PR is adding that
-  // spelling. Once it is released, return the Root place here and drop this exemption, so every depth,
-  // Root included, goes through one rule. Until then Root is sent as no place and said as NOT_PLACED.
-  if (epic === undefined) return null
-  const picked = space.length === 1 ? (place.parts ?? []).filter((id) => id !== epic) : space.slice(1, 2)
   const kehikko = place.kehikko && 'key' in place.kehikko && isKehikkoKey(place.kehikko.key) ? place.kehikko.key : null
+  if (epic === undefined) return { space: [], ...(kehikko ? { kehikko } : {}) }
+  const picked = space.length === 1 ? (place.parts ?? []).filter((id) => id !== epic) : space.slice(1, 2)
   return {
     epic,
     ...(picked.length > 0 && picked.length <= PLACE_PARTS ? { parts: [...picked] } : {}),
@@ -81,7 +80,7 @@ export function waitingWords(waiting: Waiting | null | undefined): string {
 
 /**
  * The item's `detail` for a session that needs the person: what it waits for, and `NOT_PLACED` when it
- * belongs to no space. Clipped to the protocol's limit, never refused for its length.
+ * has no place at all (Root is a place). Clipped to the protocol's limit, never refused for its length.
  */
 export function needsYouDetail(waiting: Waiting | null | undefined, place: ActivityPlace | null): string {
   return clip([waitingWords(waiting), place ? '' : NOT_PLACED].filter(Boolean).join(' · '), LIMITS.ACTIVITY_DETAIL)

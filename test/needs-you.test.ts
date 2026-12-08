@@ -20,9 +20,16 @@ describe('the place (activityPlace)', () => {
     expect(activityPlace({ epic: 'auth', parts: ['login', 'signup'] })).toEqual({ epic: 'auth', parts: ['login', 'signup'], space: ['auth'] })
   })
 
-  test('the root or no place is none: the item says it is not placed', () => {
-    expect(activityPlace({ epic: null, parts: [], space: [] })).toBeNull()
+  test('Root is a place like any other: `space: []`, with its kehikko, and parsed by the protocol (2.142.0)', () => {
+    expect(activityPlace({ epic: null, parts: [], space: [] })).toEqual({ space: [] })
+    expect(activityPlace({ epic: null, parts: [], space: [], kehikko: { key: 'wide' } })).toEqual({ space: [], kehikko: 'wide' })
+    expect(activityItemSchema.parse({ id: 's', state: 'attention', label: 'x', place: activityPlace({ epic: null, parts: [], space: [], kehikko: { key: 'wide' } }) }).place).toEqual({ space: [], kehikko: 'wide' })
+    expect(needsYouDetail({ question: 'Merge it?' }, { space: [] })).toBe('asks: Merge it?')
+  })
+
+  test('no place at all is none: the item says it is not placed', () => {
     expect(activityPlace(null)).toBeNull()
+    expect(activityPlace(undefined)).toBeNull()
     expect(needsYouDetail({ question: 'Merge it?' }, null)).toBe(`asks: Merge it? · ${NOT_PLACED}`)
   })
 

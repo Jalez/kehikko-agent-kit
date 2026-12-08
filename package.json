@@ -1,6 +1,6 @@
 {
   "name": "kehikot-agent-kit",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "private": true,
   "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
   "license": "MIT",
@@ -105,7 +105,7 @@
     "test": "bun run build && bun test"
   },
   "peerDependencies": {
-    "kehikot-module-protocol": ">=2.133.0 <3",
+    "kehikot-module-protocol": ">=2.142.0 <3",
     "react": "^19.0.0"
   },
   "peerDependenciesMeta": {
@@ -121,7 +121,7 @@
     "@types/bun": "latest",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
-    "kehikot-module-protocol": "git+https://github.com/Jalez/kehikko-protocol.git#v2.133.0",
+    "kehikot-module-protocol": "git+https://github.com/Jalez/kehikko-protocol.git#v2.142.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "typescript": "^5.7.0",
