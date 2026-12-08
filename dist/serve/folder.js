@@ -40,3 +40,42 @@ export function folderOf(raw) {
     const folder = raw?.folder;
     return typeof folder === 'string' && folder.startsWith('/') && folder.length <= 1024 && !/[\u0000-\u001f]/.test(folder) ? { folder } : {};
 }
+/**
+ * The module's program, asked about each conversation in the folder it ran in: `folderFor` says it (the folder
+ * recorded on the conversation at birth, `folderOf`, or the one its live run has), and the project is the fallback
+ * for a conversation with none — every record from before a module took a folder. The one rule in every module:
+ * a program files a conversation by the folder it ran in, so it is found there and nowhere else.
+ *
+ * `sessions(project, ids)` lists the project's own as before, and adds each asked id that ran elsewhere, asked
+ * of its folder. Everything else of the program is as it was.
+ */
+export function inFolders(program, folderFor) {
+    const where = (project, id) => folderFor(project, id) ?? project;
+    const wrapped = Object.create(program);
+    wrapped.settled = (project, id, since) => program.settled(where(project, id), id, since);
+    if (program.topOf)
+        wrapped.topOf = (project, id) => program.topOf(where(project, id), id);
+    wrapped.sessions = (async (project, also = []) => {
+        const away = new Map();
+        for (const id of also) {
+            const folder = folderFor(project, id);
+            if (folder && folder !== project)
+                away.set(folder, [...(away.get(folder) ?? []), id]);
+        }
+        const own = await program.sessions(project, also.filter((id) => !away.has(folderFor(project, id) ?? '')));
+        if (!away.size)
+            return own;
+        const seen = new Set(own.map((one) => one.id));
+        const out = [...own];
+        for (const [folder, ids] of away) {
+            for (const one of await program.sessions(folder, ids)) {
+                if (ids.includes(one.id) && !seen.has(one.id)) {
+                    seen.add(one.id);
+                    out.push(one);
+                }
+            }
+        }
+        return out;
+    });
+    return wrapped;
+}

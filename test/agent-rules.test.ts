@@ -6,7 +6,7 @@ import { hadTurn, restartOf, resumeWhen } from '../src/record/restart.ts'
 import { inboxLabel, isPlaceName, placeName, saidName, sessionName } from '../src/serve/names.ts'
 import { AGENT_DEFAULTS, agentSettingFields, agentSettingIssue, agentSettingsOf, modelIssue } from '../src/serve/settings.ts'
 import { settledTop, topOf, type Lineage } from '../src/serve/top.ts'
-import { folderOf, resumeFolder, startFolder } from '../src/serve/folder.ts'
+import { folderOf, inFolders, resumeFolder, startFolder } from '../src/serve/folder.ts'
 import { liveState } from '../src/serve/live.ts'
 import { WorkQueueLookup, readWorkQueue, restartNote } from '../src/serve/work-queue.ts'
 
@@ -199,4 +199,29 @@ test('a model name may have spaces and brackets, never a leading dash or a quote
   expect(modelIssue('Flash 3 (High)')).toBeNull()
   expect(modelIssue('anthropic/claude-sonnet-5-5')).toBeNull()
   for (const bad of ['--yolo', '"x"', ' x', 'a\nb']) expect(modelIssue(bad)).not.toBeNull()
+})
+
+describe('the program asked about each conversation in the folder it ran in', () => {
+  const filed: Record<string, string[]> = { '/p': ['a', 'b'], '/w/space': ['c'] }
+  const asked: string[] = []
+  const program = {
+    name: 'stand-in',
+    sessions: async (folder: string, also: readonly string[] = []) => {
+      asked.push(`sessions ${folder} ${also.join(',')}`)
+      return [...new Set([...(filed[folder] ?? []), ...also.filter((id) => filed[folder]?.includes(id))])].map((id) => ({ id }))
+    },
+    settled: async (folder: string, id: string, _since: number) => (filed[folder]?.includes(id) ? id : null),
+    topOf: async (folder: string, id: string) => (filed[folder]?.includes(id) ? { id } : null),
+  }
+  const where = (_project: string, id: string) => (id === 'c' ? '/w/space' : null)
+
+  test('one that ran in a folder is found there; one with none, in the project, as before', async () => {
+    const it = inFolders(program, where)
+    expect(it.name).toBe('stand-in')
+    expect(await it.settled('/p', 'c', 0)).toBe('c')
+    expect(await it.settled('/p', 'a', 0)).toBe('a')
+    expect(await it.topOf('/p', 'c')).toEqual({ id: 'c' })
+    expect((await it.sessions('/p', ['a', 'c'])).map((one) => one.id).sort()).toEqual(['a', 'b', 'c'])
+    expect(asked).toContain('sessions /w/space c')
+  })
 })

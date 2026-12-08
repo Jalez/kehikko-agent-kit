@@ -7,7 +7,7 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
-## 0.3.2 — 2026-12-08
+## 0.3.3 — 2026-12-08
 
 Kind: feature
 
@@ -17,6 +17,8 @@ For the five agent modules, the same in each (agent-kit#3):
   folder the host sent — the space's worktree — bounded by the check's environment (`GIT_CEILING_DIRECTORIES`),
   or is declined in words; every resume runs in that same folder, checked again, or is refused naming it.
   Never the project instead. The check is passed in (the protocol's `taskFolder`); nothing here reads the disk.
+  `inFolders` asks a module's program about each conversation in the folder it ran in, the project being the
+  fallback for records from before.
 - `serve/live`: the one live state, worked out and never stored, from what the program says now (its
   terminal only when it said nothing) and what the person did: no question before a first turn, working or
   finishing is a turn, seen is on screen now or a question looked at before.

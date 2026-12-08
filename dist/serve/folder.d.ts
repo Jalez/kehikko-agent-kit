@@ -46,3 +46,21 @@ export declare function folderOf(raw: {
 } | null | undefined): {
     folder?: string;
 };
+/** What every agent module's program answers about a conversation, by the folder it ran in. */
+export interface FolderedProgram {
+    sessions(folder: string, also?: readonly string[]): Promise<readonly {
+        id: string;
+    }[]>;
+    settled(folder: string, id: string, since: number): Promise<string | null>;
+    topOf?(folder: string, id: string): Promise<unknown>;
+}
+/**
+ * The module's program, asked about each conversation in the folder it ran in: `folderFor` says it (the folder
+ * recorded on the conversation at birth, `folderOf`, or the one its live run has), and the project is the fallback
+ * for a conversation with none — every record from before a module took a folder. The one rule in every module:
+ * a program files a conversation by the folder it ran in, so it is found there and nowhere else.
+ *
+ * `sessions(project, ids)` lists the project's own as before, and adds each asked id that ran elsewhere, asked
+ * of its folder. Everything else of the program is as it was.
+ */
+export declare function inFolders<P extends FolderedProgram>(program: P, folderFor: (project: string, id: string) => string | null): P;
