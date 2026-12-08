@@ -33,7 +33,13 @@ you add a rule, never loosen it to let a file in.
   it is this package's folder from source and the module's once bundled. A script stays in the module and
   its path is passed in.
 - **Page code (`src/page/`) never imports anything else of this package**, nor anything a browser lacks.
-  The module's page imports `kehikot-agent-kit/page/…` only.
+  The module's page imports `kehikot-agent-kit/page/…` only. What both the page and the server use
+  (`page/place`, `page/input`) is page code; `record/` and `serve/` are the server's and may import it.
+- **Nothing here reads or writes a file, or asks a host.** Where a record or a work queue is kept, and
+  the host calls, are the module's, passed in (`foldPlaces` says what was read; `WorkQueueLookup` takes
+  a `KeptWorkQueue`).
+- **One rule at every depth.** A place is its space's instance key (`page/place`); no epic-and-parts or
+  kehikko keying, no special case for the root.
 - **Everything imported is a peer** (protocol, react, …), marked optional in `peerDependenciesMeta` so it is
   never fetched from a registry. No `dependencies`, no install scripts.
 - **The protocol floor** is the lower end of the peer range. The protocol in `devDependencies` is pinned to
