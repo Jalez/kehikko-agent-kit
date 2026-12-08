@@ -7,6 +7,35 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.3.0 — 2026-12-08
+
+Kind: breaking
+
+What the five agent modules did each in their own copy, once, so they behave the same:
+
+- `page/place`: a place is filed under the protocol's instance key (`instanceKey`, 2.133.0): its space's
+  ids at any depth, the root included, and the module. No epic and parts, no kehikko: a space three or
+  more deep has a conversation of its own, and a kehikko swap keeps it. Every older spelling
+  (`kehikko=key:…`, `kehikko=<row>`, `kehikko=-`, several parts picked) is read as the space it maps to
+  (`placeKeys(module)`, `spaceOf`, `samePlace`, `contextSpace`, `readSpace`). Adoption compares places
+  with `samePlace`, the protocol's `sameSpacePlace`.
+- `record/places`: `foldPlaces` finds a record's older entries lazily under their space, every
+  conversation they list, the most recently active entry's first; nothing is rewritten or deleted, and
+  `writtenPlaces` writes the older entries back as they were.
+- `page/answers`: the remembered "Open a copy anyway / Leave it" answer, per project and conversation,
+  standing while the same process (pid and start) has the conversation.
+- `serve/top`: a sub-agent's conversation resolves to its parent (`topOf`, `settledTop`), the module
+  saying a conversation's lineage from its program's metadata.
+- `record/restart`: one restart state, `turned` and `resumeLine`, and `hadTurn`, `resumeWhen`.
+- `serve/settings`: one settings shape and order (resume, model, the program's own, other folders, the
+  protocol's three), `agentSettingsOf`, `agentSettingIssue`.
+- `serve/names`: one conversation name (`saidName`, `placeName`, `isPlaceName`, `inboxLabel`), the end of
+  the id a program's.
+- Moved as they were: `page/input` (what a person typed), `serve/told` (the answers to `tell_finished`),
+  `serve/work-queue` (where it is kept is now the module's, passed in).
+
+Breaking: the protocol floor goes from 2.120.0 to 2.133.0, the first with instance keys.
+
 ## 0.2.1 — 2026-12-05
 
 Kind: feature
