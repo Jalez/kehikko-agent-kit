@@ -22,6 +22,8 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/serve/folder` | `startFolder`, `resumeFolder`, `folderOf`, `inFolders`: a conversation runs in the folder the host sent, and resumes there or is refused in words |
 | `kehikot-agent-kit/serve/live` | `liveState`: the one live state, from what the program says and what the person did |
 | `kehikot-agent-kit/serve/names` | `saidName`, `placeName`, `sessionName`, `inboxLabel`: one conversation name |
+| `kehikot-agent-kit/serve/between-tools` | `betweenTools`, `BETWEEN_TOOLS_EVERY_MS`: when a session is told its messages and notices between tool calls, not only at its next prompt |
+| `kehikot-agent-kit/serve/needs-you` | `activityPlace`, `needsYouDetail`, `needsYouQuestion`: a session that needs the person says its place (its space, at any depth) and what it waits for |
 | `kehikot-agent-kit/serve/told` | `decisionReply`, `endReply`: what `tell_finished` is answered |
 | `kehikot-agent-kit/serve/work-queue` | `WorkQueueLookup`, `restartNote`, `unguardedSaid`: the work queue as the host names it, kept where the module says |
 | `kehikot-agent-kit/record/turns` | `TurnRecorder`, `saidEntry`, `didLine`, `redact`: a conversation started for a step adds each turn to the step's record (protocol 2.124.0), one summary line per turn, throttled, silent on an older host |

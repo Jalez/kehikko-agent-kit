@@ -25,6 +25,28 @@ For the five agent modules, the same in each (agent-kit#3):
 - `serve/settings`: a model name may have spaces and brackets ("Flash 3 (High)"); still never a
   leading dash, a quote or a control character.
 
+## 0.3.2 — 2026-12-08
+
+Kind: fix
+
+`serve/needs-you` (Jalez/kehikko#561): what a session that needs the person says in the Inbox, the same in
+every agent module. `activityPlace` is the item's place, always: the space by its whole path (`space`, at any
+depth), the epic and depth-2 space an older host reads, and the kehikko. A session in no space sends none.
+`needsYouDetail` says what it waits for (the permission's tool and command, or its question) and "not placed
+in a space" where that is so; a module that cannot tell says "can’t tell what it’s waiting for", never the
+generic "a permission or an answer". `needsYouQuestion` makes that the item's question, answered in the
+session, so the Inbox offers Go to it to that session in its place. Nothing in a module changes until it
+uses them.
+
+## 0.3.1 — 2026-12-08
+
+Kind: feature
+
+- `serve/between-tools`: messages and notices reach a session during a turn, at its next tool call, in all five
+  agent modules by one rule (Jalez/kehikko#558). Between tool calls a session is told what it would be told at a
+  prompt, and the host is asked only after it knocked for the session's project (`knocked`) or once a minute
+  (`BETWEEN_TOOLS_EVERY_MS`). Which hook runs between tool calls is the module's.
+
 ## 0.3.0 — 2026-12-08
 
 Kind: breaking

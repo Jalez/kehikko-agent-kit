@@ -19,6 +19,13 @@ const set = (name: string, value: string) => {
   SAVED[name] = process.env[name]
   process.env[name] = value
 }
+/*
+ * bump's own scratch clones go in a temp folder of this file's: counting them in the shared one
+ * would count another test file's, or another run's, made at the same time.
+ */
+const TEMP = join(SCRATCH, 'tmp')
+mkdirSync(TEMP)
+set('TMPDIR', TEMP)
 set('GIT_ALLOW_PROTOCOL', 'file')
 set('GIT_CONFIG_GLOBAL', '/dev/null')
 set('GIT_CONFIG_NOSYSTEM', '1')
@@ -153,11 +160,11 @@ describe('a pin moved', () => {
   })
 
   test('the scratch clones are gone afterwards, however it ended', async () => {
-    const clones = () => readdirSync(tmpdir()).filter((one) => one.startsWith('agent-kit-bump-') && !SCRATCH.endsWith(one)).length
-    const before = clones()
+    expect(tmpdir()).toBe(TEMP)
+    const clones = () => readdirSync(TEMP).filter((one) => one.startsWith('agent-kit-bump-')).length
     await bump(asks({ dryRun: true }), world())
     await bump(asks({ tag: 'v9.9.9' }), world()).catch(() => {})
-    expect(clones()).toBe(before)
+    expect(clones()).toBe(0)
   })
 })
 
