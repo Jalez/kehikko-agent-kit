@@ -42,6 +42,10 @@ export function activityPlace(place: (Partial<Place> & { kehikko?: Kehikko | nul
   if (!place) return null
   const space = spaceOf(place)
   const epic = space[0]
+  // TODO(Jalez/kehikko#561): a session in Root belongs to a place too, and its item should name Root. The
+  // protocol's place cannot say Root yet (a `space` needs its `epic`); a protocol PR is adding that
+  // spelling. Once it is released, return the Root place here and drop this exemption, so every depth,
+  // Root included, goes through one rule. Until then Root is sent as no place and said as NOT_PLACED.
   if (epic === undefined) return null
   const picked = space.length === 1 ? (place.parts ?? []).filter((id) => id !== epic) : space.slice(1, 2)
   const kehikko = place.kehikko && 'key' in place.kehikko && isKehikkoKey(place.kehikko.key) ? place.kehikko.key : null
