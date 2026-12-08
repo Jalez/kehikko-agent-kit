@@ -19,6 +19,8 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/record/restart` | `restartOf`, `hadTurn`, `resumeWhen`: one restart state (`turned`, `resumeLine`) |
 | `kehikot-agent-kit/serve/top` | `topOf`, `settledTop`: a sub-agent's conversation resolves to its parent, from the lineage a module reads |
 | `kehikot-agent-kit/serve/settings` | `agentSettingFields`, `agentSettingsOf`, `agentSettingIssue`: one settings shape and order |
+| `kehikot-agent-kit/serve/folder` | `startFolder`, `resumeFolder`, `folderOf`, `inFolders`: a conversation runs in the folder the host sent, and resumes there or is refused in words |
+| `kehikot-agent-kit/serve/live` | `liveState`: the one live state, from what the program says and what the person did |
 | `kehikot-agent-kit/serve/names` | `saidName`, `placeName`, `sessionName`, `inboxLabel`: one conversation name |
 | `kehikot-agent-kit/serve/between-tools` | `betweenTools`, `BETWEEN_TOOLS_EVERY_MS`: when a session is told its messages and notices between tool calls, not only at its next prompt |
 | `kehikot-agent-kit/serve/needs-you` | `activityPlace`, `needsYouDetail`, `needsYouQuestion`: a session that needs the person says its place (its space, at any depth) and what it waits for |
@@ -29,7 +31,7 @@ knows no program, no vendor and no module.
 ## Using it
 
 ```json
-"kehikot-agent-kit": "git+https://github.com/Jalez/kehikko-agent-kit.git#v0.3.0"
+"kehikot-agent-kit": "git+https://github.com/Jalez/kehikko-agent-kit.git#v0.3.3"
 ```
 
 An exact tag, always. `bun install --frozen-lockfile` needs no credentials: the lock resolves it by commit

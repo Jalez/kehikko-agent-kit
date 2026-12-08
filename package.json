@@ -1,6 +1,6 @@
 {
   "name": "kehikot-agent-kit",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
   "license": "MIT",
@@ -57,6 +57,14 @@
     "./serve/between-tools": {
       "types": "./dist/serve/between-tools.d.ts",
       "default": "./dist/serve/between-tools.js"
+    },
+    "./serve/folder": {
+      "types": "./dist/serve/folder.d.ts",
+      "default": "./dist/serve/folder.js"
+    },
+    "./serve/live": {
+      "types": "./dist/serve/live.d.ts",
+      "default": "./dist/serve/live.js"
     },
     "./serve/names": {
       "types": "./dist/serve/names.d.ts",

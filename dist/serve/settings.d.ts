@@ -25,7 +25,11 @@ export interface AgentSettings {
     remindTurnEnd: boolean;
 }
 export declare const AGENT_DEFAULTS: AgentSettings;
-/** A model as a program takes one: one word, no spaces or quotes (`provider/model`, `name[1m]`, `name@version` included). */
+/**
+ * A model as a program takes one: one name, no quotes or control characters, never starting with a dash —
+ * `provider/model`, `name[1m]`, `name@version`, and a name with spaces and brackets ("Flash 3 (High)"),
+ * which a program is passed as one argument.
+ */
 export declare const MODEL: RegExp;
 /** The words a program gives its common settings. */
 export interface AgentSettingWords {
