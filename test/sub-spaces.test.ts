@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { SpaceNode } from 'kehikot-module-protocol'
 
-import { OWN_WORK, SUB_SPACES_MOST, subSpacesNote } from '../src/serve/sub-spaces.ts'
+import { OWN_WORK, STRUCTURE_SKILL, SUB_SPACES_MOST, subSpacesNote } from '../src/serve/sub-spaces.ts'
 
 const node = (id: string, name: string, children: SpaceNode[] = []): SpaceNode => ({ id, name, children }) as SpaceNode
 
@@ -17,7 +17,7 @@ describe('sub-space-driven work in the first context (sub-spaces.ts)', () => {
     expect(said).toContain('Root (the whole project) has 2 sub-spaces: “Auth” (auth), “Billing” (billing).')
     expect(said).toContain('start_in_space with its path on the kehikko MCP server, or send_message to its live conversation')
     expect(said).toContain(OWN_WORK)
-    expect(said).toContain('propose a sub-space for it with edit_space')
+    expect(said).toContain(`the ${STRUCTURE_SKILL} skill`)
   })
 
   test('depth 1 says the same with its own sub-spaces, and only those', () => {
@@ -37,9 +37,11 @@ describe('sub-space-driven work in the first context (sub-spaces.ts)', () => {
   test('a space with no sub-spaces is told to propose one rather than doing a part here, at any depth', () => {
     for (const space of [['billing'], ['auth', 'login', 'errors', 'codes']]) {
       const said = subSpacesNote(TREE, space)!
-      expect(said).toContain('has no sub-spaces')
-      expect(said).toContain('propose a sub-space for it with edit_space (create, under this space)')
+      expect(said).toContain('has no sub-spaces yet')
+      expect(said).toContain('propose them as sub-spaces with edit_space')
+      expect(said).toContain('an ordered chain, each following the one before')
       expect(said).toContain('a small fix can stay here')
+      expect(said).toContain(`the ${STRUCTURE_SKILL} skill`)
     }
     expect(subSpacesNote([], [])).toContain('Root (the whole project) has no sub-spaces')
   })

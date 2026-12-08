@@ -16,7 +16,10 @@ import { PARENT_TOOL_NAMES, ROOT_SPACE_NAME, nodeOf, oneLine, spaceSaid, type Sp
 export const SUB_SPACES_MOST = 12
 
 /** What a space's own conversation does while its sub-spaces do the work: the same words at every depth. */
-export const OWN_WORK = 'This conversation plans, splits, hands out, reviews and integrates; a small fix can stay here.'
+export const OWN_WORK = 'this conversation plans, splits, hands out, reviews and integrates'
+
+/** The skill that says how to structure sub-spaces (Kehikot's own, given to every agent module); the rule's details are there, not here. */
+export const STRUCTURE_SKILL = 'kehikko-structure-spaces'
 
 const [START] = PARENT_TOOL_NAMES
 
@@ -36,18 +39,17 @@ export function subSpacesNote(tree: readonly SpaceNode[] | null | undefined, spa
   const node = nodeOf(tree, [...space])
   if (!node) return null
   const door = `the ${hostDoor || 'kehikko'} MCP server`
-  const propose = `When work needs a part none of them holds, propose a sub-space for it with edit_space (create, under this space) on ${door} and hand the work to it, rather than doing it here.`
+  const how = `How to split into an ordered chain, link it and hand it out: the ${STRUCTURE_SKILL} skill.`
   if (!node.children.length) {
     return (
-      `Sub-space-driven work: ${where(node)} has no sub-spaces. `
-      + `When work needs a part of its own, propose a sub-space for it with edit_space (create, under this space) on ${door} and hand the work to it with ${START}, rather than doing it here; a small fix can stay here.`
+      `Sub-space-driven work: ${where(node)} has no sub-spaces yet. When work needs parts of its own, propose them as sub-spaces with edit_space on ${door} `
+      + `(an ordered chain, each following the one before) and hand each out with ${START}, rather than doing them here; a small fix can stay here. ${how}`
     )
   }
   const named = node.children.slice(0, SUB_SPACES_MOST).map((child) => `“${oneLine(child.name, 80) || child.id}” (${child.ids.join('/')})`)
   const more = node.children.length > SUB_SPACES_MOST ? `, and ${node.children.length - SUB_SPACES_MOST} more (my_place lists them all)` : ''
   return (
     `Sub-space-driven work: ${where(node)} has ${node.children.length === 1 ? 'one sub-space' : `${node.children.length} sub-spaces`}: ${named.join(', ')}${more}. `
-    + `Work that belongs to one of them goes there: ${START} with its path on ${door}, or send_message to its live conversation. `
-    + `${OWN_WORK} ${propose}`
+    + `Work that belongs to one of them goes there: ${START} with its path on ${door}, or send_message to its live conversation; ${OWN_WORK}. ${how}`
   )
 }

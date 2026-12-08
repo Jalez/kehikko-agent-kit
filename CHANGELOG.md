@@ -14,8 +14,9 @@ Kind: feature
 - `serve/sub-spaces`: `subSpacesNote(tree, space, hostDoor)`, the line a conversation is told at its start about
   sub-space-driven work (Jalez/kehikko#579), the same at Root and at every depth: its space's sub-spaces by name
   and path, that work belonging to one goes there (`start_in_space` with its path, or `send_message` to its live
-  conversation), that its own conversation plans, splits, hands out, reviews and integrates, and that a part the
-  work needs with no sub-space gets one proposed with `edit_space`. A space with no sub-spaces is told the last.
+  conversation) while this conversation plans, splits, hands out, reviews and integrates; with none, that parts the
+  work needs are proposed as sub-spaces (an ordered chain) with `edit_space`. How to structure them is not repeated
+  here: the line points at Kehikot's `kehikko-structure-spaces` skill (`STRUCTURE_SKILL`).
   Pure: the module asks `spaces.tree` (`spaces:read`) and passes the tree in; null with no tree or a gone space.
 
 ## 0.3.4 — 2026-12-09

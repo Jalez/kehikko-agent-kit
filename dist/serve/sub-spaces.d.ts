@@ -2,7 +2,9 @@ import { type SpaceNode } from 'kehikot-module-protocol';
 /** How many sub-spaces are named, at most; more are counted, and my_place lists them all. */
 export declare const SUB_SPACES_MOST = 12;
 /** What a space's own conversation does while its sub-spaces do the work: the same words at every depth. */
-export declare const OWN_WORK = "This conversation plans, splits, hands out, reviews and integrates; a small fix can stay here.";
+export declare const OWN_WORK = "this conversation plans, splits, hands out, reviews and integrates";
+/** The skill that says how to structure sub-spaces (Kehikot's own, given to every agent module); the rule's details are there, not here. */
+export declare const STRUCTURE_SKILL = "kehikko-structure-spaces";
 /**
  * The line a conversation in `space` (ids, root first; `[]` is Root) is told at its start: its sub-spaces with
  * their paths and where work that belongs to one goes, or, with none, that a part the work needs gets a
