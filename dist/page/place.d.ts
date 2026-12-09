@@ -103,6 +103,44 @@ export interface PlaceAnswer {
     space: string[];
 }
 export declare function placeAnswer(conversation: string, place: Place): PlaceAnswer;
+/**
+ * Whether a place at Root says its path, `space: []`, to a host. Not yet: before protocol 2.147.1 a
+ * conversation place's `space` needs at least one id, so a host on an older protocol refuses `[]`, and Root's
+ * epic, null, already says it. Flip this once hosts read 2.147.1; nothing else changes.
+ */
+export declare const ROOT_SPACE_SAID = false;
+/**
+ * A place as the protocol says one to a host (`ConversationPlace`, protocol 2.88.0): what adoption answers in
+ * `conversations.find` and `conversations.bring`, and what a host sends to `bring` and `start`. The epic and parts
+ * a host that reads them is told, the kehikko by its key, and the WHOLE space path by ids (protocol 2.89.0).
+ */
+export interface ConversationPlaceSaid {
+    epic: string | null;
+    parts: string[];
+    kehikko: string | null;
+    space?: string[];
+}
+/**
+ * A module's place as the protocol says one: its whole space path at every depth, never cut to its depth-2
+ * ancestor (`spaceOf`: from `space`, else epic and parts). Root's path is said only when `ROOT_SPACE_SAID`. A
+ * kehikko known only by an older host's row number has no key to say: it is said as none. The one spelling
+ * every agent module answers adoption with.
+ */
+export declare function conversationPlace(place: Pick<Place, 'epic' | 'parts' | 'kehikko' | 'space'>): ConversationPlaceSaid;
+/**
+ * A place the protocol says (`ConversationPlace`) as a module files it: the kehikko by its key, the parts as a
+ * set, and the WHOLE space path as steps (`spaceOf`: its `space`, else its epic and parts), so a place below
+ * depth 2 is filed in its own space. Null, no place asked for, is Root (the project itself): what `start` files a
+ * conversation under when a host names none.
+ */
+export declare function placeOfConversation(place: {
+    epic: string | null;
+    parts?: readonly string[];
+    kehikko?: string | null;
+    space?: readonly string[];
+} | null): Place & {
+    space: SpaceStep[];
+};
 /** Whether two places are the same space: what a conversation is filed under, the kehikko aside (`sameSpacePlace`). */
 export declare function samePlace(a: Parameters<typeof spaceOf>[0], b: Parameters<typeof spaceOf>[0]): boolean;
 /** A place spelled as releases before 2.133.0 filed it, its kehikko included. Read, and said to a host; never filed under. */

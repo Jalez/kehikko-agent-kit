@@ -7,6 +7,17 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.3.8 — 2026-12-09
+
+Kind: feature
+
+- `page/place`: `conversationPlace(place)` and `placeOfConversation(said)`, a conversation's place both ways
+  between a module's record and the protocol's `ConversationPlace` — what adoption answers in
+  `conversations.find` and `conversations.bring`, and what a host sends to `bring` and `start`. The WHOLE space
+  path at every depth, so a place below depth 2 is filed and said in its own space, never at its depth-2
+  ancestor. The five agent modules each kept a copy, and two dropped the space. No place asked for is Root.
+  Root's `space: []` is left unsaid until hosts read protocol 2.147.1: one constant, `ROOT_SPACE_SAID`, flips it.
+
 ## 0.3.7 — 2026-12-09
 
 Kind: fix
