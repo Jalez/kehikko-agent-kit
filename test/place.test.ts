@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { INSTANCE_KEY, KEHIKKO_KEY as PROTOCOL_KEHIKKO_KEY, instanceKey, placeSpaceIds, sameSpacePlace } from 'kehikot-module-protocol'
+import { INSTANCE_KEY, KEHIKKO_KEY as PROTOCOL_KEHIKKO_KEY, conversationPlaceSchema, instanceKey, placeSpaceIds, sameSpacePlace } from 'kehikot-module-protocol'
 
-import { KEHIKKO_KEY, contextSpace, olderKey, placeAnswer, placeKeys, readOlderKey, readSpace, samePlace, spaceOf } from '../src/page/place.ts'
+import { KEHIKKO_KEY, ROOT_SPACE_SAID, contextSpace, conversationPlace, olderKey, placeAnswer, placeKeys, placeOfConversation, readOlderKey, readSpace, samePlace, spaceOf } from '../src/page/place.ts'
 import { foldPlaces, writtenPlaces, type FoldEntry, type FoldSession } from '../src/record/places.ts'
 
 const M = 'kehikot.example'
@@ -141,6 +141,28 @@ describe('a place answered to a host carries its whole space (Jalez/kehikko#566)
       const said = placeAnswer('conv-1', { ...read, kehikko: { key: 'wide' } })
       expect(said).toEqual({ conversation: 'conv-1', epic: space[0] ?? null, parts: space.slice(1, 2), kehikko: 'wide', space })
     }
+  })
+
+  test('adoption says the whole space path, the same at Root, depth 1 and depth 4, and files it back there', () => {
+    const depths = [[], ['thesis'], ['thesis', 'methods', 'errors', 'retries']]
+    for (const space of depths) {
+      const filed = keys.readPlaceKey(keys.spaceKey(space))!
+      const said = conversationPlace({ ...filed, kehikko: { key: 'wide' } })
+      /* Root's `[]` is unsaid until hosts read protocol 2.147.1: its epic, null, says it. */
+      expect(said).toEqual({ epic: space[0] ?? null, parts: space.slice(1, 2), kehikko: 'wide', ...(space.length || ROOT_SPACE_SAID ? { space } : {}) })
+      expect(conversationPlaceSchema.safeParse(said).success).toBe(true)
+      /* What a host sends back is filed under that same space's key, never its depth-2 ancestor's. */
+      const back = placeOfConversation(conversationPlaceSchema.parse(said))
+      expect(back).toEqual({ epic: space[0] ?? null, parts: space.slice(1, 2), kehikko: { key: 'wide' }, space: space.map((id) => ({ id })) })
+      expect(keys.placeKey(back)).toBe(keys.spaceKey(space))
+    }
+  })
+
+  test('no place asked for is Root; a place without a space is read off its epic and parts; parts are a set', () => {
+    expect(placeOfConversation(null)).toEqual({ epic: null, parts: [], kehikko: null, space: [] })
+    expect(placeOfConversation({ epic: 'a', parts: ['b'], kehikko: null })).toEqual({ epic: 'a', parts: ['b'], kehikko: null, space: [{ id: 'a' }, { id: 'b' }] })
+    expect(placeOfConversation({ epic: 'a', parts: ['c', 'b', 'c'] }).parts).toEqual(['b', 'c'])
+    expect(conversationPlace({ epic: 'a', parts: ['b'], kehikko: { id: 4 }, space: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] })).toEqual({ epic: 'a', parts: ['b'], kehikko: null, space: ['a', 'b', 'c'] })
   })
 
   test('a kehikko known only by its row number is said as none; an older key is read as its space', () => {
