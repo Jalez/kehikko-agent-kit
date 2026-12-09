@@ -7,6 +7,16 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.3.6 — 2026-12-09
+
+Kind: fix
+
+- `page/place`: `placeAnswer(conversation, place)`, a conversation's place as a module answers a host for its
+  token (`/api/kehikot/place`): the conversation, the epic and parts, the kehikko's key and the WHOLE space path by
+  ids (`space`, protocol 2.89.0, `[]` for Root). The five modules each built this answer by hand and left the space
+  out, so a host placed a conversation below depth 2 at its depth-2 ancestor (Jalez/kehikko#566). The same at Root
+  and at every depth.
+
 ## 0.3.5 — 2026-12-09
 
 Kind: feature
