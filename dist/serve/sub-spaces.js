@@ -15,7 +15,7 @@ export const SUB_SPACES_MOST = 12;
 /** What a space's own conversation does while its sub-spaces do the work: the same words at every depth. */
 export const OWN_WORK = 'this conversation plans, splits, hands out, reviews and integrates';
 /** The skill that says how to structure sub-spaces (Kehikot's own, given to every agent module); the rule's details are there, not here. */
-export const STRUCTURE_SKILL = 'kehikko-structure-spaces';
+export const STRUCTURE_SKILL = 'kehikko-spaces';
 const [START] = PARENT_TOOL_NAMES;
 /** A space in words, by its names and its path of ids; Root as itself. */
 function where(node) {
@@ -34,7 +34,7 @@ export function subSpacesNote(tree, space, hostDoor = null) {
     if (!node)
         return null;
     const door = `the ${hostDoor || 'kehikko'} MCP server`;
-    const how = `How to split into an ordered chain, link it and hand it out: the ${STRUCTURE_SKILL} skill.`;
+    const how = `How to shape sub-spaces into an ordered chain to done, link them and hand them out: the ${STRUCTURE_SKILL} skill.`;
     if (!node.children.length) {
         return (`Sub-space-driven work: ${where(node)} has no sub-spaces yet. When work needs parts of its own, propose them as sub-spaces with edit_space on ${door} `
             + `(an ordered chain, each following the one before) and hand each out with ${START}, rather than doing them here; a small fix can stay here. ${how}`);
