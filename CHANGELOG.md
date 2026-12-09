@@ -7,6 +7,13 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.3.10 — 2026-12-09
+
+Kind: fix
+
+- `serve/folder`: `inFolders` asks `folderFor` once per conversation, not twice. `folderFor` reads the
+  module's record, and in a project with hundreds of spaces a listing names hundreds of conversations.
+
 ## 0.3.9 — 2026-12-09
 
 Kind: feature
