@@ -15,6 +15,19 @@ you add a rule, never loosen it to let a file in.
   A program that cannot do a part says so and reaches the same outcome another way; its own shortcut is
   at most an extra on top.
 - A move changes nothing: same routes, same output, same page, same bytes on disk.
+- A new agent module starts from this kit, never from a copy of another module.
+- A component takes what is the module's (its `Button`, its words) as props, and is written with
+  `createElement`, not JSX, so what is shipped imports `react` and nothing under it. Each module's
+  `index.css` has `@source` for this package's `dist`, and its `page-builds` test checks one of the
+  component's classes is in the stylesheet.
+
+## The copies, as a number that only goes down
+
+`copies.json` is the one list of the agent modules (`modules`), the most redundant lines they may hold in
+copies (`count`), and what may stay copied (`allow`: a body's `hash` or a top-level `name`, each with its
+`reason`). The protocol's `kehikot-check-copies` measures it (exact copies of 8+ lines, near copies of
+30+ at 0.85). CI fails a pull request that raises `count`; lower it in the PR that removes copies. An
+allowance is for a real difference, said in its reason, never to make a number pass.
 
 ## What must not be
 

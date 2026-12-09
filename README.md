@@ -12,6 +12,8 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/page/session-view` | `sessionOf`, `onOpenedLand`: the `agent.tasks` view shows any conversation by its own id, and lands when the host's `opened` carries `go` |
 | `kehikot-agent-kit/page/let-go` | `letGo`: a socket let go of before it has opened, which is not a failure |
 | `kehikot-agent-kit/page/settle-size` | `settleSize`: one resize for a container that is still moving |
+| `kehikot-agent-kit/page/told` | `ToldPanel`, `toldText`, `TOLD_NOTHING`: "What this conversation was told", as plain text, drawn with the module's `Button` |
+| `kehikot-agent-kit/page/no-conversation` | `NoConversationBar`, `copyText`: the bar while no conversation is connected, in the module's words, with its command to copy |
 | `kehikot-agent-kit/page/place` | `placeKeys`, `spaceOf`, `samePlace`, `contextSpace`, `readSpace`, `olderKey`: a place filed under its space's instance key at any depth, older keys read as their space; `conversationPlace`, `placeOfConversation`: a conversation's place to and from the protocol's, its whole space path at every depth |
 | `kehikot-agent-kit/page/answers` | `answers`, `answerFor`, `stillAnswered`, `elsewhereStep`: the remembered "Open a copy anyway / Leave it" answer |
 | `kehikot-agent-kit/page/input` | `typedByPerson`, `promptAfter`: what a person typed, told from what the emulator says by itself |
@@ -46,6 +48,16 @@ not on npm).
 
 The oldest protocol this runs on is the lower end of the peer range in `package.json`. The kit's own tests
 run on exactly that version, and on the newest.
+
+A page component (`page/told`, `page/no-conversation`) brings its Tailwind classes in `dist/`, which
+Tailwind does not scan under `node_modules` unless told: the module's `index.css` has
+`@source '../node_modules/kehikot-agent-kit/dist';`. It takes the module's own `Button`.
+
+## The copies
+
+`copies.json` lists the agent modules and records the most redundant lines they may hold in copies,
+measured by the protocol's `kehikot-check-copies` (2.151.0 or the next minor; see Jalez/kehikko-protocol#226), and what may stay copied, each with its
+reason. The number only goes down: CI fails a pull request that raises it.
 
 ## `dist/` is committed
 

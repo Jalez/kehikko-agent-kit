@@ -85,9 +85,9 @@ export function placeAnswer(conversation, place) {
     return { conversation, epic: place.epic, parts: [...place.parts], kehikko, space: spaceOf(place) };
 }
 /**
- * Whether a place at Root says its path, `space: []`, to a host. Not yet: before protocol 2.149.1 a
+ * Whether a place at Root says its path, `space: []`, to a host. Not yet: before protocol 2.150.1 a
  * conversation place's `space` needs at least one id, so a host on an older protocol refuses `[]`, and Root's
- * epic, null, already says it. Flip this once hosts read 2.149.1; nothing else changes.
+ * epic, null, already says it. Flip this once hosts read 2.150.1; nothing else changes.
  */
 export const ROOT_SPACE_SAID = false;
 /**

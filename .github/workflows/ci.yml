@@ -42,6 +42,23 @@ jobs:
         with:
           changelog: CHANGELOG.md
 
+      # copies.json's count is the most code the agent modules may hold in copies
+      # (`kehikot-check-copies`, in the protocol). It is a ratchet: a pull request
+      # may lower it, never raise it.
+      - name: The recorded copies only go down
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          git fetch --quiet --depth 1 origin "refs/heads/$BASE:refs/remotes/origin/$BASE"
+          before="$(git show "origin/$BASE:copies.json" 2>/dev/null | jq -r .count || true)"
+          after="$(jq -r .count copies.json)"
+          echo "copies: ${before:-none} on $BASE, $after here."
+          if [ -n "$before" ] && [ "$before" != "null" ] && [ "$after" -gt "$before" ]; then
+            echo "copies.json's count went up ($before to $after). Move the copy into the kit, or allow it with a reason."
+            exit 1
+          fi
+
       - uses: oven-sh/setup-bun@v2
 
       - name: Install
