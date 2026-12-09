@@ -56,17 +56,22 @@ export function inFolders(program, folderFor) {
     if (program.topOf)
         wrapped.topOf = (project, id) => program.topOf(where(project, id), id);
     wrapped.sessions = (async (project, also = []) => {
+        /* Each id's folder asked ONCE: `folderFor` reads the module's record, and a project with hundreds of spaces
+           names hundreds of conversations. Asking twice per id doubled a cost that grows with the project. */
         const away = new Map();
+        const own = [];
         for (const id of also) {
             const folder = folderFor(project, id);
             if (folder && folder !== project)
                 away.set(folder, [...(away.get(folder) ?? []), id]);
+            else
+                own.push(id);
         }
-        const own = await program.sessions(project, also.filter((id) => !away.has(folderFor(project, id) ?? '')));
+        const listed = await program.sessions(project, own);
         if (!away.size)
-            return own;
-        const seen = new Set(own.map((one) => one.id));
-        const out = [...own];
+            return listed;
+        const seen = new Set(listed.map((one) => one.id));
+        const out = [...listed];
         for (const [folder, ids] of away) {
             for (const one of await program.sessions(folder, ids)) {
                 if (ids.includes(one.id) && !seen.has(one.id)) {
