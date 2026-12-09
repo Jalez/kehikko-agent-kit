@@ -22,6 +22,8 @@ Kind: feature
   (52713, as the protocol's `kehikot-check-copies` counts them once the modules take this version), and
   what may stay copied with a reason (nothing yet). CI fails a pull request that raises the count.
 - CLAUDE.md: a new agent module starts from the kit; how a component is written; the copies ratchet.
+- `page/place`: the comment on `ROOT_SPACE_SAID` names the protocol the Root fix shipped in, 2.150.1 (it said
+  2.149.1).
 
 ## 0.3.8 — 2026-12-09
 
