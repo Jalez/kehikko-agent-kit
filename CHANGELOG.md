@@ -7,6 +7,16 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.3.11 — 2026-12-09
+
+Kind: feature
+
+- `record/reads`: a module's place record read once per event and parsed once per version (`RecordReads`:
+  `event`, `parsed`, `changed`, `parses`; `frozen`), and the places that list a conversation or have it as
+  their last open indexed once per version (`listedAt`, `currentAt`). Moved from one module, where it took a
+  listing in a project with ~400 conversations from ~650 ms of a held thread to ~10 ms. The other agent
+  modules read their whole record once per conversation in the same way and adopt it next.
+
 ## 0.3.10 — 2026-12-09
 
 Kind: fix

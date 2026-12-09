@@ -1,6 +1,6 @@
 {
   "name": "kehikot-agent-kit",
-  "version": "0.3.10",
+  "version": "0.3.11",
   "private": true,
   "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
   "license": "MIT",
@@ -57,6 +57,10 @@
     "./record/quiet": {
       "types": "./dist/record/quiet.d.ts",
       "default": "./dist/record/quiet.js"
+    },
+    "./record/reads": {
+      "types": "./dist/record/reads.d.ts",
+      "default": "./dist/record/reads.js"
     },
     "./record/restart": {
       "types": "./dist/record/restart.d.ts",
