@@ -7,6 +7,19 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.3.7 — 2026-12-09
+
+Kind: fix
+
+- `record/quiet`: `writeWhenChanged(files, file, text)` writes a file only when its bytes change, and
+  `HeldWrites` holds what a module writes while it handles one event and writes each file once at the end of it,
+  again only when its bytes change; `read` answers what was last written, so a read-modify-write stays one. A
+  work machine's antivirus scans every file that changes: the agent modules rewrote their place record with
+  what it already held, and twice per turn (the working mark, then the state). How a file is read and written
+  stays the module's (`TextFiles`). The same in every module.
+- `serve/work-queue`: checked, unchanged — `WorkQueueLookup` already writes the kept work queue only when the
+  one found changes.
+
 ## 0.3.6 — 2026-12-09
 
 Kind: fix
