@@ -73,6 +73,16 @@ jobs:
           # and nothing new or left over: an untracked file is a build nobody committed
           test -z "$(git status --porcelain dist)" || { git status --porcelain dist; exit 1; }
 
+      # The kit's code runs as each agent module's own, so the protocol's checks of a module's code are
+      # run on it here too: a violation fails the PR that adds it, not the next module bump. (A module
+      # pinning protocol >=2.153.0 also reads this package's src/ in its own checks.)
+      - name: The protocol's checks of a module's code, on the kit
+        run: |
+          checks=node_modules/kehikot-module-protocol/bin
+          bun "$checks/check-door-config.ts" .
+          bun "$checks/check-addresses.ts" .
+          bun "$checks/check-serving.ts" .
+
       - name: Typecheck on the oldest protocol
         run: bun run typecheck
 

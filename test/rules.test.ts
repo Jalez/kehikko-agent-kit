@@ -38,8 +38,14 @@ describe('what may not be in the kit', () => {
     for (const file of shipped) expect([file, read(file).match(named)?.[0] ?? null]).toEqual([file, null])
   })
 
-  test('somewhere on the machine: no home folder, no environment, no file', () => {
-    for (const file of shipped) expect([file, /process\.env|homedir\s*\(|Bun\.(file|write|spawn)/.test(code(file))]).toEqual([file, false])
+  test('somewhere on the machine: no home folder, no environment, no process of its own', () => {
+    for (const file of shipped) expect([file, /process\.env|homedir\s*\(|Bun\.spawn|child_process/.test(code(file))]).toEqual([file, false])
+  })
+
+  test('a file only in the record, at a path the module passes in', () => {
+    /* `src/record/x.ts` and `dist/record/x.js` alike: the folder under the top one. */
+    const files = /Bun\.(file|write)\s*\(|['"](node:)?fs(\/promises)?['"]/
+    for (const file of shipped) expect([file, file.split('/')[1] !== 'record' && files.test(code(file))]).toEqual([file, false])
   })
 })
 

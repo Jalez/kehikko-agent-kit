@@ -29,16 +29,39 @@ copies (`count`), and what may stay copied (`allow`: a body's `hash` or a top-le
 30+ at 0.85). CI fails a pull request that raises `count`; lower it in the PR that removes copies. An
 allowance is for a real difference, said in its reason, never to make a number pass.
 
-## What must not be
+## Server code may be shared (2026-12-09)
+
+The person lifted the old rule that kept servers, doors and files out of the kit. What may be here now,
+when it is the same in every agent module:
+
+- `serve/`: route handlers and MCP door tools (the conversations door, the settings door, the host's
+  place answer and its parsers, the session's own door), as functions that take what differs.
+- `record/`: the record core, which reads, folds and writes `places.json`, sessions, cut-offs and the
+  settings file. It works only at a path the module hands in (built with the protocol's `moduleFile`),
+  through `writeWhenChanged` / `HeldWrites`: no change, no write.
+- `run/`: the Runs core (live state, wake and resume, the work queue, the Inbox report), driven through
+  the module's program port. The module's pty spawns; the kit never does.
+
+The old rule existed because the protocol's checks (`kehikot-check-agent`, `-door-config`, `-addresses`,
+`-serving`, `-door`) and the host's `check:storage` skipped `node_modules`. They now follow the package:
+the protocol's `sourcesOf(dir, { follow: true })` (2.153.0) and the host's `check:storage` read the `src/`
+of every dependency that names the protocol as a peer, which is this package. So a module is judged with
+the kit's code in it once it pins that protocol, and this repository's CI runs `check-door-config`,
+`check-addresses` and `check-serving` on itself, so a violation fails the PR that adds it.
+
+## What stays in each module
 
 - **A program, a vendor or a module, by name or by id.** No `if (id === …)`, not even in a comment. What
   differs is passed in by the module. (What is shipped, `src/` and `dist/`; `dev/` names the modules it
   opens PRs in.)
-- CLI flags, finding and installing a program, hooks and their formats and scripts, transcript and
-  database readers, reading a program's status, skill translation, models and modes, what counts as a
-  secret in argv, anything near credentials, uninstall lists.
+- The program adapter: CLI flags and spawn arguments, finding and installing a program, its environment,
+  how its doors are handed to it (a config file, `-c` flags, an environment variable), hooks and their
+  formats and scripts, transcript and database readers, reading a program's status, skill translation,
+  models and modes and the program's own settings fields, what counts as a secret in argv, anything near
+  credentials, uninstall lists.
 - `manifest.ts`, ids, ports, icons, `intro.json`, notes, `plugin/`, stand-in binaries.
-- A running process, a store, or state on disk shared between modules. Each module is its own server.
+- A running process, a store, or state on disk shared between modules. Each module is its own server,
+  running the kit's code in its own process.
 
 ## How the code is written
 
@@ -48,9 +71,9 @@ allowance is for a real difference, said in its reason, never to make a number p
 - **Page code (`src/page/`) never imports anything else of this package**, nor anything a browser lacks.
   The module's page imports `kehikot-agent-kit/page/…` only. What both the page and the server use
   (`page/place`, `page/input`) is page code; `record/` and `serve/` are the server's and may import it.
-- **Nothing here reads or writes a file, or asks a host.** Where a record or a work queue is kept, and
-  the host calls, are the module's, passed in (`foldPlaces` says what was read; `WorkQueueLookup` takes
-  a `KeptWorkQueue`).
+- **Nowhere on the machine but where the module says.** No `process.env`, `homedir()`, `Bun.spawn` or
+  `child_process` anywhere. Files are read and written only under `src/record/`, and only at paths the
+  module passes in. The host's address comes from the module (the protocol's `startingHost`, read there).
 - **One rule at every depth.** A place is its space's instance key (`page/place`); no epic-and-parts or
   kehikko keying, no special case for the root.
 - **Everything imported is a peer** (protocol, react, …), marked optional in `peerDependenciesMeta` so it is
@@ -59,9 +82,9 @@ allowance is for a real difference, said in its reason, never to make a number p
   exactly that tag, so using something newer fails here; raise both together, and say so in the CHANGELOG.
   A module asserts that the protocol it pins is in the range: the release order check
   (`protocol-order`) reads only the module's own pin.
-- The protocol's checks (`kehikot-check-agent`, `-door-config`, `-addresses`) and the host's `check:storage`
-  skip `node_modules`. **Nothing they look at (server, doors, storage, the wake after a restart, a raw
-  `fetch('./api/…')`) moves here until they follow the package.**
+- Before server code that `check:agent` looks for (the wake after a restart: `resumeLine`,
+  `cutOffByRestart`, `keepsCutOffMark`) moves here, every agent module pins protocol ≥2.153.0, so the check
+  follows it into the kit. Code under `check:polling` (a timer) waits until that check follows too.
 - Tailwind skips `node_modules`: before the first component moves, each module's `index.css` needs
   `@source` for this package's `dist`, and a build test for one of its classes.
 
