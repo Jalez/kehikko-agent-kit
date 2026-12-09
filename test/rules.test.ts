@@ -91,6 +91,25 @@ describe('what a module installs', () => {
   })
 })
 
+describe('the copies the agent modules hold (`kehikot-check-copies`, in the protocol)', () => {
+  const copies = json('copies.json')
+
+  test('copies.json names each module once, records a whole count, and gives a reason for every allowance', () => {
+    expect(Object.keys(copies).sort()).toEqual(['allow', 'count', 'modules'])
+    expect(copies.modules.every((one: unknown) => typeof one === 'string' && /^[\w.-]+\/[\w.-]+$/.test(one))).toBe(true)
+    expect(new Set(copies.modules).size).toBe(copies.modules.length)
+    expect(Number.isInteger(copies.count) && copies.count >= 0).toBe(true)
+    for (const one of copies.allow) {
+      const keyed = typeof one.hash === 'string' || typeof one.name === 'string'
+      expect([one, keyed && typeof one.reason === 'string' && one.reason.trim().length > 0]).toEqual([one, true])
+    }
+  })
+
+  test('is shipped, for a module’s check to read', () => {
+    expect(pkg.files).toContain('copies.json')
+  })
+})
+
 describe('the oldest protocol it runs on', () => {
   const floor = /^>=(\d+\.\d+\.\d+) <3$/.exec(pkg.peerDependencies['kehikot-module-protocol'])?.[1]
 

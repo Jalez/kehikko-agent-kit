@@ -1,0 +1,5 @@
+{
+  "modules": ["Jalez/kehikko-claude", "Jalez/kehikko-codex", "Jalez/kehikko-vibe", "Jalez/kehikko-opencode", "Jalez/kehikko-antigravity"],
+  "count": 52713,
+  "allow": []
+}

@@ -7,6 +7,22 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.3.9 — 2026-12-09
+
+Kind: feature
+
+- `page/told`: `ToldPanel`, `toldText`, `TOLD_NOTHING`, moved from the five modules' `src/view/told.tsx`,
+  which were the same file. The module passes its own `Button`, so the page is the same element for element.
+  Its tests moved with it.
+- `page/no-conversation`: `NoConversationBar`, `copyText`, moved from the five modules' `src/view/bar.tsx`
+  (the same file; what differed was the words in each module's `conversations.ts`, now passed in as `words`).
+- Both are written with `createElement`, so what is shipped imports `react` and nothing under it. A module
+  that takes them adds `@source` for this package's `dist` to its `index.css`.
+- `copies.json`: the one list of the agent modules, the most redundant lines they may hold in copies
+  (52713, as the protocol's `kehikot-check-copies` counts them once the modules take this version), and
+  what may stay copied with a reason (nothing yet). CI fails a pull request that raises the count.
+- CLAUDE.md: a new agent module starts from the kit; how a component is written; the copies ratchet.
+
 ## 0.3.8 — 2026-12-09
 
 Kind: feature
