@@ -16,6 +16,7 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/page/answers` | `answers`, `answerFor`, `stillAnswered`, `elsewhereStep`: the remembered "Open a copy anyway / Leave it" answer |
 | `kehikot-agent-kit/page/input` | `typedByPerson`, `promptAfter`: what a person typed, told from what the emulator says by itself |
 | `kehikot-agent-kit/record/places` | `foldPlaces`, `writtenPlaces`: older place entries found lazily under their space, nothing rewritten |
+| `kehikot-agent-kit/record/quiet` | `writeWhenChanged`, `HeldWrites`: a file is written only when its bytes change, and once per event however many edits it had |
 | `kehikot-agent-kit/record/restart` | `restartOf`, `hadTurn`, `resumeWhen`: one restart state (`turned`, `resumeLine`) |
 | `kehikot-agent-kit/serve/top` | `topOf`, `settledTop`: a sub-agent's conversation resolves to its parent, from the lineage a module reads |
 | `kehikot-agent-kit/serve/settings` | `agentSettingFields`, `agentSettingsOf`, `agentSettingIssue`: one settings shape and order |
