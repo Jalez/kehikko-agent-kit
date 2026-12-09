@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { INSTANCE_KEY, KEHIKKO_KEY as PROTOCOL_KEHIKKO_KEY, instanceKey, placeSpaceIds, sameSpacePlace } from 'kehikot-module-protocol'
 
-import { KEHIKKO_KEY, contextSpace, olderKey, placeKeys, readSpace, samePlace, spaceOf } from '../src/page/place.ts'
+import { KEHIKKO_KEY, contextSpace, olderKey, placeAnswer, placeKeys, readOlderKey, readSpace, samePlace, spaceOf } from '../src/page/place.ts'
 import { foldPlaces, writtenPlaces, type FoldEntry, type FoldSession } from '../src/record/places.ts'
 
 const M = 'kehikot.example'
@@ -131,5 +131,21 @@ describe('older entries are found lazily, most recent first, and nothing is rewr
   test('nothing to fold: nothing filed', () => {
     const folded = foldPlaces(record({ ':kehikot.example': { name: 'r', sessions: [] } }, {}), keys, make)
     expect(folded.filed).toBeUndefined()
+  })
+})
+
+describe('a place answered to a host carries its whole space (Jalez/kehikko#566)', () => {
+  test('Root, depth 1, depth 3 and below: the space path is said as it is filed, with the epic and parts beside it', () => {
+    for (const space of [[], ['a'], ['a', 'b'], ['a', 'b', 'c'], ['a', 'b', 'c', 'd', 'e']]) {
+      const read = keys.readPlaceKey(keys.placeKey({ epic: null, parts: [], space }))!
+      const said = placeAnswer('conv-1', { ...read, kehikko: { key: 'wide' } })
+      expect(said).toEqual({ conversation: 'conv-1', epic: space[0] ?? null, parts: space.slice(1, 2), kehikko: 'wide', space })
+    }
+  })
+
+  test('a kehikko known only by its row number is said as none; an older key is read as its space', () => {
+    expect(placeAnswer('c', { epic: 'a', parts: ['b'], kehikko: { id: 4 }, space: [{ id: 'a' }, { id: 'b' }] }).kehikko).toBeNull()
+    const older = readOlderKey('epic=a;parts=b;kehikko=key:wide')!
+    expect(placeAnswer('c', older)).toEqual({ conversation: 'c', epic: 'a', parts: ['b'], kehikko: 'wide', space: ['a', 'b'] })
   })
 })

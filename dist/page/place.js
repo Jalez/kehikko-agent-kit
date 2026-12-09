@@ -80,6 +80,10 @@ export function epicPartsOf(space) {
     const epic = space[0] ?? null;
     return { epic, parts: space.length > 1 ? [space[1]] : [] };
 }
+export function placeAnswer(conversation, place) {
+    const kehikko = place.kehikko && 'key' in place.kehikko ? place.kehikko.key : null;
+    return { conversation, epic: place.epic, parts: [...place.parts], kehikko, space: spaceOf(place) };
+}
 /** Whether two places are the same space: what a conversation is filed under, the kehikko aside (`sameSpacePlace`). */
 export function samePlace(a, b) {
     if (!a || !b)

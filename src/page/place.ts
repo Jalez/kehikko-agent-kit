@@ -106,6 +106,25 @@ export function epicPartsOf(space: readonly string[]): { epic: string | null; pa
   return { epic, parts: space.length > 1 ? [space[1]!] : [] }
 }
 
+/**
+ * A conversation's place as a module answers a host for its token (`/api/kehikot/place`, protocol 2.4.0): the
+ * conversation, the epic and parts a host that reads them is told, the kehikko's key, and the WHOLE space path by
+ * ids (protocol 2.89.0, `[]` for Root) — at every depth, so a conversation below depth 2 is never placed at its
+ * depth-2 ancestor. The one spelling every agent module answers with (Jalez/kehikko#566).
+ */
+export interface PlaceAnswer {
+  conversation: string
+  epic: string | null
+  parts: string[]
+  kehikko: string | null
+  space: string[]
+}
+
+export function placeAnswer(conversation: string, place: Place): PlaceAnswer {
+  const kehikko = place.kehikko && 'key' in place.kehikko ? place.kehikko.key : null
+  return { conversation, epic: place.epic, parts: [...place.parts], kehikko, space: spaceOf(place) }
+}
+
 /** Whether two places are the same space: what a conversation is filed under, the kehikko aside (`sameSpacePlace`). */
 export function samePlace(a: Parameters<typeof spaceOf>[0], b: Parameters<typeof spaceOf>[0]): boolean {
   if (!a || !b) return !a && !b
