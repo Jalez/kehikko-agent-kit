@@ -13,8 +13,9 @@ export type ActivityPlace = NonNullable<ActivityItem['place']>;
  * with no epic or parts (protocol 2.142.0; the protocol's client leaves it out for a host that does not take
  * it). Null only for no place: the item then says `NOT_PLACED`.
  *
- * `parts` the place picked in its epic (an older place) are kept when there is no deeper space, up to the
- * protocol's limit.
+ * `epic` and `parts` are said from the space alone (`epicPartsOf`), never from the parts the session picked
+ * there: picks are what it looks at, not where it is. A session in P with A picked is P's, not A's
+ * (Jalez/kehikko#672).
  */
 export declare function activityPlace(place: (Partial<Place> & {
     kehikko?: Kehikko | null;
