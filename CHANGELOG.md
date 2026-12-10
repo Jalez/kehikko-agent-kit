@@ -7,6 +7,16 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.3.13 — 2026-12-10
+
+Kind: fix
+
+- `serve/answer-wake` (new): `asleepState`, `answersQuestion` and `QuestionWakes`, moved from one agent module so the
+  rule holds in all of them (Jalez/kehikko#694). A conversation no run holds that waits at its idle prompt on the
+  question it asked the person is listed `asleep`, not `asks`, so delivery opens it and types the answer in — once
+  per question asked. One asleep longer than a day and kept for its question alone is woken by a word to it alone
+  from the person, or once per question from another conversation; never by a module's notice.
+
 ## 0.3.12 — 2026-12-10
 
 Kind: fix
