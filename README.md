@@ -26,6 +26,7 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/serve/folder` | `startFolder`, `resumeFolder`, `folderOf`, `inFolders`: a conversation runs in the folder the host sent, and resumes there or is refused in words |
 | `kehikot-agent-kit/serve/live` | `liveState`: the one live state, from what the program says and what the person did |
 | `kehikot-agent-kit/serve/names` | `saidName`, `placeName`, `sessionName`, `inboxLabel`: one conversation name |
+| `kehikot-agent-kit/serve/answer-wake` | `asleepState`, `answersQuestion`, `QuestionWakes`: a conversation waiting at its prompt on the question it asked the person is typed into for an answer to it, once per question (Jalez/kehikko#694) |
 | `kehikot-agent-kit/serve/between-tools` | `betweenTools`, `BETWEEN_TOOLS_EVERY_MS`: when a session is told its messages and notices between tool calls, not only at its next prompt |
 | `kehikot-agent-kit/serve/needs-you` | `activityPlace`, `needsYouDetail`, `needsYouQuestion`: a session that needs the person says its place (its space, at any depth, Root included) and what it waits for |
 | `kehikot-agent-kit/serve/sub-spaces` | `subSpacesNote`: the first context names the conversation's sub-spaces by their paths and says that work belonging to one is handed to it (or that a part with none gets a sub-space proposed), at Root and every depth |

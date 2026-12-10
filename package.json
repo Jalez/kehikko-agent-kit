@@ -1,6 +1,6 @@
 {
   "name": "kehikot-agent-kit",
-  "version": "0.3.12",
+  "version": "0.3.13",
   "private": true,
   "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
   "license": "MIT",
@@ -69,6 +69,10 @@
     "./record/turns": {
       "types": "./dist/record/turns.d.ts",
       "default": "./dist/record/turns.js"
+    },
+    "./serve/answer-wake": {
+      "types": "./dist/serve/answer-wake.d.ts",
+      "default": "./dist/serve/answer-wake.js"
     },
     "./serve/between-tools": {
       "types": "./dist/serve/between-tools.d.ts",
