@@ -7,6 +7,15 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.3.12 — 2026-12-10
+
+Kind: fix
+
+- `serve/needs-you`: `activityPlace` says `epic` and `parts` from the session's space alone (`epicPartsOf`),
+  never from the parts it picked there. A session in P with A picked was reported with `parts: ['A']` beside
+  `space: ['P']`, which a host reading epics and parts took as A, so an idle sub-space looked at work
+  (Jalez/kehikko#672). An older place by epic and several parts is now its epic's space with no parts.
+
 ## 0.3.11 — 2026-12-09
 
 Kind: feature
