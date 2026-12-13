@@ -49,3 +49,15 @@ export declare function writtenPlaces<T extends {
     places: Record<string, unknown>;
     filed?: Record<string, unknown>;
 }>(record: T): Omit<T, 'filed'>;
+/**
+ * A conversation re-filed from the place filed under `from` to another (`conversations.finder`'s `bring` with a `from`
+ * and a `to`, Jalez/kehikko#817): the old place lets it go, so nothing that reads that entry keeps it there — its
+ * Inbox line (the place it is open at comes first), the container that opens it, and the news its parent space gets.
+ * It leaves the entry's list, and stops being its last open (`current`) and its own (`own`); the rest of the entry
+ * stays as it was. Nothing happens when `from` is where it now lives (`home`) or has no entry. Mutates the record a
+ * module is changing (its `change`); true when it changed it.
+ */
+export declare function letGoOf<E extends FoldEntry, S extends FoldSession>(record: {
+    places: Record<string, E>;
+    sessions: Record<string, S>;
+}, id: string, from: string | null): boolean;
