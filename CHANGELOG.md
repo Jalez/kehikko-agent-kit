@@ -7,6 +7,15 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.3.14 — 2026-12-13
+
+Kind: feature
+
+- `record/places`: `letGoOf`, the old place letting go of a conversation re-filed to another (`bring` with a `from` and
+  a `to`, Jalez/kehikko#817): it leaves the old entry's list, `current` and `own`, so its Inbox line, its container and
+  its parent's news follow it. Before, `assign` only added the new place, and a conversation open at the old one stayed
+  shown there.
+
 ## 0.3.13 — 2026-12-10
 
 Kind: fix
