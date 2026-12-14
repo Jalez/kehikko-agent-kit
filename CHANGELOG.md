@@ -7,6 +7,19 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.7.0 — 2026-12-14
+
+Kind: feature
+
+- `record/belong` (new): where a conversation belongs, written into the place record the module is changing. Moved
+  from each agent module's `record.ts`, pure: `belonging({ placeKey, describe })` gives `born`, `assign` and `listAt`
+  over the record object; `beside` and `isDetached` with them. The module keeps its file IO (`change`) and its own
+  `describe`, which keeps the session fields its record holds. The copies were the same but for `title`: three wrote
+  it at birth, two have no such field. `born` writes it only when it is passed, so for those two nothing changes.
+- `born`'s `placeless` (new, Jalez/kehikko#827): a conversation started with no place of its own is listed at the
+  place it was opened at, and nothing more — no `home`, and not made the place's `own`. Without it, as before.
+- Their tests are here (`test/belong.test.ts`), the record tests the modules drove these through.
+
 ## 0.6.0 — 2026-12-14
 
 Kind: feature
