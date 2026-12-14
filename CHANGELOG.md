@@ -1,20 +1,160 @@
 # Changelog
 
 One entry per version, newest first. Every entry's first line under its heading is its kind, and the
-version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next minor, `Kind: feature` and
+version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind: feature` → next minor,
 `Kind: fix` → next patch.
 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
-## 0.3.10 — 2026-12-09
+## 0.10.1 — 2026-12-14
 
 Kind: fix
 
 - `serve/sub-spaces`: `STRUCTURE_SKILL` is `kehikko-spaces`, the host's one skill for getting spaces in shape
-  (Jalez/kehikko#608), which replaced `kehikko-structure-spaces`. The line now says "How to shape sub-spaces into an
-  ordered chain to done, link them and hand them out: the kehikko-spaces skill." The old name still runs the new
-  skill until the host's next minor release; take this version after the host ships `/kehikko-spaces`.
+  (Jalez/kehikko#608, in the host's v0.13.0), which replaced `kehikko-structure-spaces`. The line now says "How to shape
+  sub-spaces into an ordered chain to done, link them and hand them out: the kehikko-spaces skill." The old name still
+  runs the new skill for now.
+
+## 0.10.0 — 2026-12-14
+
+Kind: feature
+
+- `run/viewers` (new): the viewers of the Runs core, moved as they are from an agent module's `Runs` (`live.ts`):
+  putting a viewer on a run and taking it off (`attach`, `look`, `detach`, and the untouched run let go after
+  `grace`), its size (`resize`), what a person types into it (`type`, `answered`, `keepDecision`), what a look
+  writes (`saw`, `keepLooked`, `lookedAt`, `left`, `opened`), a state's `since` (`entered`), what each framed page
+  shows (`show`, `feeds`, `unshow`, `showingIn`, `SHOWING_PAGES`), the pages following along and the notices held
+  for them (`subscribe`, `told`, `sighted`), a run following its project's folder (`claim`), and putting away the
+  runs that are done (`rest`). `class Viewers<R, P, F, N, S>` takes the module's port (`ViewersPort`, which
+  `extends CorePort`) and the collections `Runs` reads elsewhere (`ViewersShared`: `followers`, `activityIs`,
+  `held`, `stated`, `showing`, `feeding`, `projects`, `unviewed`), handed in and shared. What differs between the
+  programs is the port's: when a run holds what it was started with (`holds`) and is kept though quiet (`keeps`),
+  whether a question takes its answer with no Enter (`answersWithoutEnter`), and the optional `typed`, `cleared`,
+  `stillTrue`, `whereNow` and `letGo`. No timer: a run's `idle` is now the cancel the port's `schedule` returns,
+  not a timer handle. `test/viewers.test.ts` drives it through a fake port.
+
+## 0.9.0 — 2026-12-14
+
+Kind: feature
+
+- `run/core` (new, types only): `CorePort<R, P>`, the members of `WatchPort` that are about the module's runs in
+  general and not about watching — `now`, `log`, `schedule`, `runs`, `find`, `changed`, `become`, `read`, `mark`,
+  `markAll` — under the same names and signatures, so the classes that come after the watch (viewers, tokens, a run's
+  lifecycle) take the same members. `WatchPort<R, P>` now `extends CorePort<R, P>` and keeps the rest as it was;
+  nothing is renamed or removed, and every module's port that implements `WatchPort` implements `CorePort` unchanged.
+  No code changes: `dist/run/core.js` is empty. `test/watch.test.ts` checks its port satisfies `CorePort`.
+
+## 0.8.0 — 2026-12-14
+
+Kind: feature
+
+- `run/watch` (new): the background watch of the Runs core and what it recovers after a restart, moved as it is from
+  an agent module's `Runs` (`live.ts`): asking the program on a clock what every watched project's conversations are
+  doing (`watch`, the background sessions nobody has a view of, `Unviewed`), keeping the record's `working` mark with
+  it (`markWorking`), finding once per project what a restart cut off and waking it (`know`, `recover`, `recovered`),
+  the cut-off background work in the transcripts (`readCutOffs`), and when the person has been in a conversation since
+  an Inbox line (`engagedAfter`, `ENGAGED_GRACE`). `class Watch<R, P>` takes the module's port (`WatchPort`: its runs,
+  its program, its record, its transcripts, its log and its clock) and the collections its `Runs` reads elsewhere
+  (`projects`, `unviewed`, `extras`). The kit holds no timer and reads no file: the module's `schedule` keeps the
+  clock, and its port reads the transcript (`stat`, `tail`). Log lines come without the module's prefix; the module's
+  `log` adds it. Nothing a person sees changes.
+- Its tests are here (`test/watch.test.ts`), the cases the module's restart and cut-off tests drove it through, over
+  a fake port.
+
+## 0.7.0 — 2026-12-14
+
+Kind: feature
+
+- `record/belong` (new): where a conversation belongs, written into the place record the module is changing. Moved
+  from each agent module's `record.ts`, pure: `belonging({ placeKey, describe })` gives `born`, `assign` and `listAt`
+  over the record object; `beside` and `isDetached` with them. The module keeps its file IO (`change`) and its own
+  `describe`, which keeps the session fields its record holds. The copies were the same but for `title`: three wrote
+  it at birth, two have no such field. `born` writes it only when it is passed, so for those two nothing changes.
+- `born`'s `placeless` (new, Jalez/kehikko#827): a conversation started with no place of its own is listed at the
+  place it was opened at, and nothing more — no `home`, and not made the place's `own`. Without it, as before.
+- Their tests are here (`test/belong.test.ts`), the record tests the modules drove these through.
+
+## 0.6.0 — 2026-12-14
+
+Kind: feature
+
+- `run/` (new): the first pieces of the Runs core, moved as they are from each agent module's `live.ts`, the same code
+  in every one (only comments named the program). Nothing a person sees changes; the modules import these and delete
+  their copies.
+  - `run/fence`: `fenced` (a session socket's handshake, its Origin and Host against the bound port) and `sayable` (a
+    close reason cut to 123 bytes on a character boundary).
+  - `run/place`: `NamedPlace` (was each module's `record.ts`), `readPlace` (a place off the wire), `size`, `placeOf`
+    and `placeName`.
+  - `run/project`: `sameProject` (a renamed project, by its id; the module passes in how its disk reads a project's
+    id and whether a folder is there), `movedWord`, `runHome`, `Elsewhere`, `elsewhereOf`, `RecordedPlace`, `Refusal`.
+  - `run/rows`: `ActivityRow` and its limits, `clip`, `endOf`, `needsYou`.
+  - `run/pty`: `Pty`, `Spawn`, `Screen`, `Viewer`, `kill`, `Connection`, `Held`. The module's pty spawns; the kit only
+    ends one it was handed.
+- Their tests moved with them (`test/run.test.ts`): the fence's, the place's, the renamed project's and the moved
+  word's.
+
+## 0.5.0 — 2026-12-14
+
+Kind: feature
+
+- `page/terminal-view` (new): `TerminalView`, `keyGate`, `ENTER_AFTER_MS`, the `Standing` and `Target` types — one
+  view of one run, xterm and a socket to the session the module's server holds. Moved from the five agent modules'
+  `src/view/terminal-view.tsx`, where it was the same line for line but for what their servers say: a module's
+  `Said` and `Command` are now type arguments (`TerminalView<Said, Command>`), and nothing here reads them beyond
+  handing them on. The emulator's stylesheet stays the module's import. Its test moved with it.
+- `Target` has `{ what: 'watch', session }`, one module's copy only: a conversation the server runs, attached to by its
+  id and filed nowhere (that module's `agent.tasks` view). The other modules open that view's conversation at its
+  place instead; which of the two is right is the modules' to settle, and until then each asks for what its server
+  answers.
+- `@xterm/xterm`, `@xterm/addon-fit` and `@xterm/addon-search` are optional peers, as `react` is: every agent
+  module's page already has them. The page rule lets `page/terminal-view` alone import them and the protocol's
+  `client/find` (`test/rules.test.ts` says why).
+
+## 0.4.0 — 2026-12-13
+
+Kind: feature
+
+- `record/places`: `letGoOf` (new), the old place letting go of a conversation re-filed to another (`bring` with a `from` and
+  a `to`, Jalez/kehikko#817): it leaves the old entry's list, `current` and `own`, so its Inbox line, its container and
+  its parent's news follow it. Before, `assign` only added the new place, and a conversation open at the old one stayed
+  shown there.
+
+## 0.3.13 — 2026-12-10
+
+Kind: fix
+
+- `serve/answer-wake` (new): `asleepState`, `answersQuestion` and `QuestionWakes`, moved from one agent module so the
+  rule holds in all of them (Jalez/kehikko#694). A conversation no run holds that waits at its idle prompt on the
+  question it asked the person is listed `asleep`, not `asks`, so delivery opens it and types the answer in — once
+  per question asked. One asleep longer than a day and kept for its question alone is woken by a word to it alone
+  from the person, or once per question from another conversation; never by a module's notice.
+
+## 0.3.12 — 2026-12-10
+
+Kind: fix
+
+- `serve/needs-you`: `activityPlace` says `epic` and `parts` from the session's space alone (`epicPartsOf`),
+  never from the parts it picked there. A session in P with A picked was reported with `parts: ['A']` beside
+  `space: ['P']`, which a host reading epics and parts took as A, so an idle sub-space looked at work
+  (Jalez/kehikko#672). An older place by epic and several parts is now its epic's space with no parts.
+
+## 0.3.11 — 2026-12-09
+
+Kind: feature
+
+- `record/reads`: a module's place record read once per event and parsed once per version (`RecordReads`:
+  `event`, `parsed`, `changed`, `parses`; `frozen`), and the places that list a conversation or have it as
+  their last open indexed once per version (`listedAt`, `currentAt`). Moved from one module, where it took a
+  listing in a project with ~400 conversations from ~650 ms of a held thread to ~10 ms. The other agent
+  modules read their whole record once per conversation in the same way and adopt it next.
+
+## 0.3.10 — 2026-12-09
+
+Kind: fix
+
+- `serve/folder`: `inFolders` asks `folderFor` once per conversation, not twice. `folderFor` reads the
+  module's record, and in a project with hundreds of spaces a listing names hundreds of conversations.
 
 ## 0.3.9 — 2026-12-09
 

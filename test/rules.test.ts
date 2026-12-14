@@ -53,11 +53,16 @@ describe('page code', () => {
   const page = shipped.filter((file) => file.split('/')[1] === 'page')
 
   test('imports nothing a browser does not have, and nothing outside page/', () => {
-    const allowed = new Set(['react', 'kehikot-module-protocol/client'])
+    /* Beyond React and the protocol's client: its find bar over an emulator (`client/find`), and the emulator
+       itself, which every agent module's page already has and which is nothing but browser code. `page/terminal-view`
+       alone imports these four; its stylesheet stays the module's import. Nothing else is let in. */
+    const allowed = new Set(['react', 'kehikot-module-protocol/client', 'kehikot-module-protocol/client/find', '@xterm/xterm', '@xterm/addon-fit', '@xterm/addon-search'])
+    const emulator = (from: string) => from.startsWith('@xterm/') || from === 'kehikot-module-protocol/client/find'
     for (const file of page) {
       for (const from of imports(file)) {
         const within = from.startsWith('./')
         expect([file, from, within || allowed.has(from)]).toEqual([file, from, true])
+        expect([file, from, emulator(from) && !/\/page\/terminal-view\.(d\.ts|js|ts)$/.test(file)]).toEqual([file, from, false])
       }
     }
   })
@@ -65,7 +70,7 @@ describe('page code', () => {
   test('builds for a browser, with what it shares left to the module', async () => {
     for (const [name, at] of Object.entries(pkg.exports as Record<string, { default: string }>)) {
       if (!name.startsWith('./page/')) continue
-      const built = await Bun.build({ entrypoints: [join(ROOT, at.default)], target: 'browser', external: ['react', 'kehikot-module-protocol'] })
+      const built = await Bun.build({ entrypoints: [join(ROOT, at.default)], target: 'browser', external: ['react', 'kehikot-module-protocol', '@xterm/*'] })
       expect([name, built.success]).toEqual([name, true])
     }
   })

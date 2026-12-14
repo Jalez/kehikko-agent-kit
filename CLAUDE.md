@@ -44,7 +44,7 @@ when it is the same in every agent module:
 
 The old rule existed because the protocol's checks (`kehikot-check-agent`, `-door-config`, `-addresses`,
 `-serving`, `-door`) and the host's `check:storage` skipped `node_modules`. They now follow the package:
-the protocol's `sourcesOf(dir, { follow: true })` (2.153.0) and the host's `check:storage` read the `src/`
+the protocol's `sourcesOf(dir, { follow: true })` (2.155.0) and the host's `check:storage` read the `src/`
 of every dependency that names the protocol as a peer, which is this package. So a module is judged with
 the kit's code in it once it pins that protocol, and this repository's CI runs `check-door-config`,
 `check-addresses` and `check-serving` on itself, so a violation fails the PR that adds it.
@@ -83,7 +83,7 @@ the kit's code in it once it pins that protocol, and this repository's CI runs `
   A module asserts that the protocol it pins is in the range: the release order check
   (`protocol-order`) reads only the module's own pin.
 - Before server code that `check:agent` looks for (the wake after a restart: `resumeLine`,
-  `cutOffByRestart`, `keepsCutOffMark`) moves here, every agent module pins protocol ≥2.153.0, so the check
+  `cutOffByRestart`, `keepsCutOffMark`) moves here, every agent module pins protocol ≥2.155.0, so the check
   follows it into the kit. Code under `check:polling` (a timer) waits until that check follows too.
 - Tailwind skips `node_modules`: before the first component moves, each module's `index.css` needs
   `@source` for this package's `dist`, and a build test for one of its classes.

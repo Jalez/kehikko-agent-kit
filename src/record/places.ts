@@ -86,3 +86,23 @@ export function writtenPlaces<T extends { places: Record<string, unknown>; filed
   const { filed, ...rest } = record
   return filed && Object.keys(filed).length ? ({ ...rest, places: { ...filed, ...rest.places } } as Omit<T, 'filed'>) : rest
 }
+
+/**
+ * A conversation re-filed from the place filed under `from` to another (`conversations.finder`'s `bring` with a `from`
+ * and a `to`, Jalez/kehikko#817): the old place lets it go, so nothing that reads that entry keeps it there — its
+ * Inbox line (the place it is open at comes first), the container that opens it, and the news its parent space gets.
+ * It leaves the entry's list, and stops being its last open (`current`) and its own (`own`); the rest of the entry
+ * stays as it was. Nothing happens when `from` is where it now lives (`home`) or has no entry. Mutates the record a
+ * module is changing (its `change`); true when it changed it.
+ */
+export function letGoOf<E extends FoldEntry, S extends FoldSession>(record: { places: Record<string, E>; sessions: Record<string, S> }, id: string, from: string | null): boolean {
+  if (from === null || !Object.hasOwn(record.places, from)) return false
+  if (Object.hasOwn(record.sessions, id) && record.sessions[id]!.home === from) return false
+  const entry = record.places[from]!
+  const had = entry.sessions.includes(id) || entry.current === id || entry.own === id
+  if (!had) return false
+  entry.sessions = entry.sessions.filter((one) => one !== id)
+  if (entry.current === id) delete entry.current
+  if (entry.own === id) delete entry.own
+  return true
+}

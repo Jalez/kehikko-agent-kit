@@ -11,13 +11,16 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/page/land-on` | `landOn`, `releaseGate`: Go to it lands on the question in its conversation, or says why not; a held key is never typed into it |
 | `kehikot-agent-kit/page/session-view` | `sessionOf`, `onOpenedLand`: the `agent.tasks` view shows any conversation by its own id, and lands when the host's `opened` carries `go` |
 | `kehikot-agent-kit/page/let-go` | `letGo`: a socket let go of before it has opened, which is not a failure |
+| `kehikot-agent-kit/page/terminal-view` | `TerminalView`, `keyGate`: one view of one run — xterm and a socket to the session the server holds, typed by the module's own `Said` and `Command`; the module imports `@xterm/xterm/css/xterm.css` itself |
 | `kehikot-agent-kit/page/settle-size` | `settleSize`: one resize for a container that is still moving |
 | `kehikot-agent-kit/page/told` | `ToldPanel`, `toldText`, `TOLD_NOTHING`: "What this conversation was told", as plain text, drawn with the module's `Button` |
 | `kehikot-agent-kit/page/no-conversation` | `NoConversationBar`, `copyText`: the bar while no conversation is connected, in the module's words, with its command to copy |
 | `kehikot-agent-kit/page/place` | `placeKeys`, `spaceOf`, `samePlace`, `contextSpace`, `readSpace`, `olderKey`: a place filed under its space's instance key at any depth, older keys read as their space; `conversationPlace`, `placeOfConversation`: a conversation's place to and from the protocol's, its whole space path at every depth |
 | `kehikot-agent-kit/page/answers` | `answers`, `answerFor`, `stillAnswered`, `elsewhereStep`: the remembered "Open a copy anyway / Leave it" answer |
 | `kehikot-agent-kit/page/input` | `typedByPerson`, `promptAfter`: what a person typed, told from what the emulator says by itself |
-| `kehikot-agent-kit/record/places` | `foldPlaces`, `writtenPlaces`: older place entries found lazily under their space, nothing rewritten |
+| `kehikot-agent-kit/record/belong` | `belonging` (`born`, `assign`, `listAt`), `beside`, `isDetached`: where a conversation belongs, written into the place record the module is changing; the module passes its place keys and how it describes a session |
+| `kehikot-agent-kit/record/places` | `foldPlaces`, `writtenPlaces`: older place entries found lazily under their space, nothing rewritten; `letGoOf`: a conversation re-filed elsewhere leaves its old place's list, last open and own |
+| `kehikot-agent-kit/record/reads` | `RecordReads`, `frozen`, `listedAt`, `currentAt`: the record read once per event, parsed once per version and shared frozen, and the places naming each conversation indexed once per version |
 | `kehikot-agent-kit/record/quiet` | `writeWhenChanged`, `HeldWrites`: a file is written only when its bytes change, and once per event however many edits it had |
 | `kehikot-agent-kit/record/restart` | `restartOf`, `hadTurn`, `resumeWhen`: one restart state (`turned`, `resumeLine`) |
 | `kehikot-agent-kit/serve/top` | `topOf`, `settledTop`: a sub-agent's conversation resolves to its parent, from the lineage a module reads |
@@ -25,12 +28,21 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/serve/folder` | `startFolder`, `resumeFolder`, `folderOf`, `inFolders`: a conversation runs in the folder the host sent, and resumes there or is refused in words |
 | `kehikot-agent-kit/serve/live` | `liveState`: the one live state, from what the program says and what the person did |
 | `kehikot-agent-kit/serve/names` | `saidName`, `placeName`, `sessionName`, `inboxLabel`: one conversation name |
+| `kehikot-agent-kit/serve/answer-wake` | `asleepState`, `answersQuestion`, `QuestionWakes`: a conversation waiting at its prompt on the question it asked the person is typed into for an answer to it, once per question (Jalez/kehikko#694) |
 | `kehikot-agent-kit/serve/between-tools` | `betweenTools`, `BETWEEN_TOOLS_EVERY_MS`: when a session is told its messages and notices between tool calls, not only at its next prompt |
 | `kehikot-agent-kit/serve/needs-you` | `activityPlace`, `needsYouDetail`, `needsYouQuestion`: a session that needs the person says its place (its space, at any depth, Root included) and what it waits for |
 | `kehikot-agent-kit/serve/sub-spaces` | `subSpacesNote`: the first context names the conversation's sub-spaces by their paths and says that work belonging to one is handed to it (or that a part with none gets a sub-space proposed), at Root and every depth |
 | `kehikot-agent-kit/serve/told` | `decisionReply`, `endReply`: what `tell_finished` is answered |
 | `kehikot-agent-kit/serve/work-queue` | `WorkQueueLookup`, `restartNote`, `unguardedSaid`: the work queue as the host names it, kept where the module says |
 | `kehikot-agent-kit/record/turns` | `TurnRecorder`, `saidEntry`, `didLine`, `redact`: a conversation started for a step adds each turn to the step's record (protocol 2.124.0), one summary line per turn, throttled, silent on an older host |
+| `kehikot-agent-kit/run/core` | `CorePort`: the least of a module's port every Runs class drives (its clock, log, runs, a run's state and the record), which `WatchPort` extends |
+| `kehikot-agent-kit/run/fence` | `fenced`, `sayable`: only the module's own page opens a session, and a close reason fits in 123 bytes |
+| `kehikot-agent-kit/run/place` | `NamedPlace`, `readPlace`, `size`, `placeOf`, `placeName`: a place off the wire, as the record holds it, and its name in the program's lists |
+| `kehikot-agent-kit/run/project` | `sameProject`, `movedWord`, `runHome`, `elsewhereOf`, `Elsewhere`, `RecordedPlace`, `Refusal`: a run's project by its id through a rename, and where it runs |
+| `kehikot-agent-kit/run/rows` | `ActivityRow`, `ACTIVITY_*`, `clip`, `endOf`, `needsYou`: an Inbox row's shape and limits, and whether a turn is news |
+| `kehikot-agent-kit/run/pty` | `Pty`, `Spawn`, `Screen`, `Viewer`, `kill`, `Connection`, `Held`: the least of a terminal and a socket the Runs core drives; the module spawns |
+| `kehikot-agent-kit/run/viewers` | `Viewers`, `ViewersPort`, `ViewedRun`, `SHOWING_PAGES`: who has a run on screen, the pages following along and what they show, what a person types and looks at, and putting away the runs that are done, on the module's schedule and record |
+| `kehikot-agent-kit/run/watch` | `Watch`, `WatchPort`, `Unviewed`, `Stated`, `ENGAGED_GRACE`: the background watch of what the program has running and what a restart cut off, on the module's schedule, record and transcripts |
 
 ## Using it
 
@@ -49,14 +61,14 @@ not on npm).
 The oldest protocol this runs on is the lower end of the peer range in `package.json`. The kit's own tests
 run on exactly that version, and on the newest.
 
-A page component (`page/told`, `page/no-conversation`) brings its Tailwind classes in `dist/`, which
+A page component (`page/told`, `page/no-conversation`, `page/terminal-view`) brings its Tailwind classes in `dist/`, which
 Tailwind does not scan under `node_modules` unless told: the module's `index.css` has
 `@source '../node_modules/kehikot-agent-kit/dist';`. It takes the module's own `Button`.
 
 ## The copies
 
 `copies.json` lists the agent modules and records the most redundant lines they may hold in copies,
-measured by the protocol's `kehikot-check-copies` (2.151.0 or the next minor; see Jalez/kehikko-protocol#226), and what may stay copied, each with its
+measured by the protocol's `kehikot-check-copies` (2.153.0), and what may stay copied, each with its
 reason. The number only goes down: CI fails a pull request that raises it.
 
 ## `dist/` is committed

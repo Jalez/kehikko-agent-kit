@@ -1,6 +1,6 @@
 import { LIMITS, oneLine, type ActivityItem, type ActivityQuestion } from 'kehikot-module-protocol'
 
-import { isKehikkoKey, spaceOf, type Kehikko, type Place } from '../page/place.js'
+import { epicPartsOf, isKehikkoKey, spaceOf, type Kehikko, type Place } from '../page/place.js'
 
 /*
  * What a session that needs the person says in the Inbox (Jalez/kehikko#561), the same in every agent
@@ -28,9 +28,6 @@ export const CANT_TELL = 'can’t tell what it’s waiting for'
 /** The protocol's place of an activity item (`placeSchema`), as this file builds it. */
 export type ActivityPlace = NonNullable<ActivityItem['place']>
 
-/** How many parts a place may name (`LIMITS.PLACE_PARTS`). */
-const PLACE_PARTS = 16
-
 /**
  * The place a session's item carries: the space by its whole path, root first (`space`; its first id is the
  * `epic`), the depth-2 space as `parts` for a host that reads epics and parts, and the kehikko's key when it
@@ -38,19 +35,19 @@ const PLACE_PARTS = 16
  * with no epic or parts (protocol 2.142.0; the protocol's client leaves it out for a host that does not take
  * it). Null only for no place: the item then says `NOT_PLACED`.
  *
- * `parts` the place picked in its epic (an older place) are kept when there is no deeper space, up to the
- * protocol's limit.
+ * `epic` and `parts` are said from the space alone (`epicPartsOf`), never from the parts the session picked
+ * there: picks are what it looks at, not where it is. A session in P with A picked is P's, not A's
+ * (Jalez/kehikko#672).
  */
 export function activityPlace(place: (Partial<Place> & { kehikko?: Kehikko | null }) | null | undefined): ActivityPlace | null {
   if (!place) return null
   const space = spaceOf(place)
-  const epic = space[0]
   const kehikko = place.kehikko && 'key' in place.kehikko && isKehikkoKey(place.kehikko.key) ? place.kehikko.key : null
-  if (epic === undefined) return { space: [], ...(kehikko ? { kehikko } : {}) }
-  const picked = space.length === 1 ? (place.parts ?? []).filter((id) => id !== epic) : space.slice(1, 2)
+  const { epic, parts } = epicPartsOf(space)
+  if (epic === null) return { space: [], ...(kehikko ? { kehikko } : {}) }
   return {
     epic,
-    ...(picked.length > 0 && picked.length <= PLACE_PARTS ? { parts: [...picked] } : {}),
+    ...(parts.length ? { parts } : {}),
     space: [...space],
     ...(kehikko ? { kehikko } : {}),
   }

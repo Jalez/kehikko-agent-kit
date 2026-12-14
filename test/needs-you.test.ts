@@ -16,8 +16,19 @@ describe('the place (activityPlace)', () => {
     })
   })
 
-  test('an older place by epic and parts is read as its space; its picked parts are kept', () => {
-    expect(activityPlace({ epic: 'auth', parts: ['login', 'signup'] })).toEqual({ epic: 'auth', parts: ['login', 'signup'], space: ['auth'] })
+  test('an older place by epic and parts is read as its space; the parts it picked there are not its place', () => {
+    expect(activityPlace({ epic: 'auth', parts: ['login', 'signup'] })).toEqual({ epic: 'auth', space: ['auth'] })
+    /* One part is that child, as the protocol reads an older place. */
+    expect(activityPlace({ epic: 'auth', parts: ['login'] })).toEqual({ epic: 'auth', parts: ['login'], space: ['auth', 'login'] })
+  })
+
+  test('a session in P with A picked is P’s; a session in A is A’s, at any depth (Jalez/kehikko#672)', () => {
+    expect(activityPlace({ epic: 'auth', parts: ['login'], space: ['auth'] })).toEqual({ epic: 'auth', space: ['auth'] })
+    expect(activityPlace({ epic: 'auth', parts: ['login', 'signup'], space: ['auth'] })).toEqual({ epic: 'auth', space: ['auth'] })
+    expect(activityPlace({ epic: 'auth', parts: ['login'], space: ['auth', 'login'] })).toEqual({ epic: 'auth', parts: ['login'], space: ['auth', 'login'] })
+    /* Deeper: P is auth › login with form picked, A is form. */
+    expect(activityPlace({ epic: 'auth', parts: ['login'], space: ['auth', 'login'] })).toEqual({ epic: 'auth', parts: ['login'], space: ['auth', 'login'] })
+    expect(activityPlace({ epic: 'auth', parts: ['login'], space: ['auth', 'login', 'form'] })).toEqual({ epic: 'auth', parts: ['login'], space: ['auth', 'login', 'form'] })
   })
 
   test('Root is a place like any other: `space: []`, with its kehikko, and parsed by the protocol (2.142.0)', () => {

@@ -75,7 +75,7 @@ jobs:
 
       # The kit's code runs as each agent module's own, so the protocol's checks of a module's code are
       # run on it here too: a violation fails the PR that adds it, not the next module bump. (A module
-      # pinning protocol >=2.153.0 also reads this package's src/ in its own checks.)
+      # pinning protocol >=2.155.0 also reads this package's src/ in its own checks.)
       - name: The protocol's checks of a module's code, on the kit
         run: |
           checks=node_modules/kehikot-module-protocol/bin
