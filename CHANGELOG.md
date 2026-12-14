@@ -7,6 +7,24 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.10.0 — 2026-12-14
+
+Kind: feature
+
+- `run/viewers` (new): the viewers of the Runs core, moved as they are from an agent module's `Runs` (`live.ts`):
+  putting a viewer on a run and taking it off (`attach`, `look`, `detach`, and the untouched run let go after
+  `grace`), its size (`resize`), what a person types into it (`type`, `answered`, `keepDecision`), what a look
+  writes (`saw`, `keepLooked`, `lookedAt`, `left`, `opened`), a state's `since` (`entered`), what each framed page
+  shows (`show`, `feeds`, `unshow`, `showingIn`, `SHOWING_PAGES`), the pages following along and the notices held
+  for them (`subscribe`, `told`, `sighted`), a run following its project's folder (`claim`), and putting away the
+  runs that are done (`rest`). `class Viewers<R, P, F, N, S>` takes the module's port (`ViewersPort`, which
+  `extends CorePort`) and the collections `Runs` reads elsewhere (`ViewersShared`: `followers`, `activityIs`,
+  `held`, `stated`, `showing`, `feeding`, `projects`, `unviewed`), handed in and shared. What differs between the
+  programs is the port's: when a run holds what it was started with (`holds`) and is kept though quiet (`keeps`),
+  whether a question takes its answer with no Enter (`answersWithoutEnter`), and the optional `typed`, `cleared`,
+  `stillTrue`, `whereNow` and `letGo`. No timer: a run's `idle` is now the cancel the port's `schedule` returns,
+  not a timer handle. `test/viewers.test.ts` drives it through a fake port.
+
 ## 0.9.0 — 2026-12-14
 
 Kind: feature
