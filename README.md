@@ -35,6 +35,7 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/serve/told` | `decisionReply`, `endReply`: what `tell_finished` is answered |
 | `kehikot-agent-kit/serve/work-queue` | `WorkQueueLookup`, `restartNote`, `unguardedSaid`: the work queue as the host names it, kept where the module says |
 | `kehikot-agent-kit/record/turns` | `TurnRecorder`, `saidEntry`, `didLine`, `redact`: a conversation started for a step adds each turn to the step's record (protocol 2.124.0), one summary line per turn, throttled, silent on an older host |
+| `kehikot-agent-kit/run/core` | `CorePort`: the least of a module's port every Runs class drives (its clock, log, runs, a run's state and the record), which `WatchPort` extends |
 | `kehikot-agent-kit/run/fence` | `fenced`, `sayable`: only the module's own page opens a session, and a close reason fits in 123 bytes |
 | `kehikot-agent-kit/run/place` | `NamedPlace`, `readPlace`, `size`, `placeOf`, `placeName`: a place off the wire, as the record holds it, and its name in the program's lists |
 | `kehikot-agent-kit/run/project` | `sameProject`, `movedWord`, `runHome`, `elsewhereOf`, `Elsewhere`, `RecordedPlace`, `Refusal`: a run's project by its id through a rename, and where it runs |

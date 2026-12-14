@@ -1,6 +1,6 @@
 {
   "name": "kehikot-agent-kit",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
   "license": "MIT",
@@ -77,6 +77,10 @@
     "./record/turns": {
       "types": "./dist/record/turns.d.ts",
       "default": "./dist/record/turns.js"
+    },
+    "./run/core": {
+      "types": "./dist/run/core.d.ts",
+      "default": "./dist/run/core.js"
     },
     "./run/fence": {
       "types": "./dist/run/fence.d.ts",
