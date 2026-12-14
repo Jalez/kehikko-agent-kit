@@ -156,4 +156,38 @@ describe('telling the host a session moved (facts-push.ts)', () => {
     await pass(FACTS_PUSH_EVERY_MS)
     expect(told).toEqual([A])
   })
+
+  test('a host that started again is told every live session at once; the first hello and other reads are not', async () => {
+    let onMoved: ((topic: string, about: { why: 'moved' | 'reconnect' | 'safety' }) => void) | null = null
+    let asked: { module: string; topics: readonly string[]; safetyMs?: number } | null = null
+    let stopped = false
+    const told: string[] = []
+    const live = new Set([A, B])
+    const push = new FactsPush({
+      tell: async (token) => {
+        told.push(token)
+        return true
+      },
+      host: {
+        module: 'kehikot.test',
+        live: () => live,
+        follow: ((options: { module: string; topics: readonly string[]; safetyMs?: number; onMoved: typeof onMoved }) => {
+          asked = options
+          onMoved = options.onMoved
+          return { stop: () => void (stopped = true), state: () => ({}) as never, safety: async () => {} }
+        }) as never,
+      },
+    })
+    expect(asked).toMatchObject({ module: 'kehikot.test', topics: ['registry'], safetyMs: 0 })
+    onMoved!('registry', { why: 'moved' })
+    onMoved!('registry', { why: 'safety' })
+    await Promise.resolve()
+    expect(told).toEqual([])
+    onMoved!('registry', { why: 'reconnect' })
+    await Promise.resolve()
+    expect(told).toEqual([A, B])
+    expect(push.state().reboots).toBe(1)
+    push.stop()
+    expect(stopped).toBe(true)
+  })
 })

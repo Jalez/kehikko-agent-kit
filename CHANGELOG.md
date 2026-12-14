@@ -20,6 +20,11 @@ Kind: feature
   skipped. `all(tokens)` tells every live session once (the module's start); `ended(token)` tells the last move.
   A push the host does not take is counted (`state().lost`) and never throws; the host's safety net reads every
   session again within ten minutes.
+- **A restarted host is told every live session at once.** With `host: { module, live }`, `FactsPush` follows the
+  host's news feed (`followNews`, the global `registry` topic) and, when the host started again or its feed missed
+  what it could not replay, tells every session `live()` names (`state().reboots`), so the host is back on pushes
+  without waiting for a move. A host before 2.179.0 has no feed; nothing is followed. The kit now needs protocol
+  2.179.0 or later (`followNews`).
 
 ## 0.10.1 — 2026-12-14
 

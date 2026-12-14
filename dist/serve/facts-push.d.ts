@@ -1,3 +1,4 @@
+import { followNews } from 'kehikot-module-protocol/serve';
 /** How often one session is told, at most. */
 export declare const FACTS_PUSH_EVERY_MS = 1000;
 export interface FactsPushOptions {
@@ -6,6 +7,15 @@ export interface FactsPushOptions {
     /** What the host would be answered about the session now, as one string; null when it is not known. Optional. */
     digest?(token: string): string | null;
     everyMs?: number;
+    /**
+     * Follow the host's news feed and tell every live session again when the host started again. `module` is this
+     * module's id; `live()` the tokens of its live sessions now.
+     */
+    host?: {
+        module: string;
+        live(): Iterable<string>;
+        follow?: typeof followNews;
+    };
     /** Injected by the tests. */
     now?: () => number;
     setTimer?: (run: () => void, ms: number) => unknown;
@@ -22,6 +32,8 @@ export interface FactsPushState {
     same: number;
     /** Sessions with a push waiting for its second. */
     waiting: number;
+    /** Times the host started again (or its feed missed what it could not replay) and every live session was told. */
+    reboots: number;
 }
 export declare class FactsPush {
     #private;

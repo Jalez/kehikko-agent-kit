@@ -16,10 +16,19 @@
  *    learns the host restarted. The host also reads each session once on its own start, and every ten minutes
  *    (its safety net), so a push that is lost is late, never missing.
  *
+ * **A host that started again** knows of no push: it reads each session once, then asks on its clock until the module
+ * pushes. With `host`, the pusher follows the host's news feed (`followNews`, protocol 2.179.0, the global `registry`
+ * topic, which any module may follow) and on a new boot — or a gap the host could not replay — tells every live session
+ * (`host.live()`) at once, so the host is back on pushes without waiting for a move. A host before 2.179.0 has no feed;
+ * nothing is followed and nothing is lost.
+ *
  * `tell` is the module's: `(token) => askHost('content.changed', { topic: 'facts', token }, { module: ID })`.
  * A host before 2.179.0 drops both fields and records an ordinary change; it asks on its clock as before.
  * Never throws.
  */
+import { followNews } from 'kehikot-module-protocol/serve';
+/** The global topic followed only to learn that the host started again (`NEWS_REGISTRY`). */
+const BOOT_TOPIC = 'registry';
 /** How often one session is told, at most. */
 export const FACTS_PUSH_EVERY_MS = 1000;
 export class FactsPush {
@@ -28,10 +37,28 @@ export class FactsPush {
     #digests = new Map();
     #timers = new Map();
     #forced = new Set();
-    #state = { told: 0, lost: 0, same: 0 };
+    #state = { told: 0, lost: 0, same: 0, reboots: 0 };
     #stopped = false;
+    #news;
     constructor(options) {
         this.options = options;
+        const host = options.host;
+        this.#news = host
+            ? (host.follow ?? followNews)({
+                module: host.module,
+                topics: [BOOT_TOPIC],
+                /* `reconnect` comes on a new boot, or a gap the host could not replay; never on the first hello. */
+                onMoved: (_topic, about) => {
+                    if (about.why !== 'reconnect' || this.#stopped)
+                        return;
+                    this.#state.reboots += 1;
+                    this.all(host.live());
+                },
+                /* Only a boot is wanted of this feed: its revisions are nobody's business here. */
+                safetyMs: 0,
+                ...(options.log ? { log: options.log } : {}),
+            })
+            : null;
     }
     get #every() {
         return this.options.everyMs ?? FACTS_PUSH_EVERY_MS;
@@ -111,6 +138,7 @@ export class FactsPush {
     }
     stop() {
         this.#stopped = true;
+        this.#news?.stop();
         const clear = this.options.clearTimer ?? ((timer) => clearTimeout(timer));
         for (const timer of this.#timers.values())
             clear(timer);
