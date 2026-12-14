@@ -16,7 +16,8 @@ Kind: feature
   similarity cutoff (protocol 2.181.0's `kehikot-check-copies`). It starts at today's measure of the five modules'
   `main`, 60,760; `count` stays at 47,868.
 - **CI holds both.** A pull request that raises either number, or drops one the base records, fails and names which
-  one; lowering one does not pay for raising the other. The kit is tested on protocol 2.181.0.
+  one; lowering one does not pay for raising the other. The kit now needs protocol 2.181.0 or later, the
+  first whose `kehikot-check-copies` reads `copied`.
 
 ## 0.12.0 — 2026-12-14
 
