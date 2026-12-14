@@ -7,6 +7,23 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.8.0 — 2026-12-14
+
+Kind: feature
+
+- `run/watch` (new): the background watch of the Runs core and what it recovers after a restart, moved as it is from
+  an agent module's `Runs` (`live.ts`): asking the program on a clock what every watched project's conversations are
+  doing (`watch`, the background sessions nobody has a view of, `Unviewed`), keeping the record's `working` mark with
+  it (`markWorking`), finding once per project what a restart cut off and waking it (`know`, `recover`, `recovered`),
+  the cut-off background work in the transcripts (`readCutOffs`), and when the person has been in a conversation since
+  an Inbox line (`engagedAfter`, `ENGAGED_GRACE`). `class Watch<R, P>` takes the module's port (`WatchPort`: its runs,
+  its program, its record, its transcripts, its log and its clock) and the collections its `Runs` reads elsewhere
+  (`projects`, `unviewed`, `extras`). The kit holds no timer and reads no file: the module's `schedule` keeps the
+  clock, and its port reads the transcript (`stat`, `tail`). Log lines come without the module's prefix; the module's
+  `log` adds it. Nothing a person sees changes.
+- Its tests are here (`test/watch.test.ts`), the cases the module's restart and cut-off tests drove it through, over
+  a fake port.
+
 ## 0.7.0 — 2026-12-14
 
 Kind: feature
