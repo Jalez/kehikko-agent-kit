@@ -1,13 +1,13 @@
 # Changelog
 
 One entry per version, newest first. Every entry's first line under its heading is its kind, and the
-version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next minor, `Kind: feature` and
+version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind: feature` → next minor,
 `Kind: fix` → next patch.
 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
-## 0.8.1 — 2026-12-14
+## 0.9.0 — 2026-12-14
 
 Kind: feature
 
