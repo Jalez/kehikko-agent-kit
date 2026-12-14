@@ -34,6 +34,11 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/serve/told` | `decisionReply`, `endReply`: what `tell_finished` is answered |
 | `kehikot-agent-kit/serve/work-queue` | `WorkQueueLookup`, `restartNote`, `unguardedSaid`: the work queue as the host names it, kept where the module says |
 | `kehikot-agent-kit/record/turns` | `TurnRecorder`, `saidEntry`, `didLine`, `redact`: a conversation started for a step adds each turn to the step's record (protocol 2.124.0), one summary line per turn, throttled, silent on an older host |
+| `kehikot-agent-kit/run/fence` | `fenced`, `sayable`: only the module's own page opens a session, and a close reason fits in 123 bytes |
+| `kehikot-agent-kit/run/place` | `NamedPlace`, `readPlace`, `size`, `placeOf`, `placeName`: a place off the wire, as the record holds it, and its name in the program's lists |
+| `kehikot-agent-kit/run/project` | `sameProject`, `movedWord`, `runHome`, `elsewhereOf`, `Elsewhere`, `RecordedPlace`, `Refusal`: a run's project by its id through a rename, and where it runs |
+| `kehikot-agent-kit/run/rows` | `ActivityRow`, `ACTIVITY_*`, `clip`, `endOf`, `needsYou`: an Inbox row's shape and limits, and whether a turn is news |
+| `kehikot-agent-kit/run/pty` | `Pty`, `Spawn`, `Screen`, `Viewer`, `kill`, `Connection`, `Held`: the least of a terminal and a socket the Runs core drives; the module spawns |
 
 ## Using it
 

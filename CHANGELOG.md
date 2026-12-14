@@ -7,6 +7,25 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.6.0 — 2026-12-14
+
+Kind: feature
+
+- `run/` (new): the first pieces of the Runs core, moved as they are from each agent module's `live.ts`, the same code
+  in every one (only comments named the program). Nothing a person sees changes; the modules import these and delete
+  their copies.
+  - `run/fence`: `fenced` (a session socket's handshake, its Origin and Host against the bound port) and `sayable` (a
+    close reason cut to 123 bytes on a character boundary).
+  - `run/place`: `NamedPlace` (was each module's `record.ts`), `readPlace` (a place off the wire), `size`, `placeOf`
+    and `placeName`.
+  - `run/project`: `sameProject` (a renamed project, by its id; the module passes in how its disk reads a project's
+    id and whether a folder is there), `movedWord`, `runHome`, `Elsewhere`, `elsewhereOf`, `RecordedPlace`, `Refusal`.
+  - `run/rows`: `ActivityRow` and its limits, `clip`, `endOf`, `needsYou`.
+  - `run/pty`: `Pty`, `Spawn`, `Screen`, `Viewer`, `kill`, `Connection`, `Held`. The module's pty spawns; the kit only
+    ends one it was handed.
+- Their tests moved with them (`test/run.test.ts`): the fence's, the place's, the renamed project's and the moved
+  word's.
+
 ## 0.5.0 — 2026-12-14
 
 Kind: feature
