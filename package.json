@@ -54,6 +54,10 @@
       "types": "./dist/page/terminal-view.d.ts",
       "default": "./dist/page/terminal-view.js"
     },
+    "./record/belong": {
+      "types": "./dist/record/belong.d.ts",
+      "default": "./dist/record/belong.js"
+    },
     "./record/places": {
       "types": "./dist/record/places.d.ts",
       "default": "./dist/record/places.js"
