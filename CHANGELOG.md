@@ -7,6 +7,15 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.10.1 — 2026-12-14
+
+Kind: fix
+
+- `serve/sub-spaces`: `STRUCTURE_SKILL` is `kehikko-spaces`, the host's one skill for getting spaces in shape
+  (Jalez/kehikko#608, in the host's v0.13.0), which replaced `kehikko-structure-spaces`. The line now says "How to shape
+  sub-spaces into an ordered chain to done, link them and hand them out: the kehikko-spaces skill." The old name still
+  runs the new skill for now.
+
 ## 0.10.0 — 2026-12-14
 
 Kind: feature
