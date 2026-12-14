@@ -69,9 +69,16 @@ Tailwind does not scan under `node_modules` unless told: the module's `index.css
 
 ## The copies
 
-`copies.json` lists the agent modules and records the most redundant lines they may hold in copies,
-measured by the protocol's `kehikot-check-copies` (2.153.0), and what may stay copied, each with its
-reason. The number only goes down: CI fails a pull request that raises it.
+`copies.json` lists the agent modules and records two numbers, measured by the protocol's
+`kehikot-check-copies`, and what may stay copied, each with its reason:
+
+- `count` (2.153.0): the redundant lines in copy groups — an exact copy's lines times one less than its
+  copies, a near copy's (0.85 similar or more) variants but the longest.
+- `copied` (2.181.0): the copied lines, with no similarity cutoff — every line in a run of 8 or more
+  consecutive lines another module also has, counted once, except at the run's first occurrence.
+
+Both only go down: CI fails a pull request that raises either, and says which one rose. Lowering one
+does not excuse raising the other.
 
 ## `dist/` is committed
 

@@ -42,22 +42,33 @@ jobs:
         with:
           changelog: CHANGELOG.md
 
-      # copies.json's count is the most code the agent modules may hold in copies
-      # (`kehikot-check-copies`, in the protocol). It is a ratchet: a pull request
-      # may lower it, never raise it.
+      # copies.json records the most code the agent modules may hold in copies
+      # (`kehikot-check-copies`, in the protocol), as two numbers: `count` (copy
+      # groups, near ones at 0.85 or more) and `copied` (copied lines, no cutoff,
+      # protocol 2.181.0). Each is a ratchet: a pull request may lower it, never
+      # raise it, and lowering one does not pay for raising the other. A number
+      # the base records may not be dropped.
       - name: The recorded copies only go down
         if: github.event_name == 'pull_request'
         env:
           BASE: ${{ github.base_ref }}
         run: |
           git fetch --quiet --depth 1 origin "refs/heads/$BASE:refs/remotes/origin/$BASE"
-          before="$(git show "origin/$BASE:copies.json" 2>/dev/null | jq -r .count || true)"
-          after="$(jq -r .count copies.json)"
-          echo "copies: ${before:-none} on $BASE, $after here."
-          if [ -n "$before" ] && [ "$before" != "null" ] && [ "$after" -gt "$before" ]; then
-            echo "copies.json's count went up ($before to $after). Move the copy into the kit, or allow it with a reason."
-            exit 1
-          fi
+          base="$(git show "origin/$BASE:copies.json" 2>/dev/null || echo '{}')"
+          rose=0
+          for key in count copied; do
+            before="$(printf '%s' "$base" | jq -r --arg k "$key" '.[$k] // empty')"
+            after="$(jq -r --arg k "$key" '.[$k] // empty' copies.json)"
+            echo "copies.json $key: ${before:-none} on $BASE, ${after:-none} here."
+            if [ -n "$before" ] && [ -z "$after" ]; then
+              echo "::error file=copies.json::copies.json's $key is gone ($before on $BASE). Keep it; it only goes down."
+              rose=1
+            elif [ -n "$before" ] && [ "$after" -gt "$before" ]; then
+              echo "::error file=copies.json::copies.json's $key went up ($before to $after). Move the copy into the kit, or allow it with a reason."
+              rose=1
+            fi
+          done
+          exit "$rose"
 
       - uses: oven-sh/setup-bun@v2
 

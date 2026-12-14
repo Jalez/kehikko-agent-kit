@@ -7,6 +7,18 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.13.0 — 2026-12-14
+
+Kind: feature
+
+- **Copies are held to two numbers.** `copies.json` records `copied` beside `count`: the copied lines, every line
+  in a run of 8 or more that another agent module also has, counted once beyond the run's first occurrence, with no
+  similarity cutoff (protocol 2.181.0's `kehikot-check-copies`). It starts at today's measure of the five modules'
+  `main`, 60,760; `count` stays at 47,868.
+- **CI holds both.** A pull request that raises either number, or drops one the base records, fails and names which
+  one; lowering one does not pay for raising the other. The kit now needs protocol 2.181.0 or later, the
+  first whose `kehikot-check-copies` reads `copied`.
+
 ## 0.12.0 — 2026-12-14
 
 Kind: feature

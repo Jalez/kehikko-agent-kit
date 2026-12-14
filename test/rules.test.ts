@@ -105,8 +105,9 @@ describe('what a module installs', () => {
 describe('the copies the agent modules hold (`kehikot-check-copies`, in the protocol)', () => {
   const copies = json('copies.json')
 
-  test('copies.json names each module once, records a whole count, and gives a reason for every allowance', () => {
-    expect(Object.keys(copies).sort()).toEqual(['allow', 'count', 'modules'])
+  test('copies.json names each module once, records a whole count and copied lines, and gives a reason for every allowance', () => {
+    expect(Object.keys(copies).sort()).toEqual(['allow', 'copied', 'count', 'modules'])
+    expect(Number.isInteger(copies.copied) && copies.copied >= 0).toBe(true)
     expect(copies.modules.every((one: unknown) => typeof one === 'string' && /^[\w.-]+\/[\w.-]+$/.test(one))).toBe(true)
     expect(new Set(copies.modules).size).toBe(copies.modules.length)
     expect(Number.isInteger(copies.count) && copies.count >= 0).toBe(true)
