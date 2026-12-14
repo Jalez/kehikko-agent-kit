@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import type { CorePort } from '../src/run/core.ts'
 import type { ActivityRow } from '../src/run/rows.ts'
 import { CUTOFF_EVERY, ENGAGED_GRACE, WATCH_MOST, Watch, type CutOff, type Edit, type Running, type Stated, type State, type Unviewed, type WatchActive, type WatchPlace, type WatchPort, type WatchRecord, type WatchSession, type WatchedRun } from '../src/run/watch.ts'
 
@@ -142,6 +143,8 @@ function machine() {
       const projects = new Set<string>()
       const unviewed = new Map<string, Unviewed>()
       const extras = new Map<string, ActivityRow[]>()
+      /* Typed only: a watch's port is a `CorePort` as it stands, so the classes after the watch take the same one. */
+      port satisfies CorePort<Run, Record_>
       const watch = new Watch(port, { projects, unviewed, extras })
       return {
         watch,

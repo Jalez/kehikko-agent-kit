@@ -11,6 +11,7 @@
  * the module stays as it was.
  */
 import type { LiveState } from '../serve/live.js';
+import type { CorePort } from './core.js';
 import { type NamedPlace } from './place.js';
 import type { ActiveKind, Refusal } from './project.js';
 import type { ActivityRow } from './rows.js';
@@ -152,31 +153,23 @@ export type Written = {
     error: string;
 };
 export type Edit = (entry: WatchSession) => boolean;
-/** What the watch needs of the module: its `Runs`, its program, its record and its clock. */
-export interface WatchPort<R extends WatchedRun, P extends WatchRecord> {
+/**
+ * What the watch needs of the module: its `Runs`, its program, its record and its clock. The clock, the log, the
+ * runs, a run's state and the record are every Runs class's (`CorePort`, `run/core`); the rest is the watch's.
+ */
+export interface WatchPort<R extends WatchedRun, P extends WatchRecord> extends CorePort<R, P> {
     /** How often the program is asked, while there is anything to ask about; null: never on a clock. */
     every: number | null;
     /** The words of the person's setting that turns resuming off, for the log. */
     setting: string;
-    now(): number;
-    /** One line of the module's log, without its prefix. */
-    log(line: string): void;
-    /** Run `run` once in `ms`, not holding the process open; the returned function cancels it. */
-    schedule(run: () => void, ms: number): () => void;
-    runs(): Iterable<R>;
-    find(id: string): R | null;
     /** How many pages follow along. */
     followed(): number;
     /** Say a session's state to every page following: one the module has no run for. */
     say(stated: Stated): void;
-    /** The activity list may have changed: said where it differs. */
-    changed(): void;
     /** A background session nobody has a view of came to need the person, or finished its turn. */
     noticeOf(one: Unviewed): void;
     /** Where a run's process is, as the program's list said it when it was asked at `at`. */
     placed(run: R, listed: ActiveOf<R> | null, at: number): void;
-    /** Make that the run's state. */
-    become(run: R, state: State | null): void;
     /** Since when a conversation has been in this state (kept: the same state is never news). */
     entered(projectPath: string, id: string, state: State): number;
     /** The state a conversation was last seen in, and since when, as the module holds it. */
@@ -196,9 +189,6 @@ export interface WatchPort<R extends WatchedRun, P extends WatchRecord> {
     settled(projectPath: string, id: string): Promise<string | null>;
     /** Where each of these sessions is now, by the id it was once under. */
     heads(projectPath: string, ids: string[], live: ReadonlySet<string>): Promise<Map<string, string>>;
-    read(projectPath: string): Read<P>;
-    mark(projectPath: string, id: string, edit: Edit): Written;
-    markAll(projectPath: string, edits: Map<string, Edit>): Written;
     /** Whether the person's setting says to resume a conversation a restart cut off. */
     resumes(projectPath: string): boolean;
     /** The place a conversation is listed at, or null. */

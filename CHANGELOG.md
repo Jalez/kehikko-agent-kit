@@ -7,6 +7,17 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.8.1 — 2026-12-14
+
+Kind: feature
+
+- `run/core` (new, types only): `CorePort<R, P>`, the members of `WatchPort` that are about the module's runs in
+  general and not about watching — `now`, `log`, `schedule`, `runs`, `find`, `changed`, `become`, `read`, `mark`,
+  `markAll` — under the same names and signatures, so the classes that come after the watch (viewers, tokens, a run's
+  lifecycle) take the same members. `WatchPort<R, P>` now `extends CorePort<R, P>` and keeps the rest as it was;
+  nothing is renamed or removed, and every module's port that implements `WatchPort` implements `CorePort` unchanged.
+  No code changes: `dist/run/core.js` is empty. `test/watch.test.ts` checks its port satisfies `CorePort`.
+
 ## 0.8.0 — 2026-12-14
 
 Kind: feature
