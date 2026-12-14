@@ -39,8 +39,10 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/run/fence` | `fenced`, `sayable`: only the module's own page opens a session, and a close reason fits in 123 bytes |
 | `kehikot-agent-kit/run/place` | `NamedPlace`, `readPlace`, `size`, `placeOf`, `placeName`: a place off the wire, as the record holds it, and its name in the program's lists |
 | `kehikot-agent-kit/run/project` | `sameProject`, `movedWord`, `runHome`, `elsewhereOf`, `Elsewhere`, `RecordedPlace`, `Refusal`: a run's project by its id through a rename, and where it runs |
+| `kehikot-agent-kit/run/restarts` | `Restarts`, `RestartsPort`, `RestartedRun`, `Listing`: whether the project's folders or the kehikko's doors changed since a session started, a restart on a person's press, and what the program says is running beside it |
 | `kehikot-agent-kit/run/rows` | `ActivityRow`, `ACTIVITY_*`, `clip`, `endOf`, `needsYou`: an Inbox row's shape and limits, and whether a turn is news |
 | `kehikot-agent-kit/run/pty` | `Pty`, `Spawn`, `Screen`, `Viewer`, `kill`, `Connection`, `Held`: the least of a terminal and a socket the Runs core drives; the module spawns |
+| `kehikot-agent-kit/run/tokens` | `Tokens`, `TokensPort`, `Guards`, `GuardsPort`, `Started`: where the session behind a token was started, its doors and folder, what it was last told, what a host is answered about it (its place, closed, facts), and its guards kept in memory and on disk |
 | `kehikot-agent-kit/run/viewers` | `Viewers`, `ViewersPort`, `ViewedRun`, `SHOWING_PAGES`: who has a run on screen, the pages following along and what they show, what a person types and looks at, and putting away the runs that are done, on the module's schedule and record |
 | `kehikot-agent-kit/run/watch` | `Watch`, `WatchPort`, `Unviewed`, `Stated`, `ENGAGED_GRACE`: the background watch of what the program has running and what a restart cut off, on the module's schedule, record and transcripts |
 

@@ -7,6 +7,25 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.11.0 — 2026-12-14
+
+Kind: feature
+
+- `run/tokens` (new): the tokens of the Runs core, moved as they are from an agent module's `Runs` (`live.ts`): where
+  the session behind a token was started (`issue`, `startedOf`, and `holding`, a run taking the place a host filed it
+  under), the doors and folder it was started with (`doorNamesOf`, `kitOf`), what it was last told (`toldOf`,
+  `toldFor`), and what a host is answered about it (`placeOf`, `recordedPlace`, `closedFor`, `factsOf`).
+  `class Tokens<R, P, L, W, K>` takes the module's port (`TokensPort`, which `extends CorePort`) and the collections
+  `Runs` keeps (`TokensShared`: `issued`, `placed`, `unviewed`). A module that keeps a session's start and doors in a
+  folder of its own says so with `startedKept`, `doorsKept` and `placeMoved`; one whose program says whether a
+  conversation runs, with `runningNow`. `class Guards<R, P, G, A>` (`GuardsPort`) keeps a token's guards in memory
+  and on disk where the module says (`guardsFile`, by token, to read or to write), and asks the module's own hook
+  (`guarded`).
+- `run/restarts` (new): whether the project's other folders or the kehikko's doors changed since a session started
+  (`foldersChanged`, `settingsSaved`, `doorsChanged`), a restart on a person's press (`restartIn`, with the module's
+  `refuses` and `stops` when it has more to say), and what the program says is running beside a session (`running`,
+  from the port's `listing`, and `others`). `class Restarts<R, P, D, A>` takes `RestartsPort` (`extends CorePort`).
+
 ## 0.10.1 — 2026-12-14
 
 Kind: fix
