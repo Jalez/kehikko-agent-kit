@@ -7,6 +7,23 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` → next 
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.5.0 — 2026-12-14
+
+Kind: feature
+
+- `page/terminal-view` (new): `TerminalView`, `keyGate`, `ENTER_AFTER_MS`, the `Standing` and `Target` types — one
+  view of one run, xterm and a socket to the session the module's server holds. Moved from the five agent modules'
+  `src/view/terminal-view.tsx`, where it was the same line for line but for what their servers say: a module's
+  `Said` and `Command` are now type arguments (`TerminalView<Said, Command>`), and nothing here reads them beyond
+  handing them on. The emulator's stylesheet stays the module's import. Its test moved with it.
+- `Target` has `{ what: 'watch', session }`, one module's copy only: a conversation the server runs, attached to by its
+  id and filed nowhere (that module's `agent.tasks` view). The other modules open that view's conversation at its
+  place instead; which of the two is right is the modules' to settle, and until then each asks for what its server
+  answers.
+- `@xterm/xterm`, `@xterm/addon-fit` and `@xterm/addon-search` are optional peers, as `react` is: every agent
+  module's page already has them. The page rule lets `page/terminal-view` alone import them and the protocol's
+  `client/find` (`test/rules.test.ts` says why).
+
 ## 0.4.0 — 2026-12-13
 
 Kind: feature
