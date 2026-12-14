@@ -7,6 +7,25 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.14.0 — 2026-12-14
+
+Kind: feature
+
+- **The Sessions page's state core moves into the kit** (`page/sessions-core`). `useSessionsCore(input, parts)` is
+  what every agent module's `Sessions` held as its own copy: the place's list read (with the kehikko's older
+  entries brought across first) and read again, Try again, the views kept mounted and which one each place shows,
+  what opens by itself when a place is stood on (its own, the one shown last, or a new one once the canvas
+  settles), the answer kept about a conversation another process has open, what each view's socket and its close
+  say, the feed of every running session and the notice for a host that does not hold the activity list, and what
+  the page says it has on screen. Moved as it is; what differs is handed in: the module's types
+  (`SessionsTypes`), its rules for a place and its close codes (`SessionsParts`), its server (`SessionsApi`), and
+  `onSaid` for anything more it reads from a view (a program's own meter fields). `sameListing`, `sameItems` and
+  `holdsActivity` come with it.
+- **The question about a conversation open elsewhere** (`page/elsewhere`): `ElsewhereQuestion`, written with
+  `createElement`, with the question and both answers in the module's words.
+- Internal: nothing looks or works differently. The page drawn from the core, and its footer, stay in the modules
+  until the next release.
+
 ## 0.13.0 — 2026-12-14
 
 Kind: feature
