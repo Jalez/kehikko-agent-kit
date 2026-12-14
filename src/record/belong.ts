@@ -68,6 +68,12 @@ export interface BornAbout {
   task?: boolean
   title?: string
   folder?: string | null
+  /**
+   * Started with no place of its own (a task conversation the host gave no place, Jalez/kehikko#827): it is listed at
+   * the place it was opened at, so it can be found and opened there, but nothing says it belongs there — no `home` is
+   * written, and it is not made the place's `own`. Absent: as before.
+   */
+  placeless?: boolean
 }
 
 /** A person's say that a conversation belongs to a place. */
@@ -121,6 +127,7 @@ export function belonging<R extends BelongRecord>(how: Belonging<R>) {
   /**
    * A conversation STARTED at a place: it belongs there from the first moment,
    * it is the place's own when the place had none, and it keeps its token.
+   * `placeless`: listed there, and nothing more.
    */
   function born(record: R, place: NamedPlace, id: string, token: string | null, about: BornAbout = {}, now = Date.now()): void {
     how.describe(record, id, about, now)
@@ -135,6 +142,7 @@ export function belonging<R extends BelongRecord>(how: Belonging<R>) {
     /* A disconnected one opened again at a place is not started there: it stays disconnected. */
     if (isDetached(record, id)) return
     listAt(record, place, id)
+    if (about.placeless) return
     const key = how.placeKey(place)
     if (!entry.home) entry.home = key
     if (!record.places[key]!.own) record.places[key]!.own = id

@@ -106,6 +106,44 @@ describe('born', () => {
   })
 })
 
+describe('born with no place of its own (`placeless`, Jalez/kehikko#827)', () => {
+  const ROOT = { epic: null, parts: [], kehikko: null }
+
+  test('at the root place: listed and last open there, no home, and the place has no own when it had none', () => {
+    const r = empty()
+    born(r, ROOT, A, TOKEN, { task: true, placeless: true }, NOW)
+    expect(r.places[placeKey(ROOT)]).toEqual({ epic: null, parts: [], kehikko: null, sessions: [A], current: A })
+    expect(r.sessions[A]?.home).toBeUndefined()
+    /* The rest of what it was started with is written as before. */
+    expect(r.sessions[A]).toMatchObject({ token: TOKEN, task: true })
+  })
+
+  test('a place’s own stays the one it had', () => {
+    const r = empty()
+    born(r, ROOT, B, null, {}, NOW)
+    born(r, ROOT, A, null, { placeless: true }, NOW)
+    expect(r.places[placeKey(ROOT)]).toMatchObject({ sessions: [B, A], current: A, own: B })
+    expect(r.sessions[A]?.home).toBeUndefined()
+  })
+
+  test('without it, a start at the root is as before: home and own', () => {
+    for (const about of [{}, { placeless: false }]) {
+      const r = empty()
+      born(r, ROOT, A, null, about, NOW)
+      expect(r.sessions[A]?.home).toBe(placeKey(ROOT))
+      expect(r.places[placeKey(ROOT)]).toMatchObject({ sessions: [A], current: A, own: A })
+    }
+  })
+
+  test('a home it already had is kept', () => {
+    const r = empty()
+    born(r, METHODS, A, null, {}, NOW)
+    born(r, ROOT, A, null, { placeless: true }, NOW)
+    expect(r.sessions[A]?.home).toBe(placeKey(METHODS))
+    expect(r.places[placeKey(ROOT)]?.own).toBeUndefined()
+  })
+})
+
 describe('assign', () => {
   test('"Make this the kehikko’s own" rewrites where it belongs and the place’s own', () => {
     const r = empty()

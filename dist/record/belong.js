@@ -32,6 +32,7 @@ export function belonging(how) {
     /**
      * A conversation STARTED at a place: it belongs there from the first moment,
      * it is the place's own when the place had none, and it keeps its token.
+     * `placeless`: listed there, and nothing more.
      */
     function born(record, place, id, token, about = {}, now = Date.now()) {
         how.describe(record, id, about, now);
@@ -53,6 +54,8 @@ export function belonging(how) {
         if (isDetached(record, id))
             return;
         listAt(record, place, id);
+        if (about.placeless)
+            return;
         const key = how.placeKey(place);
         if (!entry.home)
             entry.home = key;

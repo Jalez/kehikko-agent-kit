@@ -71,6 +71,12 @@ export interface BornAbout {
     task?: boolean;
     title?: string;
     folder?: string | null;
+    /**
+     * Started with no place of its own (a task conversation the host gave no place, Jalez/kehikko#827): it is listed at
+     * the place it was opened at, so it can be found and opened there, but nothing says it belongs there — no `home` is
+     * written, and it is not made the place's `own`. Absent: as before.
+     */
+    placeless?: boolean;
 }
 /** A person's say that a conversation belongs to a place. */
 export interface AssignOptions {
