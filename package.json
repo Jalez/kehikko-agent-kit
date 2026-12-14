@@ -1,6 +1,6 @@
 {
   "name": "kehikot-agent-kit",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
   "license": "MIT",
@@ -126,6 +126,10 @@
       "types": "./dist/serve/between-tools.d.ts",
       "default": "./dist/serve/between-tools.js"
     },
+    "./serve/facts-push": {
+      "types": "./dist/serve/facts-push.d.ts",
+      "default": "./dist/serve/facts-push.js"
+    },
     "./serve/folder": {
       "types": "./dist/serve/folder.d.ts",
       "default": "./dist/serve/folder.js"
@@ -181,7 +185,7 @@
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/addon-search": "^0.16.0",
     "@xterm/xterm": "^6.0.0",
-    "kehikot-module-protocol": ">=2.142.0 <3",
+    "kehikot-module-protocol": ">=2.179.0 <3",
     "react": "^19.0.0"
   },
   "peerDependenciesMeta": {
@@ -210,7 +214,7 @@
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/addon-search": "^0.16.0",
     "@xterm/xterm": "^6.0.0",
-    "kehikot-module-protocol": "git+https://github.com/Jalez/kehikko-protocol.git#v2.142.0",
+    "kehikot-module-protocol": "git+https://github.com/Jalez/kehikko-protocol.git#v2.179.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "typescript": "^5.7.0",

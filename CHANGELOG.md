@@ -7,7 +7,7 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
-## 0.11.0 — 2026-12-14
+## 0.12.0 — 2026-12-14
 
 Kind: feature
 
@@ -25,6 +25,25 @@ Kind: feature
   (`foldersChanged`, `settingsSaved`, `doorsChanged`), a restart on a person's press (`restartIn`, with the module's
   `refuses` and `stops` when it has more to say), and what the program says is running beside a session (`running`,
   from the port's `listing`, and `others`). `class Restarts<R, P, D, A>` takes `RestartsPort` (`extends CorePort`).
+
+## 0.11.0 — 2026-12-14
+
+Kind: feature
+
+- **The host is told when a session moves, instead of asking every minute.** `serve/facts-push` (new): `FactsPush`
+  tells the host that the place or facts of one of the module's agent sessions moved (protocol 2.179.0,
+  `content.changed` with `topic: 'facts'` and the session's token), so the host reads that session once. `moved(token)`
+  wherever a place, branch, worktree, paths or refs may move — start, `set_my_place`/`move_session`, a worktree made,
+  a branch switch, a turn's start and end — at most once a second per session (`FACTS_PUSH_EVERY_MS`; the last move
+  in a second is told at its end). With a `digest`, a move that changes nothing the host would be answered is
+  skipped. `all(tokens)` tells every live session once (the module's start); `ended(token)` tells the last move.
+  A push the host does not take is counted (`state().lost`) and never throws; the host's safety net reads every
+  session again within ten minutes.
+- **A restarted host is told every live session at once.** With `host: { module, live }`, `FactsPush` follows the
+  host's news feed (`followNews`, the global `registry` topic) and, when the host started again or its feed missed
+  what it could not replay, tells every session `live()` names (`state().reboots`), so the host is back on pushes
+  without waiting for a move. A host before 2.179.0 has no feed; nothing is followed. The kit now needs protocol
+  2.179.0 or later (`followNews`).
 
 ## 0.10.1 — 2026-12-14
 
