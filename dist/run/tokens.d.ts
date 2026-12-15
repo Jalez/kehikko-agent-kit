@@ -35,7 +35,7 @@ export interface TokenRun<L extends Place = Place> {
     projectId: string | null;
     /** The folder its process runs in. */
     cwd: string;
-    /** The key of the place it is on. */
+    /** The key of the place it is on: where it was opened, then where a host filed it (`holding`). */
     key: string | null;
     /** The place it was opened at. */
     place?: L | null;

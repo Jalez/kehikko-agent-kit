@@ -46,6 +46,9 @@ export class Tokens {
             return false;
         if (place) {
             run.at = place;
+            /* The key is the place a module lists and opens the run at (its sessions door, its page's chooser): kept at
+               the launch key, the run was still offered, and opened, in the space it left. */
+            run.key = this.port.placeKey(place);
             if (run.token) {
                 const started = { projectPath: run.projectPath, projectId: run.projectId, place };
                 this.issue(run.token, started);

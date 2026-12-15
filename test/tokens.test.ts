@@ -91,6 +91,32 @@ describe('where a token was started', () => {
     expect(w.tokens.holding(B, THERE)).toBe(false)
   })
 
+  /* Jalez/kehikko-codex#121: a module lists a run at the place its `key` names, so a run that kept its launch key
+     was still listed, and opened, at the space it was moved out of. */
+  test('a run filed under another place is on that place: its key moves with it, there and back', () => {
+    const w = world()
+    w.runs.push(run())
+    expect(w.tokens.holding(A, THERE)).toBe(true)
+    expect(w.runs[0]!.key).toBe(keyOf(THERE))
+    expect(w.tokens.startedOf(TOKEN)?.place).toBe(THERE)
+    expect(w.tokens.holding(A, HERE)).toBe(true)
+    expect(w.runs[0]!.key).toBe(keyOf(HERE))
+    expect(w.runs[0]!.at).toBe(HERE)
+    expect(w.tokens.startedOf(TOKEN)?.place).toBe(HERE)
+    expect(w.tokens.holding(A, THERE)).toBe(true)
+    expect(w.runs[0]!.key).toBe(keyOf(THERE))
+    /* Nothing is restarted: the same run, not ended. */
+    expect(w.runs).toHaveLength(1)
+    expect(w.runs[0]!.ended).toBe(false)
+  })
+
+  test('a run told of no place stays where it is', () => {
+    const w = world()
+    w.runs.push(run())
+    expect(w.tokens.holding(A, null)).toBe(true)
+    expect(w.runs[0]!.key).toBe(keyOf(HERE))
+  })
+
   test('the newest five hundred are remembered', () => {
     const w = world()
     for (let n = 0; n < 501; n++) w.tokens.issue(`tok-${n}`, { projectPath: DIR, projectId: null, place: HERE })
