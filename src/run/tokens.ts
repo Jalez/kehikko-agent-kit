@@ -38,7 +38,7 @@ export interface TokenRun<L extends Place = Place> {
   projectId: string | null
   /** The folder its process runs in. */
   cwd: string
-  /** The key of the place it is on. */
+  /** The key of the place it is on: where it was opened, then where a host filed it (`holding`). */
   key: string | null
   /** The place it was opened at. */
   place?: L | null
@@ -161,6 +161,9 @@ export class Tokens<R extends TokenRun<L>, P extends TokensRecord, L extends Pla
     if (!run || run.ended) return false
     if (place) {
       run.at = place
+      /* The key is the place a module lists and opens the run at (its sessions door, its page's chooser): kept at
+         the launch key, the run was still offered, and opened, in the space it left. */
+      run.key = this.port.placeKey(place)
       if (run.token) {
         const started = { projectPath: run.projectPath, projectId: run.projectId, place }
         this.issue(run.token, started)

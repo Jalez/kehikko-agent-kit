@@ -7,6 +7,16 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.14.1 — 2026-12-16
+
+Kind: fix
+
+- **A moved conversation leaves its old space.** `run/tokens`: `holding(session, place)` now moves the run's `key` to
+  the place it was filed under, as well as its `at`. The agent modules list and open a live run at the place its `key`
+  names (the sessions door, the per-place list and the page's chooser), so a running conversation moved with
+  `set_my_place` was still offered, and opened by itself, in the space it left (Jalez/kehikko-codex#121). Its
+  terminal, history and process are untouched: nothing is restarted.
+
 ## 0.14.0 — 2026-12-14
 
 Kind: feature
