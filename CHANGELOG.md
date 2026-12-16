@@ -7,6 +7,18 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.21.0 — 2026-12-16
+
+Kind: feature
+
+- **The Sessions page itself moves into the kit** (`page/sessions-page`): `SessionsPage`, what every agent module's
+  `Sessions` (`src/app.tsx`) drew from its state (`page/sessions-page-state`) — the cover and the refused list with
+  Try again, the panel of what a conversation was told, the bar while nothing is connected, the install asked for and
+  the installer's terminal, the question about a conversation open elsewhere and the line after "Leave it", the tile
+  in a small box, the views kept mounted, and the context line and the rows along the bottom (`page/sessions-rows`)
+  where the host draws no footer. Written with `createElement`, moved as it is. With 0.16.0–0.20.0, the whole of the
+  modules' `Sessions` and `src/view/footer.ts` is the kit's; the modules take it, and delete theirs, in their own PRs.
+
 ## 0.20.0 — 2026-12-16
 
 Kind: feature
