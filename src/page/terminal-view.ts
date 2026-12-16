@@ -8,6 +8,7 @@ import { xtermFind, type FindSlot, type XtermFind } from 'kehikot-module-protoco
 import { typedByPerson } from './input.js'
 import { useKeepLast } from './keep-last.js'
 import { landOn, releaseGate, type Landed } from './land-on.js'
+import { heldOutput } from './held-output.js'
 import { letGo } from './let-go.js'
 import type { Kehikko } from './place.js'
 import { settleSize } from './settle-size.js'
@@ -150,8 +151,20 @@ export interface TerminalViewProps<S extends SaidTyped = SaidTyped, C extends st
    * go through. Given only to the view on screen. False when the socket is not open.
    */
   typer?: MutableRefObject<((text: string) => boolean) | null>
-  /** Whether this is the view on screen. The others are hidden by the parent and keep following. */
+  /**
+   * Whether this is the view on screen. The others are hidden by the parent and keep following — their
+   * socket stays open, and what the program prints is held, not drawn (`kehikot-agent-kit/page/held-output`),
+   * until they are shown.
+   */
   shown: boolean
+  /**
+   * Whether the host has this page on screen (`useHost().visible`, protocol 2.45.0). The host hides a page
+   * on a kehikko the person left, or in a folded container, with opacity, which nothing inside the frame can
+   * see. Off, the view holds what the program prints and paints nothing, and catches up when it is on
+   * again. A view's `watched` says it too; this is for a view that is not filed as watched (a task's view).
+   * Default true: an older host never says.
+   */
+  onScreen?: boolean
   /**
    * Whether this is the view of the place the canvas is on — which it still
    * is while a list is drawn over it. The server is told, because a view
@@ -177,6 +190,7 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
   target,
   shown,
   watched = shown,
+  onScreen = true,
   onStanding,
   covered = NOT_COVERED,
   onSaid,
@@ -222,6 +236,11 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
   found.current = onFound
   /* Set by the effect below: connect now, if nothing is connected yet and it may be. */
   const connectNow = useRef<(() => void) | null>(null)
+  /* Whether the person can see this view, as the page knows it; the effect below adds what only the
+     browser knows (in the viewport, the window shown). Read by `paintNow`, which it sets. */
+  const seen = useRef(shown && watched && onScreen)
+  seen.current = shown && watched && onScreen
+  const paintNow = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     const node = holder.current
@@ -249,6 +268,31 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
     terminal.attachCustomKeyEventHandler?.((event) => gate.current.pass(event))
     terminal.open(node)
     term.current = terminal
+
+    /* What the program prints is drawn only where somebody can see it (`held-output`): the page's word
+       (`seen`), the viewport (a container scrolled off the canvas, a wrapper `hidden`) and the window. */
+    let inView = true
+    const windowShown = () => typeof document === 'undefined' || document.visibilityState !== 'hidden'
+    const output = heldOutput((bytes, parsed) => terminal.write(bytes, parsed), {
+      painting: seen.current && windowShown(),
+      /* A catch-up longer than a frame is parsed out of sight, so the screen does not scroll through it. */
+      concealed: (hidden) => {
+        node.style.visibility = hidden ? 'hidden' : ''
+      },
+    })
+    const paint = () => output.paint(seen.current && inView && windowShown())
+    paintNow.current = paint
+    const viewport =
+      typeof IntersectionObserver === 'undefined'
+        ? null
+        : new IntersectionObserver((entries) => {
+          const last = entries[entries.length - 1]
+          if (!last) return
+          inView = last.isIntersecting
+          paint()
+        })
+    viewport?.observe(node)
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', paint)
 
     /* A hidden view measures zero on both axes, so this is also what keeps a
        view mounted behind another from opening until it is shown. */
@@ -315,11 +359,17 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
       }
 
       let ended = false
+      /* The first of the program's bytes are drawn wherever the view is: the host takes its cover off a
+         page once they are (`onDrawn`), and a page whose cover is up is one the host keeps hidden. */
+      let drawn = false
       live.onmessage = (event: MessageEvent) => {
         if (left) return
         if (typeof event.data !== 'string') {
-          /* The program's bytes, straight through and never parsed. */
-          terminal.write(new Uint8Array(event.data as ArrayBuffer), () => drawnNow.current?.())
+          /* The program's bytes, straight through and never parsed: drawn, or held while nobody can see them. */
+          const bytes = new Uint8Array(event.data as ArrayBuffer)
+          if (drawn) return output.take(bytes)
+          drawn = true
+          terminal.write(bytes, () => drawnNow.current?.())
           return
         }
         try {
@@ -408,6 +458,9 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
     return () => {
       left = true
       connectNow.current = null
+      paintNow.current = null
+      viewport?.disconnect()
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', paint)
       clearTimeout(soon)
       resized.disconnect()
       settled.dispose()
@@ -513,6 +566,11 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
     const live = line.current
     if (live && live.readyState === WebSocket.OPEN) live.send(JSON.stringify({ w: watched }))
   }, [watched])
+
+  /* Shown, hidden, the page put on screen or taken off it: drawn from now, or held from now. */
+  useEffect(() => {
+    paintNow.current?.()
+  }, [shown, watched, onScreen])
 
   /* This became the view on screen: take the keyboard. */
   const visible = useRef(shown)

@@ -1,0 +1,49 @@
+{
+  "about": "The kit's budgets, in the format of the host's scoreboard (Jalez/kehikko dev/scoreboard/budgets.json): a ceiling for every number this repository's CI measures. CI holds each (the `budgets` job, dev/scoreboard/budgets.mjs), and each only goes down. A change that makes a number better lowers its max here, with a line of history, in the same pull request. Never raise one, never remove one.",
+  "budgets": [
+    {
+      "id": "paint-bench-webcontent-cpu",
+      "name": "Page CPU, 7 live agent terminals (1 on screen, 6 kept hidden as the host keeps them)",
+      "unit": "%",
+      "source": "paint-bench",
+      "reading": "webContentCpuPercent",
+      "max": 27.4,
+      "set": {
+        "value": 25.4,
+        "noise": 2,
+        "on": "2026-12-16",
+        "where": "CI ubuntu-24.04, budgets job of Jalez/kehikko-agent-kit#42: headless Playwright WebKit (WPE), dev/paint-bench/bench.ts --runs 3 --warm 10 --seconds 30, the median of 3 runs (runs 24.9–25.6% and 429 MB each); the base's view on the same runner: 87.4% and 530 MB"
+      },
+      "owner": "PERFORMANCE › Canvas rendering",
+      "history": [
+        {
+          "on": "2026-12-16",
+          "max": 27.4,
+          "why": "the first budget: terminals nobody can see draw nothing (0.15.0); today's CI reading and its noise"
+        }
+      ]
+    },
+    {
+      "id": "paint-bench-webcontent-rss",
+      "name": "Page memory at most, 7 live agent terminals (1 on screen, 6 kept hidden)",
+      "unit": "MB",
+      "source": "paint-bench",
+      "reading": "webContentRssMbMax",
+      "max": 449,
+      "set": {
+        "value": 429,
+        "noise": 20,
+        "on": "2026-12-16",
+        "where": "CI ubuntu-24.04, budgets job of Jalez/kehikko-agent-kit#42: headless Playwright WebKit (WPE), dev/paint-bench/bench.ts --runs 3 --warm 10 --seconds 30, the median of 3 runs (runs 24.9–25.6% and 429 MB each); the base's view on the same runner: 87.4% and 530 MB"
+      },
+      "owner": "PERFORMANCE › Canvas rendering",
+      "history": [
+        {
+          "on": "2026-12-16",
+          "max": 449,
+          "why": "the first budget: terminals nobody can see draw nothing (0.15.0); today's CI reading and its noise"
+        }
+      ]
+    }
+  ]
+}

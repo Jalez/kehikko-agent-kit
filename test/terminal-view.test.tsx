@@ -380,3 +380,54 @@ describe('what the view asks to be put on', () => {
     expect(opening()).toMatchObject({ watch: 'abc', w: false })
   })
 })
+
+describe('drawn only where somebody can see it (`held-output`)', () => {
+  const text = (emulator: FakeTerminal) => emulator.written.join('')
+
+  for (const [hiddenBy, hide] of [
+    ['behind another view', { shown: false, watched: false }],
+    ['on a page the host keeps hidden', { shown: true, watched: false }],
+    ['in a task view the host keeps hidden', { shown: true, onScreen: false }],
+  ] as const) {
+    test(`${hiddenBy}: the first bytes are drawn, the rest held; shown again, all of it once, in order`, async () => {
+      let drawn = 0
+      const view = render(<TerminalView theme="light" target={at('/p/a')} shown onDrawn={() => void (drawn += 1)} />)
+      await turn()
+      sockets[0]!.opens()
+      view.rerender(<TerminalView theme="light" target={at('/p/a')} onDrawn={() => void (drawn += 1)} {...hide} />)
+      await turn()
+      act(() => sockets[0]!.says('screen\r\n'))
+      expect(drawn).toBe(1)
+      act(() => sockets[0]!.says('one\r\n'))
+      act(() => sockets[0]!.says('two\r\n'))
+      expect(text(emulators[0]!)).toBe('screen\r\n')
+      view.rerender(<TerminalView theme="light" target={at('/p/a')} shown />)
+      await turn()
+      expect(text(emulators[0]!)).toBe('screen\r\none\r\ntwo\r\n')
+      act(() => sockets[0]!.says('three\r\n'))
+      for (const line of ['screen', 'one', 'two', 'three']) expect(times(emulators[0]!, line)).toBe(1)
+      expect(sockets.length).toBe(1)
+    })
+  }
+
+  test('a window that is not on screen holds; shown again, it catches up', async () => {
+    let state: DocumentVisibilityState = 'visible'
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
+    try {
+      render(<TerminalView theme="light" target={at('/p/a')} shown />)
+      await turn()
+      sockets[0]!.opens()
+      act(() => sockets[0]!.says('screen\r\n'))
+      state = 'hidden'
+      act(() => void document.dispatchEvent(new Event('visibilitychange')))
+      act(() => sockets[0]!.says('away\r\n'))
+      expect(text(emulators[0]!)).toBe('screen\r\n')
+      state = 'visible'
+      act(() => void document.dispatchEvent(new Event('visibilitychange')))
+      expect(text(emulators[0]!)).toBe('screen\r\naway\r\n')
+    } finally {
+      /* Back to the document's own. */
+      delete (document as unknown as Record<string, unknown>).visibilityState
+    }
+  })
+})
