@@ -7,6 +7,12 @@
  *     node dev/scoreboard/budgets.mjs ratchet <base.json>       this checkout's budgets.json against the one it changes
  *
  * Only down: a budget is never removed, its `max` never rises, and each new `max` is a line of its `history`.
+ *
+ * One thing the host's does not have: a budget whose number turned out not to be measurable here — one that moves
+ * with the runner it lands on, not with the code — is RETIRED, never removed or raised. It stays in the list with
+ * `retired: { on, why, by, replacedBy }`, is no longer judged, and names the budget that holds the same promise
+ * in its place, which must be in the list and not retired itself. A retired budget never comes back, and its `max`
+ * still never rises. Root decides a retirement (`by`), in the pull request that makes it.
  */
 import { appendFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -26,7 +32,7 @@ const round = (value) => (value === null || value === undefined ? '—' : Math.a
  */
 export function judge(budgets, source, measured) {
   const rows = []
-  for (const budget of budgets.budgets.filter((one) => one.source === source)) {
+  for (const budget of budgets.budgets.filter((one) => one.source === source && !one.retired)) {
     const value = measured[budget.reading]
     const verdict = typeof value !== 'number' || !Number.isFinite(value) ? 'unmeasured' : value > budget.max ? 'over' : 'within'
     rows.push({ ...budget, value: typeof value === 'number' ? value : null, verdict })
@@ -62,6 +68,13 @@ export function ratchet(base, head) {
     }
     if (now.max > was.max) problems.push(`${was.id}: max ${was.max} → ${now.max}; a budget only goes down`)
     if (now.reading !== was.reading || now.source !== was.source) problems.push(`${was.id}: now measures ${now.source}:${now.reading}, not ${was.source}:${was.reading}`)
+    if (was.retired && !now.retired) problems.push(`${was.id}: retired on ${was.retired.on}; a retired budget does not come back`)
+  }
+  for (const now of head.budgets.filter((one) => one.retired)) {
+    const { on, why, by, replacedBy } = now.retired
+    if (!on || !why || !by) problems.push(`${now.id}: retired without saying when, why and by whom (retired.on, .why, .by)`)
+    const heir = byId.get(replacedBy)
+    if (!heir || heir.retired) problems.push(`${now.id}: retired for ${replacedBy ?? 'nothing'}, which is not a budget held in this list`)
   }
   for (const now of head.budgets) {
     const last = now.history?.at(-1)

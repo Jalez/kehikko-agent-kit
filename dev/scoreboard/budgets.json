@@ -21,6 +21,34 @@
           "max": 27.4,
           "why": "the first budget: terminals nobody can see draw nothing (0.15.0); today's CI reading and its noise"
         }
+      ],
+      "retired": {
+        "on": "2026-12-16",
+        "by": "Root (#3279, via PERFORMANCE #3284)",
+        "replacedBy": "paint-bench-hidden-cpu",
+        "why": "The page's CPU on a shared runner moves with the runner, not the code: the same code's median of 3 read 19.5% to 31.0% across 13 CI runs (each run's own 3 within ±1.5), so a 27.4% ceiling failed by chance (30%, 29.8% on main). What the change promised, that the views nobody can see cost nothing, is held by paint-bench-hidden-cpu, measured against the same runner."
+      }
+    },
+    {
+      "id": "paint-bench-hidden-cpu",
+      "name": "Page CPU that the 6 terminals nobody can see add, over the 1 on screen (7 live agent terminals)",
+      "unit": "%",
+      "source": "paint-bench",
+      "reading": "hiddenCpuPercent",
+      "max": 10,
+      "set": {
+        "value": null,
+        "noise": null,
+        "on": "2026-12-16",
+        "where": "provisional until CI has read it"
+      },
+      "owner": "PERFORMANCE › Canvas rendering",
+      "history": [
+        {
+          "on": "2026-12-16",
+          "max": 10,
+          "why": "provisional, until CI has read it"
+        }
       ]
     },
     {
