@@ -7,6 +7,23 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.16.0 — 2026-12-16
+
+Kind: feature
+
+- **The rows the Sessions page draws itself move into the kit** (`page/sessions-rows`), for a host that does not draw
+  the module's footer: along the bottom the folder renamed (`MovedRow`), the kehikko's modules changed (`DoorsRow`), the
+  folders changed (`FoldersRow`), the session ended (`EndedRow`) and the install that failed (`InstallFailedRow`); above,
+  the disconnect (`DisconnectedRow`); and where the terminal would be, the install asked for (`InstallAsk`) and the line
+  after "Leave it" (`LeftAloneLine`). Moved as they are from every agent module's `Sessions` (`src/app.tsx`), written
+  with `createElement`; the module's `Button` and the protocol's `Cover` are handed in, and the program's name is its
+  words. Each says what its footer item says (`page/footer`).
+- What differed between the five copies: the program's name (handed in); one module's ended row offers "Start a new
+  conversation" where the conversation cannot be resumed (`fresh`), and one says doors at an old address (`moved`), the
+  same as their footer items in 0.15.0. Unset, a module draws what it drew. The doors sentence is `doorsWords`: where only
+  a module left, the copies began it with a space, which is not drawn.
+- The modules take it, and delete their rows, in their own PRs.
+
 ## 0.15.0 — 2026-12-16
 
 Kind: feature

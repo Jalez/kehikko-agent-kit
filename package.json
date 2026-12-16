@@ -1,6 +1,6 @@
 {
   "name": "kehikot-agent-kit",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "private": true,
   "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
   "license": "MIT",
@@ -49,6 +49,10 @@
     "./page/sessions-core": {
       "types": "./dist/page/sessions-core.d.ts",
       "default": "./dist/page/sessions-core.js"
+    },
+    "./page/sessions-rows": {
+      "types": "./dist/page/sessions-rows.d.ts",
+      "default": "./dist/page/sessions-rows.js"
     },
     "./page/no-conversation": {
       "types": "./dist/page/no-conversation.d.ts",
