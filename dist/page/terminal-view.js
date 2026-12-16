@@ -7,6 +7,7 @@ import { xtermFind } from 'kehikot-module-protocol/client/find';
 import { typedByPerson } from './input.js';
 import { useKeepLast } from './keep-last.js';
 import { landOn, releaseGate } from './land-on.js';
+import { heldOutput } from './held-output.js';
 import { letGo } from './let-go.js';
 import { settleSize } from './settle-size.js';
 /**
@@ -61,7 +62,7 @@ function palette(theme, clear = noBackground()) {
 function noBackground() {
     return typeof document !== 'undefined' && document.documentElement.getAttribute('data-kehikot-background') === 'none';
 }
-export function TerminalView({ theme, target, shown, watched = shown, onStanding, covered = NOT_COVERED, onSaid, commands, typer, lander, finder, onFound, background = false, onDrawn, }) {
+export function TerminalView({ theme, target, shown, watched = shown, onScreen = true, onStanding, covered = NOT_COVERED, onSaid, commands, typer, lander, finder, onFound, background = false, onDrawn, }) {
     /* Read inside the effect below, which runs once. A view is never re-pointed
        at another session: the parent mounts another for that. It is kept current,
        so that a view which connects after its project's folder was renamed says
@@ -95,6 +96,11 @@ export function TerminalView({ theme, target, shown, watched = shown, onStanding
     found.current = onFound;
     /* Set by the effect below: connect now, if nothing is connected yet and it may be. */
     const connectNow = useRef(null);
+    /* Whether the person can see this view, as the page knows it; the effect below adds what only the
+       browser knows (in the viewport, the window shown). Read by `paintNow`, which it sets. */
+    const seen = useRef(shown && watched && onScreen);
+    seen.current = shown && watched && onScreen;
+    const paintNow = useRef(null);
     useEffect(() => {
         const node = holder.current;
         if (!node)
@@ -121,6 +127,31 @@ export function TerminalView({ theme, target, shown, watched = shown, onStanding
         terminal.attachCustomKeyEventHandler?.((event) => gate.current.pass(event));
         terminal.open(node);
         term.current = terminal;
+        /* What the program prints is drawn only where somebody can see it (`held-output`): the page's word
+           (`seen`), the viewport (a container scrolled off the canvas, a wrapper `hidden`) and the window. */
+        let inView = true;
+        const windowShown = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+        const output = heldOutput((bytes, parsed) => terminal.write(bytes, parsed), {
+            painting: seen.current && windowShown(),
+            /* A catch-up longer than a frame is parsed out of sight, so the screen does not scroll through it. */
+            concealed: (hidden) => {
+                node.style.visibility = hidden ? 'hidden' : '';
+            },
+        });
+        const paint = () => output.paint(seen.current && inView && windowShown());
+        paintNow.current = paint;
+        const viewport = typeof IntersectionObserver === 'undefined'
+            ? null
+            : new IntersectionObserver((entries) => {
+                const last = entries[entries.length - 1];
+                if (!last)
+                    return;
+                inView = last.isIntersecting;
+                paint();
+            });
+        viewport?.observe(node);
+        if (typeof document !== 'undefined')
+            document.addEventListener('visibilitychange', paint);
         /* A hidden view measures zero on both axes, so this is also what keeps a
            view mounted behind another from opening until it is shown. */
         const usable = () => node.clientWidth > 40 && node.clientHeight > 40;
@@ -184,12 +215,19 @@ export function TerminalView({ theme, target, shown, watched = shown, onStanding
                     live.send(JSON.stringify({ w: false }));
             };
             let ended = false;
+            /* The first of the program's bytes are drawn wherever the view is: the host takes its cover off a
+               page once they are (`onDrawn`), and a page whose cover is up is one the host keeps hidden. */
+            let drawn = false;
             live.onmessage = (event) => {
                 if (left)
                     return;
                 if (typeof event.data !== 'string') {
-                    /* The program's bytes, straight through and never parsed. */
-                    terminal.write(new Uint8Array(event.data), () => drawnNow.current?.());
+                    /* The program's bytes, straight through and never parsed: drawn, or held while nobody can see them. */
+                    const bytes = new Uint8Array(event.data);
+                    if (drawn)
+                        return output.take(bytes);
+                    drawn = true;
+                    terminal.write(bytes, () => drawnNow.current?.());
                     return;
                 }
                 try {
@@ -284,6 +322,10 @@ export function TerminalView({ theme, target, shown, watched = shown, onStanding
         return () => {
             left = true;
             connectNow.current = null;
+            paintNow.current = null;
+            viewport?.disconnect();
+            if (typeof document !== 'undefined')
+                document.removeEventListener('visibilitychange', paint);
             clearTimeout(soon);
             resized.disconnect();
             settled.dispose();
@@ -399,6 +441,10 @@ export function TerminalView({ theme, target, shown, watched = shown, onStanding
         if (live && live.readyState === WebSocket.OPEN)
             live.send(JSON.stringify({ w: watched }));
     }, [watched]);
+    /* Shown, hidden, the page put on screen or taken off it: drawn from now, or held from now. */
+    useEffect(() => {
+        paintNow.current?.();
+    }, [shown, watched, onScreen]);
     /* This became the view on screen: take the keyboard. */
     const visible = useRef(shown);
     visible.current = shown;

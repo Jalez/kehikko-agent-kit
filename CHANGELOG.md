@@ -7,7 +7,7 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
-## 0.15.0 — 2026-12-16
+## 0.16.0 — 2026-12-16
 
 Kind: feature
 
@@ -30,6 +30,22 @@ Kind: feature
     to its model's), so it draws what it drew; the other (whose window is 0 until its program says one) drew an empty
     meter reading "225k / 0", and now says the tokens.
 - The modules take it, and delete their copy, in their own PRs.
+
+## 0.15.0 — 2026-12-16
+
+Kind: feature
+
+- **A terminal nobody can see draws nothing** (`page/terminal-view`, `page/held-output`). A session's view parses and
+  draws what the program prints only while the person can see it: shown, on a page the host has on screen (`watched`,
+  or the new `onScreen`), in the viewport, in a window that is not hidden. Otherwise it holds the output, in order,
+  and writes it all at once when it is shown again: nothing is lost, and a catch-up too long for one frame is parsed
+  out of sight, so the screen never scrolls through it. Held is bounded (1 MB, then written in one write). The first
+  of the program's bytes are always drawn, so the host's cover still comes off a hidden page (`onDrawn`). The host
+  hides a page on a kehikko the person left, or in a folded container, with opacity, so before this every one of
+  them kept drawing its terminal at full rate (Root measured the page at 66% CPU and WindowServer at 26% with seven
+  agents running). Numbers before and after: `dev/paint-bench/bench.ts`, in the PR.
+- `onScreen` (optional, default true): whether the host has the page on screen (`useHost().visible`), for a view not
+  filed as `watched` (a task's view). The `Sessions` views need nothing new: their `watched` already says it.
 
 ## 0.14.1 — 2026-12-16
 
