@@ -1,4 +1,4 @@
-import { createElement as h, useEffect, useRef } from 'react';
+import { createElement as h, useEffect, useRef, useState } from 'react';
 import { FitAddon } from '@xterm/addon-fit';
 import { SearchAddon } from '@xterm/addon-search';
 import { Terminal } from '@xterm/xterm';
@@ -16,6 +16,15 @@ import { settleSize } from './settle-size.js';
  * into no session, whichever view comes on screen. Let go of a key and it opens again.
  */
 export const keyGate = releaseGate();
+/**
+ * How long a view waits before it opens its socket again after the connection was lost — closed with no
+ * reason of the server's (a code under 4000: the front dropped it, the module or the host restarted, the
+ * machine slept). Doubled on each attempt that fails, up to `RECONNECT_MAX_MS`.
+ */
+export const RECONNECT_FIRST_MS = 250;
+export const RECONNECT_MAX_MS = 5_000;
+/** What the view says over its screen while it attaches again: never a live-looking screen that takes keys and says nothing. */
+export const RECONNECTING = 'Connection lost — reconnecting… what you type is sent when it is back.';
 /** How long after an answer is pasted its Enter is sent: as long as the server waits after Compact (`ENTER_AFTER`). */
 export const ENTER_AFTER_MS = 250;
 /**
@@ -101,6 +110,8 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
     const seen = useRef(shown && watched && onScreen);
     seen.current = shown && watched && onScreen;
     const paintNow = useRef(null);
+    /* The connection was lost and the view is attaching again: said over the screen until it is back. */
+    const [reconnecting, setReconnecting] = useState(false);
     useEffect(() => {
         const node = holder.current;
         if (!node)
@@ -159,13 +170,21 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
         const may = () => usable() || behind.current;
         let socket = null;
         const waiting = [];
+        /* The session the server said this view is on (a new one has an id once it is started): what the view
+           asks for when it attaches again, so a lost connection never starts another conversation. */
+        let named = null;
+        /* Lost connections in a row, and the attempt waiting to be made: see `RECONNECT_FIRST_MS`. */
+        let lost = 0;
+        let again = null;
+        /* Attached before: the screen the server sends on attaching replaces the one in the emulator. */
+        let attached = false;
         /* Set by this effect's cleanup. A socket closed BY the cleanup still
            reports its close, a tick later, and that is not news about the run:
            React mounts every view twice in development, and the first one's
            closing socket was being read as "the connection could not be made". */
         let left = false;
         const connect = () => {
-            if (socket)
+            if (socket || left)
                 return;
             /* Hidden behind the tile, it measures nothing: it opens at the emulator's own size, and is
                fitted once it is shown (the observer below). */
@@ -189,13 +208,13 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
                 live.send(JSON.stringify(asked.what === 'install'
                     ? { ticket: ticket(), install: true, cols: terminal.cols, rows: terminal.rows }
                     : asked.what === 'watch'
-                        ? { ticket: ticket(), watch: asked.session, ...(looking.current ? {} : { w: false }), cols: terminal.cols, rows: terminal.rows }
+                        ? { ticket: ticket(), watch: named ?? asked.session, ...(looking.current ? {} : { w: false }), cols: terminal.cols, rows: terminal.rows }
                         : {
                             ticket: ticket(),
                             projectPath: asked.projectPath,
                             ...(asked.projectId ? { projectId: asked.projectId } : {}),
                             place: asked.place,
-                            session: asked.session,
+                            session: named ?? asked.session,
                             ...(asked.copy ? { copy: true } : {}),
                             /* Not on screen as it opens (behind another view, or the host keeps the page hidden): attaching is not a look. */
                             ...(looking.current ? {} : { w: false }),
@@ -205,6 +224,7 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
                 /* The pty is put at this size on attach: a settle that fits to it has nothing to say. */
                 settled.known({ cols: terminal.cols, rows: terminal.rows });
                 told.current?.({ at: 'live' });
+                setReconnecting(false);
                 if (visible.current)
                     terminal.focus();
                 /* Whatever was typed while this was opening, in order, after the opening frame. */
@@ -215,38 +235,71 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
                     live.send(JSON.stringify({ w: false }));
             };
             let ended = false;
-            /* The first of the program's bytes are drawn wherever the view is: the host takes its cover off a
-               page once they are (`onDrawn`), and a page whose cover is up is one the host keeps hidden. */
-            let drawn = false;
+            /* The first of the program's bytes on this socket: the screen as it stands. */
+            let first = true;
             live.onmessage = (event) => {
-                if (left)
+                if (left || socket !== live)
                     return;
                 if (typeof event.data !== 'string') {
                     /* The program's bytes, straight through and never parsed: drawn, or held while nobody can see them. */
                     const bytes = new Uint8Array(event.data);
-                    if (drawn)
+                    if (!first)
                         return output.take(bytes);
-                    drawn = true;
+                    first = false;
+                    lost = 0;
+                    setReconnecting(false);
+                    /* Attached again: the server sends the whole screen, so the old one goes first, and what was
+                       held for it with it. Otherwise every line on it would be there twice. */
+                    if (attached) {
+                        output.forget();
+                        terminal.reset();
+                        terminal.write(bytes);
+                        return;
+                    }
+                    attached = true;
+                    /* Drawn wherever the view is: the host takes its cover off a page once they are (`onDrawn`), and a
+                       page whose cover is up is one the host keeps hidden. */
                     terminal.write(bytes, () => drawnNow.current?.());
                     return;
                 }
                 try {
                     const heard = JSON.parse(event.data);
-                    if (typeof heard === 'object' && heard !== null)
+                    if (typeof heard === 'object' && heard !== null) {
+                        const session = heard.session;
+                        if (typeof session === 'string' && session)
+                            named = session;
                         said.current?.(heard);
+                    }
                 }
                 catch {
                     /* Not this module's word. Dropped, not drawn. */
                 }
             };
             const closed = (code, why) => {
-                if (ended || left)
+                if (ended || left || socket !== live)
                     return;
                 ended = true;
                 /* A session that ended and a server that stopped both end the socket.
                    Ask which, so a page whose server has gone says that. */
                 if (code < 4000)
                     void probeServer();
+                /* Lost, not ended: the server gave no reason of its own. The session is still the server's, and the
+                   person is still typing into this view, so it attaches again by itself — what they type meanwhile
+                   waits in `waiting` and is sent once it is back. An install is a run of its own, not reattached. */
+                if (code < 4000 && start.current.what !== 'install') {
+                    socket = null;
+                    line.current = null;
+                    lost += 1;
+                    const wait = Math.min(RECONNECT_FIRST_MS * 2 ** (lost - 1), RECONNECT_MAX_MS);
+                    told.current?.({ at: 'opening' });
+                    setReconnecting(true);
+                    again = setTimeout(() => {
+                        again = null;
+                        if (!left)
+                            connect();
+                    }, wait);
+                    return;
+                }
                 told.current?.({ at: 'closed', code, why });
                 drawnNow.current?.();
             };
@@ -269,7 +322,7 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
             waiting.push(data);
             if (waiting.length > 512)
                 waiting.shift();
-            if (!socket && may())
+            if (!socket && !again && may())
                 connect();
         });
         /* Fitted and sent once the box has held still, not on every frame of it moving (`kehikot-agent-kit/page/settle-size`):
@@ -295,7 +348,7 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
             if (left)
                 return;
             if (!socket) {
-                if (may())
+                if (!again && may())
                     connect();
                 return;
             }
@@ -316,7 +369,7 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
                 connect();
         }, 0);
         connectNow.current = () => {
-            if (!socket && !left && may())
+            if (!socket && !again && !left && may())
                 connect();
         };
         return () => {
@@ -327,6 +380,8 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
             if (typeof document !== 'undefined')
                 document.removeEventListener('visibilitychange', paint);
             clearTimeout(soon);
+            if (again)
+                clearTimeout(again);
             resized.disconnect();
             settled.dispose();
             typing.dispose();
@@ -455,5 +510,11 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
     /* After the effect that makes the emulator, so it is there to be read. */
     useKeepLast(holder, term, covered);
     /* The holder is moved, never resized, while the host's rows cover the page; the wrapper clips it. */
-    return h('div', { className: 'h-full w-full overflow-hidden' }, h('div', { ref: holder, className: 'h-full w-full' }));
+    return h('div', { className: 'relative h-full w-full overflow-hidden' }, h('div', { ref: holder, className: 'h-full w-full' }), reconnecting
+        ? h('div', {
+            role: 'status',
+            'data-reconnecting': '',
+            className: 'pointer-events-none absolute inset-x-0 top-0 bg-amber-100 px-2 py-0.5 text-[11px] text-amber-900 dark:bg-amber-950 dark:text-amber-100',
+        }, RECONNECTING)
+        : null);
 }
