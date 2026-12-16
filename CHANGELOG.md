@@ -7,6 +7,29 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.18.0 — 2026-12-16
+
+Kind: feature
+
+- **The Sessions page's state beyond its core, and what it declares, move into the kit** (`page/sessions-page-state`):
+  `useSessionsPage(props)`, what every agent module's `Sessions` (`src/app.tsx`) kept besides the state core — the
+  doors line (asked when the containers change or another conversation comes on screen), the folders line, the
+  renamed folder and its restart, the project's switches, the farewell after a disconnect, what the last Compact,
+  Clear or Copy came to, the panel of what a conversation was told — and what it declares from it: the header (the
+  View menu and the switches) and the footer (`page/footer`), with every press answered (`page/sessions-press`).
+  Moved as it is; the page that draws it is the next release.
+- What is the module's is handed in as `SessionsPageParts`, beside the core's `SessionsParts`: its name and tile mark,
+  its close codes beyond the core's (`closed`), its words, its header (`items`, `ids`, and `toggles`, each with its
+  key in the project's settings), and its components (`Button`, the protocol's `Cover`, `AgentTile` and `useTileSize`,
+  its terminal view and its context line), each read the way React reads a component's props (`Drawn`). Its server is
+  `PageApi`: a module whose server sets one switch (`setResume`) hands in a `setSetting` that sets it. `useExtra` is
+  a module's own addition, called once a draw: what it reads from a view, its footer items and its context line's
+  props (one module's subscription allowance).
+- What differed between the five copies, besides the program's name: one module's second switch (`toggles`), its
+  allowance (`useExtra`) and its doors at an old address (now read from every module's server, empty where it says
+  none); another's conversation that cannot be resumed (`closed.orphaned`). The rest of the drift was in comments.
+- The modules take it with the page, in their own PRs.
+
 ## 0.17.0 — 2026-12-16
 
 Kind: feature
