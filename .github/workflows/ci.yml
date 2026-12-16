@@ -129,6 +129,9 @@ jobs:
           bun install --frozen-lockfile
           bunx playwright-core install --with-deps webkit
 
+      - name: Input drive (every key reaches the session after each interruption)
+        run: bun dev/input-drive/drive.ts --engine webkit
+
       - name: Budgets only go down
         if: github.event_name == 'pull_request'
         env:
