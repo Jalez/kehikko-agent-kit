@@ -1,6 +1,5 @@
 import { type MutableRefObject, type ReactNode } from 'react';
 import type { Covered, FindCount, PressAnswer } from 'kehikot-module-protocol/client';
-import type { FindSlot } from 'kehikot-module-protocol/client/find';
 import type { Holder } from './answers.js';
 import { type FooterContext, type FooterItemInput, type FooterState, type FooterWords } from './footer.js';
 import type { Landed } from './land-on.js';
@@ -221,7 +220,7 @@ export interface SessionsPageProps<M extends PageTypes, I = unknown> {
     covered?: Covered;
     visible?: boolean;
     tileSize?: unknown;
-    finder?: FindSlot;
+    finder?: TerminalViewProps['finder'];
     onFound?: (count: FindCount) => void;
     onDrawn?: () => void;
     goTo?: GoTo<I>;
