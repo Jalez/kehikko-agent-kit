@@ -7,7 +7,7 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
-## 0.19.0 — 2026-12-16
+## 0.20.0 — 2026-12-16
 
 Kind: feature
 
@@ -17,18 +17,26 @@ Kind: feature
   renamed folder and its restart, the project's switches, the farewell after a disconnect, what the last Compact,
   Clear or Copy came to, the panel of what a conversation was told — and what it declares from it: the header (the
   View menu and the switches) and the footer (`page/footer`), with every press answered (`page/sessions-press`).
-  Moved as it is; the page that draws it is the next release.
-- What is the module's is handed in as `SessionsPageParts`, beside the core's `SessionsParts`: its name and tile mark,
-  its close codes beyond the core's (`closed`), its words, its header (`items`, `ids`, and `toggles`, each with its
-  key in the project's settings), and its components (`Button`, the protocol's `Cover`, `AgentTile` and `useTileSize`,
-  its terminal view and its context line), each read the way React reads a component's props (`Drawn`). Its server is
-  `PageApi`: a module whose server sets one switch (`setResume`) hands in a `setSetting` that sets it. `useExtra` is
-  a module's own addition, called once a draw: what it reads from a view, its footer items and its context line's
-  props (one module's subscription allowance).
-- What differed between the five copies, besides the program's name: one module's second switch (`toggles`), its
-  allowance (`useExtra`) and its doors at an old address (now read from every module's server, empty where it says
-  none); another's conversation that cannot be resumed (`closed.orphaned`). The rest of the drift was in comments.
-- The modules take it with the page, in their own PRs.
+  For the parts a module hands in (`page/sessions-page-parts`, 0.19.0). Moved as it is; the page that draws it is
+  the next release.
+
+## 0.19.0 — 2026-12-16
+
+Kind: feature
+
+- **What an agent module hands its Sessions page** (`page/sessions-page-parts`), the first half of the page moving into
+  the kit: `SessionsPageParts`, beside the core's `SessionsParts` — the module's name and tile mark, its close codes
+  beyond the core's (`closed`), its words, its header (`items`, `ids`, and `toggles`, each with its key in the
+  project's settings), and its components (`Button`, the protocol's `Cover`, `AgentTile` and `useTileSize`, its
+  terminal view and its context line), each read the way React reads a component's props (`Drawn`); its server
+  (`PageApi`), and what its `App` hands the page (`SessionsPageProps`). Types only: the page's state and the page
+  follow in the next releases.
+- What differed between the five copies of `Sessions`, besides the program's name, and where it goes here: one
+  module's second project switch (`toggles`, set through `setSetting`; a module whose server sets one switch hands
+  in a `setSetting` that sets it), its subscription allowance (`useExtra`), and its doors at an old address
+  (`PageApi.doors` answers `moved`); another's conversation that cannot be resumed (`closed.orphaned`). The rest of
+  the drift was in comments.
+- The kit's tests have a stand-in program to draw the page with (`test/page-fixture.ts`).
 
 ## 0.18.0 — 2026-12-16
 

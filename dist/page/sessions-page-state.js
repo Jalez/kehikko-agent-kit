@@ -2,6 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { SAID_MS, footerItems } from './footer.js';
 import { useSessionsCore } from './sessions-core.js';
 import { footerPress, headerPress } from './sessions-press.js';
+/**
+ * The state of an agent module's Sessions page beyond its core, and what it declares: the core
+ * (`page/sessions-core`) with what the page keeps itself — the doors and folders lines, the project's
+ * switches, the farewell, what a press of Compact or Copy came to, the panel of what it was told — and the
+ * header and the footer declared from it, each press answered (`page/sessions-press`). `page/sessions-page`
+ * draws it. The same in every agent module; what is the module's is handed in
+ * (`SessionsPageParts`): its types, its rules for a place, its words, its components (its `Button`, the
+ * protocol's `Cover` and `AgentTile`, its terminal view and its context line), and its server.
+ */
 /** The page's state, and what it declares, for the props the module's `App` hands its page. */
 export function useSessionsPage(props) {
     const { parts, at, cover = null, api, settleMs, hosted = null, canvasEpic = null, containers = '', show = null, tileSize = null, onDrawn, goTo } = props;

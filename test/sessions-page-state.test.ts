@@ -4,7 +4,8 @@ import { act } from 'react'
 import { FOOT } from '../src/page/footer.ts'
 import { createElement as h } from 'react'
 
-import { useSessionsPage, type SessionsPageProps } from '../src/page/sessions-page-state.ts'
+import type { SessionsPageProps } from '../src/page/sessions-page-parts.ts'
+import { useSessionsPage } from '../src/page/sessions-page-state.ts'
 import { click, draw, host, live, on, server, settle, typed, view, type Types } from './page-fixture.ts'
 
 /*

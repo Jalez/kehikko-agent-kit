@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 
 import { answerFor, stillAnswered, type Answered } from '../src/page/answers.ts'
 import type { FooterItemInput } from '../src/page/footer.ts'
-import type { PageApi, PageHosted, PagePlace, PageTypes, Press, SessionsPageParts, SessionsPageProps } from '../src/page/sessions-page-state.ts'
+import type { PageApi, PageHosted, PagePlace, PageTypes, Press, SessionsPageParts, SessionsPageProps } from '../src/page/sessions-page-parts.ts'
 import type { RowButtonProps } from '../src/page/sessions-rows.ts'
 import type { CoreSaid } from '../src/page/sessions-core.ts'
 import type { Standing, Target, TerminalViewProps } from '../src/page/terminal-view.ts'
