@@ -12,7 +12,7 @@ import type { PageButtonProps } from './told.js'
  */
 
 /** What a row gives the module's button: the panel's, and a quiet `ghost`, and a disabled one. */
-export type RowButtonProps = Omit<PageButtonProps, 'variant'> & { variant: 'outline' | 'ghost'; disabled?: boolean; [data: `data-${string}`]: unknown }
+export type RowButtonProps = Omit<PageButtonProps, 'variant'> & { variant: 'outline' | 'ghost'; disabled?: boolean }
 /** The module's own button. */
 export type RowButton = ComponentType<RowButtonProps>
 /** The protocol's `Cover` (`kehikot-module-protocol/client/react`), handed in: page code imports only the protocol's client. */
@@ -23,7 +23,7 @@ const WAITS = 'It is working. Restart it when it is idle.'
 const ROW = 'flex items-center justify-between gap-2 border-t px-2 py-1'
 const WORDS = 'text-muted-foreground min-w-0 text-[11px]'
 const SMALL = 'h-6 px-2 text-xs'
-const button = (Button: RowButton, props: Omit<RowButtonProps, 'size'>, label: string) => h(Button, { size: 'sm', ...props } as RowButtonProps, label)
+const button = (Button: RowButton, props: Omit<RowButtonProps, 'size'> & { [data: `data-${string}`]: unknown }, label: string) => h(Button, { size: 'sm', ...props } as RowButtonProps, label)
 
 /** A conversation was just disconnected from this kehikko: the sentence, and Dismiss. Above the terminal. */
 export function DisconnectedRow({ Button, said, onDismiss }: { Button: RowButton; said: string; onDismiss(): void }) {

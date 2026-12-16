@@ -11,7 +11,6 @@ import type { PageButtonProps } from './told.js';
 export type RowButtonProps = Omit<PageButtonProps, 'variant'> & {
     variant: 'outline' | 'ghost';
     disabled?: boolean;
-    [data: `data-${string}`]: unknown;
 };
 /** The module's own button. */
 export type RowButton = ComponentType<RowButtonProps>;
