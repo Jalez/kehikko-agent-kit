@@ -110,6 +110,46 @@ jobs:
           bun run typecheck
           bun test
 
+  # The kit's budgets (dev/scoreboard/budgets.json, the host scoreboard's format): what a page with seven live agent
+  # terminals costs, measured here by dev/paint-bench/bench.ts in headless WebKit, judged against each budget's max;
+  # and a change to the list judged against the base's, so a budget only goes down. On a pull request the base's
+  # view is measured too, for the record (never judged).
+  budgets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install
+        run: |
+          bun install --frozen-lockfile
+          bunx playwright-core install --with-deps webkit
+
+      - name: Budgets only go down
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          git show "origin/$BASE:dev/scoreboard/budgets.json" > base-budgets.json 2>/dev/null || echo '{"budgets":[]}' > base-budgets.json
+          node dev/scoreboard/budgets.mjs ratchet base-budgets.json
+
+      - name: The base's view, for the record
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE: ${{ github.base_ref }}
+        run: bun dev/paint-bench/bench.ts --ref "origin/$BASE" --runs 3 --warm 10 --seconds 30 --headless
+
+      - name: Paint bench
+        run: bun dev/paint-bench/bench.ts --runs 3 --warm 10 --seconds 30 --headless --out paint-bench.json
+
+      - name: Within budget
+        run: node dev/scoreboard/budgets.mjs paint-bench paint-bench.json
+
   tag:
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork

@@ -12,6 +12,7 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/page/session-view` | `sessionOf`, `onOpenedLand`: the `agent.tasks` view shows any conversation by its own id, and lands when the host's `opened` carries `go` |
 | `kehikot-agent-kit/page/let-go` | `letGo`: a socket let go of before it has opened, which is not a failure |
 | `kehikot-agent-kit/page/terminal-view` | `TerminalView`, `keyGate`: one view of one run — xterm and a socket to the session the server holds, typed by the module's own `Said` and `Command`; the module imports `@xterm/xterm/css/xterm.css` itself |
+| `kehikot-agent-kit/page/held-output` | `heldOutput`: what a terminal nobody can see does with the program's bytes — holds them, bounded, and writes them at once when shown; `TerminalView` uses it (`onScreen`, `watched`) |
 | `kehikot-agent-kit/page/settle-size` | `settleSize`: one resize for a container that is still moving |
 | `kehikot-agent-kit/page/told` | `ToldPanel`, `toldText`, `TOLD_NOTHING`: "What this conversation was told", as plain text, drawn with the module's `Button` |
 | `kehikot-agent-kit/page/no-conversation` | `NoConversationBar`, `copyText`: the bar while no conversation is connected, in the module's words, with its command to copy |
