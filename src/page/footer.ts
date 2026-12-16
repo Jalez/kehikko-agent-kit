@@ -76,9 +76,9 @@ export interface FooterContext {
 
 /** What the module's footer says in its own words. */
 export interface FooterWords<C extends FooterContext = FooterContext> {
-  /** The program, in "… counts the window from its first request" (`Codex`, `Claude Code`). */
+  /** The program, in "… counts the window from its first request". */
   program: string
-  /** The program, in "… still uses the old path" (`Codex`, `Claude`). */
+  /** The program, in "… still uses the old path". */
   runs: string
   /** Compact's tooltip: what the program's own /compact does. */
   compactMeans: string
