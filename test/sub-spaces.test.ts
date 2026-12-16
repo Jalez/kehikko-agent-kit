@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { SpaceNode } from 'kehikot-module-protocol'
+import { treeLine, type SpaceNode } from 'kehikot-module-protocol'
 
 import { OWN_WORK, STRUCTURE_SKILL, SUB_SPACES_MOST, subSpacesNote } from '../src/serve/sub-spaces.ts'
 
@@ -17,7 +17,9 @@ describe('sub-space-driven work in the first context (sub-spaces.ts)', () => {
     expect(said).toContain('Root (the whole project) has 2 sub-spaces: “Auth” (auth), “Billing” (billing).')
     expect(said).toContain('start_in_space with its path on the kehikko MCP server, or send_message to its live conversation')
     expect(said).toContain(OWN_WORK)
-    expect(said).toContain(`the ${STRUCTURE_SKILL} skill`)
+    /* 0.18.0: the skill is the tree paragraph's to name (protocol 2.184.0 `treeLine`), never said twice. */
+    expect(said).not.toContain(STRUCTURE_SKILL)
+    expect(treeLine('kehikko')).toContain(`the ${STRUCTURE_SKILL} skill`)
   })
 
   test('depth 1 says the same with its own sub-spaces, and only those', () => {
@@ -39,10 +41,13 @@ describe('sub-space-driven work in the first context (sub-spaces.ts)', () => {
       const said = subSpacesNote(TREE, space)!
       expect(said).toContain('has no sub-spaces yet')
       expect(said).toContain('propose them as sub-spaces with edit_space')
-      expect(said).toContain('an ordered chain, each following the one before')
-      expect(said).toContain('a small fix can stay here')
-      expect(said).toContain(`the ${STRUCTURE_SKILL} skill`)
+      expect(said).toContain('rather than doing them here')
+      /* 0.18.0: the chain, the small fix and the skill are the tree paragraph's (protocol 2.184.0), said once there. */
+      expect(said).not.toContain('ordered chain')
+      expect(said).not.toContain(STRUCTURE_SKILL)
     }
+    const tree = treeLine('kehikko')
+    for (const words of ['ordered chain, each following the one before', 'a small fix stay here', `the ${STRUCTURE_SKILL} skill`]) expect(tree).toContain(words)
     expect(subSpacesNote([], [])).toContain('Root (the whole project) has no sub-spaces')
   })
 

@@ -31,6 +31,11 @@ export interface HeldOutput {
      * true before a catch-up too large for one frame and false once it is parsed.
      */
     paint(on: boolean): void;
+    /**
+     * Let go of what is held, unwritten: the screen it belonged to is gone (the view attached again, and the
+     * server sends the screen as it stands).
+     */
+    forget(): void;
     /** Bytes held now. */
     readonly held: number;
 }

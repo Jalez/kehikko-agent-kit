@@ -39,17 +39,15 @@ export function subSpacesNote(tree: readonly SpaceNode[] | null | undefined, spa
   const node = nodeOf(tree, [...space])
   if (!node) return null
   const door = `the ${hostDoor || 'kehikko'} MCP server`
-  const how = `How to shape sub-spaces into an ordered chain to done, link them and hand them out: the ${STRUCTURE_SKILL} skill.`
+  /* 0.18.0: the general rule (an ordered chain, a small fix stays, the skill) is the protocol's `treeLine`, said in the
+     same start notes (protocol 2.184.0); this line names this space's sub-spaces and nothing it says. */
   if (!node.children.length) {
-    return (
-      `Sub-space-driven work: ${where(node)} has no sub-spaces yet. When work needs parts of its own, propose them as sub-spaces with edit_space on ${door} `
-      + `(an ordered chain, each following the one before) and hand each out with ${START}, rather than doing them here; a small fix can stay here. ${how}`
-    )
+    return `Sub-space-driven work: ${where(node)} has no sub-spaces yet: when its work needs parts of its own, propose them as sub-spaces with edit_space on ${door} rather than doing them here.`
   }
   const named = node.children.slice(0, SUB_SPACES_MOST).map((child) => `“${oneLine(child.name, 80) || child.id}” (${child.ids.join('/')})`)
   const more = node.children.length > SUB_SPACES_MOST ? `, and ${node.children.length - SUB_SPACES_MOST} more (my_place lists them all)` : ''
   return (
     `Sub-space-driven work: ${where(node)} has ${node.children.length === 1 ? 'one sub-space' : `${node.children.length} sub-spaces`}: ${named.join(', ')}${more}. `
-    + `Work that belongs to one of them goes there: ${START} with its path on ${door}, or send_message to its live conversation; ${OWN_WORK}. ${how}`
+    + `Work that belongs to one of them goes there: ${START} with its path on ${door}, or send_message to its live conversation; ${OWN_WORK}.`
   )
 }

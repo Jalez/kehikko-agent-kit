@@ -56,6 +56,12 @@ class FakeTerminal {
     this.typed?.(data)
   }
   clearSelection() {}
+  /* xterm's own reset: the screen and the scrollback emptied. What was written before is gone from it. */
+  reset() {
+    this.written = []
+    this.resets += 1
+  }
+  resets = 0
   dispose() {
     this.disposed = true
   }
@@ -139,10 +145,21 @@ class FakeSocket {
     this.onmessage?.({ data: new TextEncoder().encode(data).buffer })
   }
   drops() {
+    this.closes(1006, '')
+  }
+  /* Closed by the server, with its reason (>= 4000), or by the way there (1006). */
+  closes(code: number, reason: string) {
     act(() => {
       this.readyState = FakeSocket.CLOSED
-      this.onclose?.({ code: 1006, reason: '' })
+      this.onclose?.({ code, reason })
     })
+  }
+  /* The server's own word, as text. */
+  tells(word: Record<string, unknown>) {
+    act(() => this.onmessage?.({ data: JSON.stringify(word) }))
+  }
+  get typed() {
+    return this.sent.map((frame) => JSON.parse(frame) as { d?: string }).filter((frame) => typeof frame.d === 'string').map((frame) => frame.d)
   }
   get resizes() {
     return this.sent.map((frame) => JSON.parse(frame) as { r?: unknown }).filter((frame) => frame.r)
@@ -186,6 +203,7 @@ afterEach(() => {
 /* After the stand-ins above: the view's emulator and addons are theirs. */
 const { TerminalView } = await import('../src/page/terminal-view.ts')
 const { SETTLE_MS } = await import('../src/page/settle-size.ts')
+const { RECONNECT_FIRST_MS, RECONNECTING } = await import('../src/page/terminal-view.ts')
 type Target = import('../src/page/terminal-view.ts').Target
 
 const turn = (ms = 0) => act(() => new Promise((done) => setTimeout(done, ms)))
@@ -194,6 +212,7 @@ const times = (emulator: FakeTerminal, line: string) => emulator.written.join(''
 
 const PLACE = { epic: 'thesis', parts: [], kehikko: { key: '4072c9e5' }, kehikkoName: 'writing' }
 const at = (projectPath: string): Target => ({ what: 'session', projectPath, projectId: 'p_aaaaaaaaaaaaaaaa', place: PLACE, session: null })
+const atSession = (projectPath: string, session: string): Target => ({ what: 'session', projectPath, projectId: 'p_aaaaaaaaaaaaaaaa', place: PLACE, session })
 
 describe('every byte the program says is written once', () => {
   test('mounted under StrictMode: one emulator left, one socket, each line once', async () => {
@@ -227,22 +246,89 @@ describe('every byte the program says is written once', () => {
     expect(times(emulators[0]!, 'second')).toBe(1)
   })
 
-  test('a dropped socket is not reconnected into the emulator that holds the screen; a new view starts from an empty one', async () => {
-    const view = render(<TerminalView key="1" theme="light" target={at('/p/a')} shown />)
+  test('a dropped socket is opened again by the view itself, into an emulator emptied first: each line once', async () => {
+    render(<TerminalView theme="light" target={at('/p/a')} shown />)
     await turn()
     sockets[0]!.opens()
     sockets[0]!.says('one\r\ntwo\r\n')
     sockets[0]!.drops()
-    await turn(50)
-    expect(sockets.length).toBe(1)
-    /* The page reopens it as a new view: the server sends the screen as it stands, into a new emulator. */
-    view.rerender(<TerminalView key="2" theme="light" target={at('/p/a')} shown />)
-    await turn()
+    await turn(RECONNECT_FIRST_MS + 20)
     expect(sockets.length).toBe(2)
     expect(live().length).toBe(1)
     sockets[1]!.opens()
-    sockets[1]!.says('one\r\ntwo\r\nthree\r\n')
+    /* The server sends the screen as it stands, then what follows. */
+    sockets[1]!.says('one\r\ntwo\r\n')
+    sockets[1]!.says('three\r\n')
     for (const line of ['one', 'two', 'three']) expect(times(live()[0]!, line)).toBe(1)
+  })
+})
+
+describe('typing after the connection dropped (the front lost it, the module or the host restarted)', () => {
+  test('what is typed while the socket is gone reaches the session once it is back, in order, after the opening frame', async () => {
+    const stood: string[] = []
+    const view = render(<TerminalView theme="light" target={at('/p/a')} shown onStanding={(next) => stood.push(next.at)} />)
+    await turn()
+    sockets[0]!.opens()
+    sockets[0]!.tells({ session: 'abc', exists: true })
+    act(() => emulators[0]!.type('h'))
+    sockets[0]!.drops()
+    /* Said over the screen, so nobody types into what looks live and is not. */
+    expect(view.getByRole('status').textContent).toBe(RECONNECTING)
+    act(() => emulators[0]!.type('e'))
+    act(() => emulators[0]!.type('y'))
+    await turn(RECONNECT_FIRST_MS + 20)
+    expect(sockets.length).toBe(2)
+    sockets[1]!.opens()
+    act(() => emulators[0]!.type('!'))
+    act(() => sockets[1]!.says('screen\r\n'))
+    expect(view.queryByRole('status')).toBeNull()
+    /* Every key once: none lost in the gap, none sent again on the new socket. */
+    expect(sockets[0]!.typed).toEqual(['h'])
+    expect(sockets[1]!.typed).toEqual(['e', 'y', '!'])
+    /* The session the server said it is, never a new one: the view asked for `session: null`. */
+    expect(JSON.parse(sockets[1]!.sent[0]!)).toMatchObject({ session: 'abc' })
+    /* Never said closed: the page draws no "ended" over a connection that comes back. */
+    expect(stood).not.toContain('closed')
+    expect(stood.at(-1)).toBe('live')
+  })
+
+  test('a server that does not answer yet is tried again, later each time, until it does', async () => {
+    render(<TerminalView theme="light" target={atSession('/p/a', 'abc')} shown />)
+    await turn()
+    sockets[0]!.opens()
+    sockets[0]!.drops()
+    await turn(RECONNECT_FIRST_MS + 20)
+    expect(sockets.length).toBe(2)
+    act(() => emulators[0]!.type('x'))
+    sockets[1]!.drops()
+    await turn(RECONNECT_FIRST_MS + 20)
+    /* The second wait is longer than the first. */
+    expect(sockets.length).toBe(2)
+    await turn(RECONNECT_FIRST_MS * 2)
+    expect(sockets.length).toBe(3)
+    sockets[2]!.opens()
+    expect(sockets[2]!.typed).toEqual(['x'])
+  })
+
+  test('a session the server ended (its own reason) is not opened again; that is the page\u2019s to say', async () => {
+    const stood: { at: string; code?: number }[] = []
+    render(<TerminalView theme="light" target={atSession('/p/a', 'abc')} shown onStanding={(next) => stood.push(next)} />)
+    await turn()
+    sockets[0]!.opens()
+    sockets[0]!.closes(4000, 'the session ended')
+    await turn(RECONNECT_FIRST_MS * 4)
+    expect(sockets.length).toBe(1)
+    expect(stood.at(-1)).toMatchObject({ at: 'closed', code: 4000 })
+  })
+
+  test('a view let go while it waits to reconnect opens nothing', async () => {
+    const view = render(<TerminalView theme="light" target={atSession('/p/a', 'abc')} shown />)
+    await turn()
+    sockets[0]!.opens()
+    sockets[0]!.drops()
+    view.unmount()
+    await turn(RECONNECT_FIRST_MS * 4)
+    expect(sockets.length).toBe(1)
   })
 })
 
