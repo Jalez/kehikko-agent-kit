@@ -7,6 +7,15 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.18.0 — 2026-12-16
+
+Kind: breaking
+
+- `serve/sub-spaces`: `subSpacesNote` names this space's sub-spaces and where their work goes, and no longer repeats the
+  general rule (an ordered chain, a small fix stays here, the kehikko-spaces skill): the protocol's `treeLine` says it
+  in the same start notes. About 75 tokens fewer at every start. Needs protocol 2.184.0: the floor is raised to it
+  (peer `>=2.184.0 <3`, dev pin `#v2.184.0`), since an older protocol's start notes do not carry that rule.
+
 ## 0.17.0 — 2026-12-16
 
 Kind: feature
