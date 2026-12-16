@@ -4,7 +4,7 @@
  *
  *   bun dev/paint-bench/bench.ts                      # the view in this checkout's src/
  *   bun dev/paint-bench/bench.ts --ref origin/main    # the view as a ref has it (git archive of src/page)
- *   options: --views 7 --shown 1 --warm 15 --seconds 60
+ *   options: --views 7 --shown 1 --warm 15 --seconds 60 --runs 1 --headless (default on CI) --out <file.json>
  *
  * It plays a host: one page (port A) framing `--views` module pages (port B, another origin, as the host's
  * modules are), each one session's terminal (`page.tsx`) following a stream the bench's own socket plays
@@ -16,22 +16,36 @@
  * seconds it measures for `--seconds`: CPU time of the browser's WebContent processes and of WindowServer
  * (ps's TIME, so a share of one core over the window, not ps's decaying %CPU), and the WebContent RSS
  * (sampled every 2 s). WindowServer is the whole machine's: run both sides back to back, on a quiet machine
- * (through Queue), and compare. Prints one JSON line.
+ * (through Queue), and compare. On Linux (CI) the CPU time is read from /proc, and there is no WindowServer.
+ * With `--runs`, each number is the median of the runs. Prints one JSON line, and writes it to `--out`, which
+ * `dev/scoreboard/budgets.mjs bench` judges against the budgets (`dev/scoreboard/budgets.json`).
  */
 import { $ } from 'bun'
-import { mkdirSync, rmSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { webkit } from 'playwright-core'
 
 import { player, TICK_MS } from './stream.ts'
 
 const args = new Map<string, string>()
-for (let i = 2; i < process.argv.length; i += 2) args.set(process.argv[i]!.replace(/^--/, ''), process.argv[i + 1] ?? '')
+for (let i = 2; i < process.argv.length; i += 1) {
+  const name = process.argv[i]!.replace(/^--/, '')
+  const value = process.argv[i + 1]
+  if (value === undefined || value.startsWith('--')) args.set(name, 'true')
+  else {
+    args.set(name, value)
+    i += 1
+  }
+}
 const VIEWS = Number(args.get('views') ?? 7)
 const SHOWN = Number(args.get('shown') ?? 1)
 const WARM = Number(args.get('warm') ?? 15)
 const SECONDS = Number(args.get('seconds') ?? 60)
 const REF = args.get('ref') ?? null
+const RUNS = Number(args.get('runs') ?? 1)
+const HEADLESS = args.has('headless') ? args.get('headless') !== 'false' : Boolean(process.env.CI)
+const OUT = args.get('out') ?? null
+const LINUX = process.platform === 'linux'
 
 const root = resolve(import.meta.dir, '../..')
 const own = join(root, 'src/page/terminal-view.ts')
@@ -110,57 +124,99 @@ const host = Bun.serve({
   fetch: () => new Response(`<!doctype html><html><body style="margin:0;position:relative">${frames}</body></html>`, { headers: { 'content-type': 'text/html' } }),
 })
 
-/* CPU seconds so far, and RSS, of each process ps lists whose command matches. */
+/* CPU seconds so far, and RSS, of each process ps lists whose command matches. macOS's ps gives CPU time to the
+   hundredth; Linux's only to the second, so there it is read from /proc (user + system, in clock ticks of 1/100 s). */
 async function processes(match: RegExp): Promise<{ pid: number; cpu: number; rss: number }[]> {
   const out = await $`ps -Ao pid=,time=,rss=,command=`.text()
   const found: { pid: number; cpu: number; rss: number }[] = []
   for (const line of out.split('\n')) {
     const m = /^\s*(\d+)\s+(\S+)\s+(\d+)\s+(.*)$/.exec(line)
     if (!m || !match.test(m[4]!)) continue
-    const parts = m[2]!.split(':').map(Number)
-    const cpu = parts.reduce((sum, part) => sum * 60 + part, 0)
-    found.push({ pid: Number(m[1]), cpu, rss: Number(m[3]) * 1024 })
+    const pid = Number(m[1])
+    let cpu = m[2]!.replace(/^(\d+)-/, (_, days: string) => `${Number(days) * 24}:`).split(':').map(Number).reduce((sum, part) => sum * 60 + part, 0)
+    if (LINUX) {
+      try {
+        const fields = readFileSync(`/proc/${pid}/stat`, 'utf8').replace(/^.*\) /, '').split(' ')
+        cpu = (Number(fields[11]) + Number(fields[12])) / 100
+      } catch {
+        continue
+      }
+    }
+    found.push({ pid, cpu, rss: Number(m[3]) * 1024 })
   }
   return found
 }
-const CONTENT = /ms-playwright\/webkit.*(WebContent|WebKitWebProcess)/
+const CONTENT = LINUX ? /WebKitWebProcess/ : /ms-playwright\/webkit.*(WebContent|WebKitWebProcess)/
 const SERVER = /WindowServer/
 
-const browser = await webkit.launch({ headless: false })
-try {
-  const page = await browser.newPage({ viewport: { width: Math.max(W, SHOWN * (W + 8)), height: H } })
-  await page.goto(`http://localhost:${host.port}/`)
-  await Bun.sleep(WARM * 1000)
+const mb = (bytes: number) => Math.round(bytes / 1024 / 1024)
+interface Reading {
+  seconds: number
+  webContentCpuPercent: number
+  webContentRssMbAvg: number
+  webContentRssMbMax: number
+  windowServerCpuPercent: number | null
+}
 
-  const cpuOf = (all: { pid: number; cpu: number }[]) => new Map(all.map((one) => [one.pid, one.cpu]))
-  const startContent = cpuOf(await processes(CONTENT))
-  const startServer = cpuOf(await processes(SERVER))
-  const began = performance.now()
-  const rss: number[] = []
-  while (performance.now() - began < SECONDS * 1000) {
-    await Bun.sleep(2000)
-    rss.push((await processes(CONTENT)).reduce((sum, one) => sum + one.rss, 0))
-  }
-  const wall = (performance.now() - began) / 1000
-  const used = (start: Map<number, number>, now: { pid: number; cpu: number }[]) =>
-    now.reduce((sum, one) => sum + (start.has(one.pid) ? one.cpu - start.get(one.pid)! : 0), 0)
-  const content = used(startContent, await processes(CONTENT))
-  const server = used(startServer, await processes(SERVER))
-  const mb = (bytes: number) => Math.round(bytes / 1024 / 1024)
-  console.log(
-    JSON.stringify({
-      view: REF ?? 'this checkout',
-      views: VIEWS,
-      shown: SHOWN,
+/* One run: a browser, the host page, warm, then measured. */
+async function once(): Promise<Reading> {
+  const browser = await webkit.launch({ headless: HEADLESS })
+  try {
+    const page = await browser.newPage({ viewport: { width: Math.max(W, SHOWN * (W + 8)), height: H } })
+    await page.goto(`http://localhost:${host.port}/`)
+    await Bun.sleep(WARM * 1000)
+
+    const cpuOf = (all: { pid: number; cpu: number }[]) => new Map(all.map((one) => [one.pid, one.cpu]))
+    const startContent = cpuOf(await processes(CONTENT))
+    const startServer = cpuOf(await processes(SERVER))
+    const began = performance.now()
+    const rss: number[] = []
+    while (performance.now() - began < SECONDS * 1000) {
+      await Bun.sleep(2000)
+      rss.push((await processes(CONTENT)).reduce((sum, one) => sum + one.rss, 0))
+    }
+    const wall = (performance.now() - began) / 1000
+    const used = (start: Map<number, number>, now: { pid: number; cpu: number }[]) =>
+      now.reduce((sum, one) => sum + (start.has(one.pid) ? one.cpu - start.get(one.pid)! : 0), 0)
+    const content = used(startContent, await processes(CONTENT))
+    const server = startServer.size ? used(startServer, await processes(SERVER)) : null
+    if (!startContent.size) throw new Error(`no WebContent process matched ${CONTENT}`)
+    return {
       seconds: Math.round(wall),
       webContentCpuPercent: Math.round((content / wall) * 1000) / 10,
       webContentRssMbAvg: mb(rss.reduce((a, b) => a + b, 0) / rss.length),
       webContentRssMbMax: mb(Math.max(...rss)),
-      windowServerCpuPercent: Math.round((server / wall) * 1000) / 10,
-    }),
-  )
+      windowServerCpuPercent: server === null ? null : Math.round((server / wall) * 1000) / 10,
+    }
+  } finally {
+    await browser.close()
+  }
+}
+
+try {
+  const runs: Reading[] = []
+  for (let run = 0; run < RUNS; run += 1) runs.push(await once())
+  const median = (pick: (one: Reading) => number | null) => {
+    const values = runs.map(pick).filter((one): one is number => one !== null).sort((a, b) => a - b)
+    return values.length ? values[Math.floor((values.length - 1) / 2)]! : null
+  }
+  const result = {
+    view: REF ?? 'this checkout',
+    platform: process.platform,
+    headless: HEADLESS,
+    views: VIEWS,
+    shown: SHOWN,
+    runs: RUNS,
+    seconds: median((one) => one.seconds),
+    webContentCpuPercent: median((one) => one.webContentCpuPercent),
+    webContentRssMbAvg: median((one) => one.webContentRssMbAvg),
+    webContentRssMbMax: median((one) => one.webContentRssMbMax),
+    windowServerCpuPercent: median((one) => one.windowServerCpuPercent),
+    each: runs,
+  }
+  console.log(JSON.stringify(result))
+  if (OUT) writeFileSync(OUT, JSON.stringify(result, null, 2))
 } finally {
-  await browser.close()
   clearInterval(ticking)
   module.stop(true)
   host.stop(true)

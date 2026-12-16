@@ -1,0 +1,41 @@
+{
+  "about": "The kit's budgets, in the format of the host's scoreboard (Jalez/kehikko dev/scoreboard/budgets.json): a ceiling for every number this repository's CI measures. CI holds each (the `budgets` job, dev/scoreboard/budgets.mjs), and each only goes down. A change that makes a number better lowers its max here, with a line of history, in the same pull request. Never raise one, never remove one.",
+  "budgets": [
+    {
+      "id": "paint-bench-webcontent-cpu",
+      "name": "Page CPU, 7 live agent terminals (1 on screen, 6 kept hidden as the host keeps them)",
+      "unit": "%",
+      "source": "paint-bench",
+      "reading": "webContentCpuPercent",
+      "max": 6,
+      "set": {
+        "value": 5.2,
+        "noise": 0.8,
+        "on": "2026-12-16",
+        "where": "macOS, headed Playwright WebKit, the person's machine through Queue (dev/paint-bench/bench.ts, 60 s); to be set from CI's own reading"
+      },
+      "owner": "PERFORMANCE › Canvas rendering",
+      "history": [
+        { "on": "2026-12-16", "max": 6, "why": "the first budget: terminals nobody can see draw nothing (0.15.0)" }
+      ]
+    },
+    {
+      "id": "paint-bench-webcontent-rss",
+      "name": "Page memory at most, 7 live agent terminals (1 on screen, 6 kept hidden)",
+      "unit": "MB",
+      "source": "paint-bench",
+      "reading": "webContentRssMbMax",
+      "max": 480,
+      "set": {
+        "value": 477,
+        "noise": 3,
+        "on": "2026-12-16",
+        "where": "macOS, headed Playwright WebKit, the person's machine through Queue (dev/paint-bench/bench.ts, 60 s); to be set from CI's own reading"
+      },
+      "owner": "PERFORMANCE › Canvas rendering",
+      "history": [
+        { "on": "2026-12-16", "max": 480, "why": "the first budget: terminals nobody can see draw nothing (0.15.0)" }
+      ]
+    }
+  ]
+}
