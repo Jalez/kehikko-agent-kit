@@ -146,7 +146,8 @@ async function processes(match: RegExp): Promise<{ pid: number; cpu: number; rss
   }
   return found
 }
-const CONTENT = LINUX ? /WebKitWebProcess/ : /ms-playwright\/webkit.*(WebContent|WebKitWebProcess)/
+/* Linux runs WebKit as GTK (headed) or WPE (headless): the web process is WebKitWebProcess or WPEWebProcess. */
+const CONTENT = LINUX ? /(WebKitWebProcess|WPEWebProcess)/ : /ms-playwright\/webkit.*(WebContent|WebKitWebProcess)/
 const SERVER = /WindowServer/
 
 const mb = (bytes: number) => Math.round(bytes / 1024 / 1024)
@@ -180,7 +181,10 @@ async function once(): Promise<Reading> {
       now.reduce((sum, one) => sum + (start.has(one.pid) ? one.cpu - start.get(one.pid)! : 0), 0)
     const content = used(startContent, await processes(CONTENT))
     const server = startServer.size ? used(startServer, await processes(SERVER)) : null
-    if (!startContent.size) throw new Error(`no WebContent process matched ${CONTENT}`)
+    if (!startContent.size) {
+      const near = (await $`ps -Ao pid=,command=`.text()).split('\n').filter((line) => /webkit|wpe|playwright/i.test(line))
+      throw new Error(`no WebContent process matched ${CONTENT}; the browser's processes:\n${near.join('\n')}`)
+    }
     return {
       seconds: Math.round(wall),
       webContentCpuPercent: Math.round((content / wall) * 1000) / 10,
