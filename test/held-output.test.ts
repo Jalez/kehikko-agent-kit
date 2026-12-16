@@ -87,4 +87,15 @@ describe('what a terminal nobody can see does with the program’s bytes', () =>
     screen.parse()
     expect(told).toEqual([true, false])
   })
+
+  test('forgotten: what was held for a screen that is gone is never written', () => {
+    const screen = emulator()
+    const output = heldOutput(screen.write, { painting: false })
+    output.take(bytes('old'))
+    output.forget()
+    expect(output.held).toBe(0)
+    output.paint(true)
+    output.take(bytes('new'))
+    expect(screen.writes).toEqual(['new'])
+  })
 })
