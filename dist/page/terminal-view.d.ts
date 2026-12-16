@@ -113,8 +113,20 @@ export interface TerminalViewProps<S extends SaidTyped = SaidTyped, C extends st
      * go through. Given only to the view on screen. False when the socket is not open.
      */
     typer?: MutableRefObject<((text: string) => boolean) | null>;
-    /** Whether this is the view on screen. The others are hidden by the parent and keep following. */
+    /**
+     * Whether this is the view on screen. The others are hidden by the parent and keep following — their
+     * socket stays open, and what the program prints is held, not drawn (`kehikot-agent-kit/page/held-output`),
+     * until they are shown.
+     */
     shown: boolean;
+    /**
+     * Whether the host has this page on screen (`useHost().visible`, protocol 2.45.0). The host hides a page
+     * on a kehikko the person left, or in a folded container, with opacity, which nothing inside the frame can
+     * see. Off, the view holds what the program prints and paints nothing, and catches up when it is on
+     * again. A view's `watched` says it too; this is for a view that is not filed as watched (a task's view).
+     * Default true: an older host never says.
+     */
+    onScreen?: boolean;
     /**
      * Whether this is the view of the place the canvas is on — which it still
      * is while a list is drawn over it. The server is told, because a view
@@ -134,6 +146,6 @@ export interface TerminalViewProps<S extends SaidTyped = SaidTyped, C extends st
     /** The server's own word: which session this turned out to be, and what it is called. */
     onSaid?: (said: S) => void;
 }
-export declare function TerminalView<S extends SaidTyped = SaidTyped, C extends string = string>({ theme, target, shown, watched, onStanding, covered, onSaid, commands, typer, lander, finder, onFound, background, onDrawn, }: TerminalViewProps<S, C>): import("react").DetailedReactHTMLElement<{
+export declare function TerminalView<S extends SaidTyped = SaidTyped, C extends string = string>({ theme, target, shown, watched, onScreen, onStanding, covered, onSaid, commands, typer, lander, finder, onFound, background, onDrawn, }: TerminalViewProps<S, C>): import("react").DetailedReactHTMLElement<{
     className: string;
 }, HTMLElement>;
