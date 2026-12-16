@@ -7,6 +7,30 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.15.0 — 2026-12-16
+
+Kind: feature
+
+- **The Sessions page's footer moves into the kit** (`page/footer`): `footerItems(state, words)`, what every agent
+  module's `src/view/footer.ts` declared for the host to draw (protocol 2.38.0) — the conversation on screen, the context
+  meter and the model, Compact and Clear, and the rows along the bottom (folder renamed, the kehikko's modules changed,
+  the folders changed, the session ended, the install failed, disconnected, nothing connected) — with `FOOT`,
+  `FooterState`, `sessionItem`, `contextLevel`, `doorsWords`, `clip`, `STATE_WORDS`, `SAID_MS` and `WORKING`. Moved as it
+  is; what differs is handed in as `FooterWords`: the program's name in its sentences (`program`, `runs`), what its
+  Compact and Clear do, its command, its sentences while nothing is connected, its marks, and how it says a context
+  (`contextWords`, `tokensSaid`, `costSaid`, and `meterWarning` for a meter that warns in other words).
+- What differed between the five copies, and where it went:
+  - Behaviour, now a part of the state any module may use: a conversation that cannot be resumed offers "Start a new
+    conversation" (`ended.fresh`, `FOOT.START_NEW`); doors at an old address are said with the same Restart
+    (`doors.moved`, `doorsWords`); a module's own items after the model (`line.extra`, a subscription allowance). A
+    module that does not set them draws what it drew.
+  - Behaviour, handed in: the program's words; one module's meter warns as "filling up" (`meterWarning`).
+  - Drift, a bug fixed: a window that is not known (0) is said as tokens ("Context: 225k tokens") rather than drawn as a
+    share of nothing. Three copies had that guard. Of the two that lacked it, one never has a window of 0 (it falls back
+    to its model's), so it draws what it drew; the other (whose window is 0 until its program says one) drew an empty
+    meter reading "225k / 0", and now says the tokens.
+- The modules take it, and delete their copy, in their own PRs.
+
 ## 0.14.1 — 2026-12-16
 
 Kind: fix
