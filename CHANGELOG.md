@@ -7,6 +7,21 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.18.1 — 2026-12-16
+
+Kind: fix
+
+- `page/terminal-view`: a view whose connection was lost (closed with no reason of the server's, a code under 4000:
+  the front dropped it, the module or the host restarted, the machine slept) attaches again by itself, after
+  250 ms and longer each failed try (at most 5 s). Before, it kept the screen as it was while every key went into a
+  queue no socket would ever send: the person could no longer type into the conversation, and the footer said only
+  "the connection ended" with Resume, which threw the queued keys away. Now it asks for the session the server
+  named (never a new one), empties the emulator before the screen the server sends again, and sends what was
+  typed in the gap once, in order, after the opening frame. While it is away it says so over the screen
+  (`RECONNECTING`) and tells the page `opening`, not `closed`. A close with the server's own reason (4000 and up)
+  is the page's, as before.
+- `page/held-output`: `forget()` lets go of what was held for a screen that is gone.
+
 ## 0.18.0 — 2026-12-16
 
 Kind: breaking
