@@ -105,9 +105,11 @@ function listen() {
       },
     },
   })
-  port = server.port
+  port = server.port ?? port
 }
 listen()
+/* Called inside the interruptions as well; a function, so TypeScript does not narrow `server` away. */
+const halt = () => server?.stop(true)
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms))
 async function until(test: () => boolean | Promise<boolean>, ms: number) {
@@ -193,7 +195,7 @@ for (const engine of ENGINES) {
       engine,
       'the module restarted',
       async () => {
-        server?.stop(true)
+        halt()
       },
       async () => {
         await sleep(2_000)
@@ -239,7 +241,7 @@ for (const engine of ENGINES) {
           Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
           document.dispatchEvent(new Event('visibilitychange'))
         })
-        server?.stop(true)
+        halt()
       },
       async () => {
         await sleep(8_000)
@@ -257,7 +259,7 @@ for (const engine of ENGINES) {
     await browser.close()
   }
 }
-server?.stop(true)
+halt()
 
 for (const line of results) console.log(line)
 if (failures.length) {
