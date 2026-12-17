@@ -7,6 +7,18 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.25.0 — 2026-12-18
+
+Kind: feature
+
+- **Another conversation here is working, said in the header** (`page/working-elsewhere`, Jalez/kehikko#1083):
+  `workingItem(rows, viewing, live, untitled)` declares one run with the protocol's `signal` (2.197.0) while another
+  conversation of the place is working — "1 other working", "2 others working" — from the list and the live states the
+  header already has, so it is there on entering the space and goes when none is. `workingPress` is its press: the most
+  recently active working conversation, worked out again at the press; the one on screen stays until then. Pinned too,
+  for a host before 2.197.0. The module passes its header items through protocol 2.197.0 or later, or the signal is
+  stripped.
+
 ## 0.24.0 — 2026-12-17
 
 Kind: feature
