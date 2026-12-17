@@ -42,6 +42,7 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/serve/needs-you` | `activityPlace`, `needsYouDetail`, `needsYouQuestion`: a session that needs the person says its place (its space, at any depth, Root included) and what it waits for |
 | `kehikot-agent-kit/serve/sub-spaces` | `subSpacesNote`: the first context names the conversation's sub-spaces by their paths and says that work belonging to one is handed to it (or that a part with none gets a sub-space proposed), at Root and every depth |
 | `kehikot-agent-kit/serve/told` | `decisionReply`, `endReply`: what `tell_finished` is answered |
+| `kehikot-agent-kit/serve/posting` | `checkPosting`, `judgeAt`, `PostingPort`, `UNCHECKED_SAID`: what a shell command is about to post through `gh` or `git push`, checked by the host for the names of the person's other projects |
 | `kehikot-agent-kit/serve/work-queue` | `WorkQueueLookup`, `restartNote`, `unguardedSaid`: the work queue as the host names it, kept where the module says |
 | `kehikot-agent-kit/record/turns` | `TurnRecorder`, `saidEntry`, `didLine`, `redact`: a conversation started for a step adds each turn to the step's record (protocol 2.124.0), one summary line per turn, throttled, silent on an older host |
 | `kehikot-agent-kit/run/core` | `CorePort`: the least of a module's port every Runs class drives (its clock, log, runs, a run's state and the record), which `WatchPort` extends |

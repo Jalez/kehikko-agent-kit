@@ -231,11 +231,12 @@ export class Guards {
     }
     /**
      * A session's own hook (`POST /api/guard`): what becomes of one command, the session's or a subagent's, under the
-     * guards of the modules placed on its kehikko. Null: run it as written — and so on any error.
+     * guards of the modules placed on its kehikko. Null: run it as written — and so on any error, except that a hook
+     * script runs no command that posts on a null (`PostingAsked`).
      */
-    async guard(session, token, input, direct) {
+    async guard(session, token, input, direct, posting) {
         try {
-            return await this.port.guarded(session, token, input, direct);
+            return await this.port.guarded(session, token, input, direct, posting);
         }
         catch (error) {
             this.port.log(`a guard could not be decided, the ${this.port.guardsWhat} runs as written — ${error instanceof Error ? error.message : String(error)}`);

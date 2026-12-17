@@ -13,6 +13,7 @@
 import type { TaskStep } from 'kehikot-module-protocol';
 import { type Place } from '../page/place.js';
 import { type BelongRecord } from '../record/belong.js';
+import type { PostingAsked } from '../serve/posting.js';
 import type { CorePort } from './core.js';
 import type { RecordedPlace } from './project.js';
 import type { Read, Unviewed, WatchRecord } from './watch.js';
@@ -201,7 +202,7 @@ export interface GuardsPort<R, P, G, A> extends CorePort<R, P> {
     } | null;
     writeGuards(file: string, guards: G[]): void;
     /** The module's own hook: what becomes of one command (or call) under the guards (`guard` in its context code). */
-    guarded(session: string, token: string | null, input: unknown, direct: boolean): Promise<A | null | 'unknown'>;
+    guarded(session: string, token: string | null, input: unknown, direct: boolean, posting?: PostingAsked): Promise<A | null | 'unknown'>;
     /** What the program runs that a guard decides: "command" or "call". */
     guardsWhat: string;
 }
@@ -223,7 +224,8 @@ export declare class Guards<R, P, G, A> {
     } | null;
     /**
      * A session's own hook (`POST /api/guard`): what becomes of one command, the session's or a subagent's, under the
-     * guards of the modules placed on its kehikko. Null: run it as written — and so on any error.
+     * guards of the modules placed on its kehikko. Null: run it as written — and so on any error, except that a hook
+     * script runs no command that posts on a null (`PostingAsked`).
      */
-    guard(session: string, token: string | null, input: unknown, direct: boolean): Promise<A | null | 'unknown'>;
+    guard(session: string, token: string | null, input: unknown, direct: boolean, posting?: PostingAsked): Promise<A | null | 'unknown'>;
 }
