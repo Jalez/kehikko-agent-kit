@@ -14,6 +14,7 @@
 import type { TaskStep } from 'kehikot-module-protocol'
 import { placeAnswer, type Place } from '../page/place.js'
 import { isDetached, type BelongRecord } from '../record/belong.js'
+import type { PostingAsked } from '../serve/posting.js'
 import type { CorePort } from './core.js'
 import type { RecordedPlace } from './project.js'
 import type { Read, Unviewed, WatchRecord } from './watch.js'
@@ -317,7 +318,7 @@ export interface GuardsPort<R, P, G, A> extends CorePort<R, P> {
   readGuards(file: string): { at: number; guards: G[] } | null
   writeGuards(file: string, guards: G[]): void
   /** The module's own hook: what becomes of one command (or call) under the guards (`guard` in its context code). */
-  guarded(session: string, token: string | null, input: unknown, direct: boolean): Promise<A | null | 'unknown'>
+  guarded(session: string, token: string | null, input: unknown, direct: boolean, posting?: PostingAsked): Promise<A | null | 'unknown'>
   /** What the program runs that a guard decides: "command" or "call". */
   guardsWhat: string
 }
@@ -355,11 +356,12 @@ export class Guards<R, P, G, A> {
 
   /**
    * A session's own hook (`POST /api/guard`): what becomes of one command, the session's or a subagent's, under the
-   * guards of the modules placed on its kehikko. Null: run it as written — and so on any error.
+   * guards of the modules placed on its kehikko. Null: run it as written — and so on any error, except that a hook
+   * script runs no command that posts on a null (`PostingAsked`).
    */
-  async guard(session: string, token: string | null, input: unknown, direct: boolean): Promise<A | null | 'unknown'> {
+  async guard(session: string, token: string | null, input: unknown, direct: boolean, posting?: PostingAsked): Promise<A | null | 'unknown'> {
     try {
-      return await this.port.guarded(session, token, input, direct)
+      return await this.port.guarded(session, token, input, direct, posting)
     } catch (error) {
       this.port.log(`a guard could not be decided, the ${this.port.guardsWhat} runs as written — ${error instanceof Error ? error.message : String(error)}`)
       return null

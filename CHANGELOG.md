@@ -7,6 +7,20 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.23.0 — 2026-12-17
+
+Kind: feature
+
+- **What a command is about to post is checked for the person's other projects** (`serve/posting`): `checkPosting(command,
+  cwd, port)` finds what a shell command would make public — `gh` pull requests, issues, releases, comments and
+  reviews, `gh api` writes, and the messages and added lines of a `git push` — reads its text (the flags, the files,
+  the here-documents) and asks the host to judge it (`POST /host/public-text`, `judgeAt`). A refusal says the field and
+  the line, never the name. A file whose text cannot be read before the command runs is refused; a host that does not
+  answer is `unknown`, for the module's hook to ask again and then refuse. A host without the route clears everything.
+  Every folder and value a loop, a variable or a subshell may give is checked. Not seen: a script that calls `gh`, and
+  a text a substitution makes. `Guards.guard` passes on what a hook script says of such a command (`PostingAsked`).
+  Nothing of it runs until a module's hook calls it.
+
 ## 0.22.0 — 2026-12-17
 
 Kind: feature
