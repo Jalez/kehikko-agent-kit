@@ -28,7 +28,7 @@ export async function deleteExtra(port, asked) {
     const place = port.place(projectPath, key);
     if (!place || !place.sessions.includes(session))
         return { outcome: 'refused', why: 'This space does not list that conversation.' };
-    const title = port.title(projectPath, session);
+    const title = await port.title(projectPath, session);
     if (place.own === session)
         return { outcome: 'refused', why: `${quoted(title)} is this space’s own conversation: disconnect it instead.` };
     const doing = port.doing(projectPath, session);
@@ -38,7 +38,7 @@ export async function deleteExtra(port, asked) {
         return { outcome: 'refused', why: `${quoted(title)} is waiting for you. Answer it, or let it finish, before deleting it.` };
     }
     if (!asked.confirm)
-        return { outcome: 'ask', lost: lostWords(port.program, title, port.wouldForget(projectPath, session)) };
+        return { outcome: 'ask', lost: lostWords(port.program, title, await port.wouldForget(projectPath, session)) };
     const off = port.disconnect(projectPath, session);
     if (!off.ok)
         return { outcome: 'refused', why: off.error };

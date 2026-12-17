@@ -51,7 +51,6 @@ export function placesSteps() {
             eq(w.answer?.outcome, 'refused', 'what Delete answered');
             has(w.answer.words, String(words), 'why');
         });
-        define('the program no longer has {string}', async (w, title) => eq(await w.programHas(String(title)), false, `whether ${w.program} still has it`));
         define('the program still has {string}', async (w, title) => eq(await w.programHas(String(title)), true, `whether ${w.program} still has it`));
     });
 }

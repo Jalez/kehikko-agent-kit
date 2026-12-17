@@ -27,13 +27,13 @@ export interface DeletePort {
   /** The place's list and its own, as the record holds them; null when the record cannot be read. */
   place(projectPath: string, key: string): { sessions: readonly string[]; own: string | null } | null
   /** What it is called, for the words. */
-  title(projectPath: string, id: string): string
+  title(projectPath: string, id: string): string | Promise<string>
   /** What it is doing now, as this module knows it: working, needs-you (a prompt or a question), or neither. */
   doing(projectPath: string, id: string): 'working' | 'needs-you' | null
   /** Whether a decision it asked for is still waiting on the person. */
   decisionWaiting(projectPath: string, id: string): boolean
   /** What the program would leave and delete, said before anything is done. */
-  wouldForget(projectPath: string, id: string): Forgotten
+  wouldForget(projectPath: string, id: string): Forgotten | Promise<Forgotten>
   /** Off every place's list for good (the module's disconnect). */
   disconnect(projectPath: string, id: string): { ok: true } | { ok: false; error: string }
   /** The program's own record of it deleted, as far as its command line can. */
@@ -62,14 +62,14 @@ export async function deleteExtra(port: DeletePort, asked: { projectPath: string
   const { projectPath, key, session } = asked
   const place = port.place(projectPath, key)
   if (!place || !place.sessions.includes(session)) return { outcome: 'refused', why: 'This space does not list that conversation.' }
-  const title = port.title(projectPath, session)
+  const title = await port.title(projectPath, session)
   if (place.own === session) return { outcome: 'refused', why: `${quoted(title)} is this space’s own conversation: disconnect it instead.` }
   const doing = port.doing(projectPath, session)
   if (doing === 'working') return { outcome: 'refused', why: `${quoted(title)} is working. Delete it once it has finished.` }
   if (doing === 'needs-you' || port.decisionWaiting(projectPath, session)) {
     return { outcome: 'refused', why: `${quoted(title)} is waiting for you. Answer it, or let it finish, before deleting it.` }
   }
-  if (!asked.confirm) return { outcome: 'ask', lost: lostWords(port.program, title, port.wouldForget(projectPath, session)) }
+  if (!asked.confirm) return { outcome: 'ask', lost: lostWords(port.program, title, await port.wouldForget(projectPath, session)) }
   const off = port.disconnect(projectPath, session)
   if (!off.ok) return { outcome: 'refused', why: off.error }
   const done = await port.forget(projectPath, session).catch((error: unknown): Forgotten => ({ removed: [], left: [`(${error instanceof Error ? error.message : String(error)})`] }))

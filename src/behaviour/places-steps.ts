@@ -6,6 +6,9 @@ import { defineSteps, type GherkinWorld, type StepDefinition } from './gherkin.j
  * person's; what makes each one true is the module's world (`PlacesWorld`), which drives the real module — its doors,
  * its runs, its stand-in program — in a temporary project. Conversations are named by their titles in the sentences,
  * and the world keeps which id each title is.
+ *
+ * Every sentence here is one every agent module can say: what only some programs can do (delete their own record of a
+ * conversation) is a step of that module's own, so no module carries a definition its features never use.
  */
 
 export interface PlacesWorld extends GherkinWorld {
@@ -90,7 +93,6 @@ export function placesSteps<W extends PlacesWorld>(): StepDefinition<W>[] {
       eq(w.answer?.outcome, 'refused', 'what Delete answered')
       has(w.answer!.words, String(words), 'why')
     })
-    define('the program no longer has {string}', async (w, title) => eq(await w.programHas(String(title)), false, `whether ${w.program} still has it`))
     define('the program still has {string}', async (w, title) => eq(await w.programHas(String(title)), true, `whether ${w.program} still has it`))
   })
 }

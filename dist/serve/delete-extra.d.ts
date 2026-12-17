@@ -28,13 +28,13 @@ export interface DeletePort {
         own: string | null;
     } | null;
     /** What it is called, for the words. */
-    title(projectPath: string, id: string): string;
+    title(projectPath: string, id: string): string | Promise<string>;
     /** What it is doing now, as this module knows it: working, needs-you (a prompt or a question), or neither. */
     doing(projectPath: string, id: string): 'working' | 'needs-you' | null;
     /** Whether a decision it asked for is still waiting on the person. */
     decisionWaiting(projectPath: string, id: string): boolean;
     /** What the program would leave and delete, said before anything is done. */
-    wouldForget(projectPath: string, id: string): Forgotten;
+    wouldForget(projectPath: string, id: string): Forgotten | Promise<Forgotten>;
     /** Off every place's list for good (the module's disconnect). */
     disconnect(projectPath: string, id: string): {
         ok: true;
