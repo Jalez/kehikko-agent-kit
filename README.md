@@ -72,8 +72,8 @@ of the protocol would be two mailboxes. Both are marked optional, which does not
 without them: it keeps an installer from fetching a package of that name from a registry (the protocol is
 not on npm).
 
-The oldest protocol this runs on is the lower end of the peer range in `package.json`. The kit's own tests
-run on exactly that version, and on the newest.
+The oldest protocol this runs on is the lower end of the peer range in `package.json`. The kit's own checks
+and typecheck run on exactly that version, and on the newest.
 
 A page component (`page/told`, `page/no-conversation`, `page/elsewhere`, `page/terminal-view`, `page/sessions-rows`, `page/sessions-page`) brings its Tailwind classes in `dist/`, which
 Tailwind does not scan under `node_modules` unless told: the module's `index.css` has
@@ -104,7 +104,7 @@ under `node_modules`; so the repository is the artifact, as
 ```
 bun install --frozen-lockfile
 bun run typecheck
-bun run test        # builds dist/ first
+bun run test        # builds dist/ first, then the checks in test/
 ```
 
 MIT (LICENSE). Not published to npm.
