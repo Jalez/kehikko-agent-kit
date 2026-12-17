@@ -1,0 +1,41 @@
+import type { PageButton } from './told.js';
+/**
+ * The strip above the terminal while the place holds conversations besides its own: how many, and — opened — each
+ * one by its title, what it is doing and when it was last active, with a Delete beside it. The same strip in every
+ * agent module; the button is the module's. The Inbox item (`serve/extras-item`) says the same and comes here.
+ *
+ * Delete asks once: the first press asks the module's server what would be lost (`serve/delete-extra`, no change
+ * made) and shows those words with Delete and Keep; the second press deletes. A conversation that is working or
+ * waiting for the person has no Delete, and says why. Every string is text, never markup.
+ */
+export interface OtherHere {
+    id: string;
+    title: string;
+    /** Its second line, as the chooser words it ("idle · 2 h ago"). */
+    detail: string;
+    /** Working or waiting for the person: Delete is refused, and this says why. */
+    busy: string | null;
+}
+export type AskDelete = (session: string, confirm: boolean) => Promise<{
+    outcome: 'ask';
+    lost: string;
+} | {
+    outcome: 'deleted';
+    said: string;
+} | {
+    outcome: 'refused';
+    why: string;
+}>;
+/** The strip's line, word for word. */
+export declare function othersLine(n: number): string;
+export declare function OthersHere({ others, Button, ask, onOpen }: {
+    others: readonly OtherHere[];
+    Button: PageButton;
+    ask: AskDelete;
+    onOpen?: (session: string) => void;
+}): import("react").DetailedReactHTMLElement<{
+    className: string;
+    role: "region";
+    'aria-label': string;
+    'data-others-here': boolean;
+}, HTMLElement> | null;

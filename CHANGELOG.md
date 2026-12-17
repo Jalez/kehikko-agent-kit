@@ -7,6 +7,32 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.26.0 — 2026-12-18
+
+Kind: feature
+
+- **A place opens its one conversation, and never another** (`page/open-step`): `openStep(listing, showing)` is the
+  rule every agent module's `decide` had, the copies the same to the byte, with one change: the place's own comes
+  first, and the one last open there (`current`) is no longer read. With no own, the most recently active conversation
+  a person put there, never a run Kehikot started for the space. `extrasOf(listing)`: the others, newest first.
+- **Runs started for a space leave by themselves** (`record/runs`, agreed with Root): a run (`task: true`) is filed at
+  its space and listed there, never its own or its last open (`belong.born` and `listAt`); `sweepRuns(record)`, applied
+  on every write of the record, takes a run that ended done and idle off every list (`cleared`), lists one woken again
+  at its home while it works (`relist`), and takes a run off any `own`/`current` it held. A person's "Make this the
+  kehikko's own" on a run marks it `kept`: theirs, and it stays.
+- **The other conversations of a place, said in the Inbox** (`serve/extras-item`): `extrasItem(...)` is the module's
+  own item for a place that holds conversations besides its own that will not leave by themselves — each by title,
+  working / waiting for you / idle, and when it was last active.
+- **Delete one of them** (`serve/delete-extra`, `page/others-here`): `deleteExtra(port, asked)` answers what would be
+  lost first (`ask`), then takes it off every place and has the program delete its own record where its command line
+  can, saying what is left on disk; refused while it works or waits on the person, and for the place's own.
+  `OthersHere` is the strip above the terminal with a Delete beside each, which asks once.
+- **Gherkin, run end to end** (`behaviour/gherkin`, `behaviour/places-steps`): hand-written `.feature` files are the
+  source; `runFeatures({ features, steps, world, runner })` binds cucumber-expression step definitions to their
+  sentences and runs each scenario in a world of the module's (its doors, its runs, its stand-in program). It fails
+  on a sentence with no definition or more than one, and on a definition no feature uses. `placesSteps()` is the
+  shared library for the feature above; the kit has no scenarios of its own.
+
 ## 0.25.0 — 2026-12-18
 
 Kind: feature
