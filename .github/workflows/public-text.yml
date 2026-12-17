@@ -1,0 +1,28 @@
+# Warn when a pull request names a path of somebody's computer (a person's home,
+# another project's folder) in its title, description, commit messages or added
+# lines: all of it is public. The check is Jalez/kehikko-desktop's
+# actions/public-text; it says the field and the line, never what it found.
+#
+# A warning only, whatever goes wrong in it. Its own workflow, not a step of
+# ci.yml, so that editing the description runs it again and not the whole CI.
+name: public text
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-text-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  public-text:
+    runs-on: ubuntu-latest
+    steps:
+      - name: The public text names no path of somebody's computer (warning only)
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: Jalez/kehikko-desktop/.github/actions/public-text@main
