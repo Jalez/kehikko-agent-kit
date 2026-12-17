@@ -166,6 +166,39 @@ export function binding(features, definitions) {
     }
     return { undefined: [...new Set(undefinedSteps)], ambiguous: [...new Set(ambiguous)], unused: definitions.filter((one) => !used.has(one)).map((one) => one.pattern) };
 }
+/** One scenario in a world of its own: its steps in order, what went wrong behind each, and the world's end. */
+async function play(make, steps, feature, scenario) {
+    const world = await make(scenario.name);
+    let failed = null;
+    try {
+        for (const step of scenario.steps) {
+            const said = `${step.keyword} ${step.text} (${feature.file}:${step.line})`;
+            const found = matching(steps, step.text);
+            if (found.length !== 1)
+                throw new Error(`${said}\n    ${found.length ? 'matches more than one definition' : 'has no definition'}`);
+            try {
+                await found[0].definition.run(world, ...found[0].args);
+            }
+            catch (error) {
+                const why = error instanceof Error ? error.message : String(error);
+                throw new Error(`${said}\n    ${why.split('\n').join('\n    ')}`);
+            }
+            const behind = (await world.problems?.()) ?? [];
+            if (behind.length)
+                throw new Error(`${said}\n    went wrong behind it:\n    ${behind.join('\n    ')}`);
+        }
+    }
+    catch (error) {
+        failed = error;
+    }
+    finally {
+        await world.end().catch((error) => {
+            failed ??= error;
+        });
+    }
+    if (failed)
+        throw failed;
+}
 const USE_CASE = /^@(UC-[A-Za-z0-9-]+)$/;
 const HELD = ['@skip', '@wip'];
 const worldOf = (scenario) => scenario.tags.map((tag) => /^@world:(.+)$/.exec(tag)?.[1]).findLast((name) => name !== undefined) ?? null;
@@ -255,38 +288,7 @@ export function runFeatures(o) {
                 const make = named === null ? o.world : o.worlds?.[named];
                 if (!make)
                     continue;
-                o.runner.test(scenario.name, async () => {
-                    const world = await make(scenario.name);
-                    let failed = null;
-                    try {
-                        for (const step of scenario.steps) {
-                            const said = `${step.keyword} ${step.text} (${feature.file}:${step.line})`;
-                            const found = matching(o.steps, step.text);
-                            if (found.length !== 1)
-                                throw new Error(`${said}\n    ${found.length ? 'matches more than one definition' : 'has no definition'}`);
-                            try {
-                                await found[0].definition.run(world, ...found[0].args);
-                            }
-                            catch (error) {
-                                const why = error instanceof Error ? error.message : String(error);
-                                throw new Error(`${said}\n    ${why.split('\n').join('\n    ')}`);
-                            }
-                            const behind = (await world.problems?.()) ?? [];
-                            if (behind.length)
-                                throw new Error(`${said}\n    went wrong behind it:\n    ${behind.join('\n    ')}`);
-                        }
-                    }
-                    catch (error) {
-                        failed = error;
-                    }
-                    finally {
-                        await world.end().catch((error) => {
-                            failed ??= error;
-                        });
-                    }
-                    if (failed)
-                        throw failed;
-                }, o.timeout ?? 60_000);
+                o.runner.test(scenario.name, () => play(make, o.steps, feature, scenario), o.timeout ?? 60_000);
             }
         });
     }
