@@ -7,6 +7,23 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.19.0 — 2026-12-17
+
+Kind: feature
+
+- **What the Sessions page answers a press moves into the kit** (`page/sessions-press`): `footerPress` (Copy, Dismiss,
+  Compact and Clear, the restarts, Resume, a new conversation, Try again and the install's log) and `headerPress` (the
+  View menu — another conversation, a new one, disconnect —, the project's switches, what the conversation was told, and
+  making it the place's own). Moved as they are from every agent module's `Sessions` (`src/app.tsx`): what the page holds
+  and does is handed in (`FooterPress`, `HeaderPress`), the module's item ids too (`HeaderIds`), and each answer is
+  `true` or the sentence a refusal says, word for word.
+- What differed between the five copies: one module has two project switches where the others have one (Resume, and
+  Status line), with a sentence each when a press says neither yes nor no: `toggles`, each with its `ask`. One module's
+  footer offers a new conversation where one cannot be resumed (`FOOT.START_NEW`); a module whose footer never offers it
+  is never pressed there, and where it is pressed anyway it is told "There is nothing here that needs a new
+  conversation." rather than "That is not something here.". The program's name in "Compact sent: … is compacting the
+  conversation." is handed in (`compactSent`).
+- The modules take it in their own PRs.
 ## 0.18.1 — 2026-12-16
 
 Kind: fix
