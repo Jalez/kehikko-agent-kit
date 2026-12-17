@@ -7,7 +7,7 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
-## 0.27.0 — 2026-12-18
+## 0.28.0 — 2026-12-18
 
 Kind: feature
 
