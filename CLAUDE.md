@@ -4,10 +4,18 @@ What Kehikot's agent modules share. README.md says what is in it and how a modul
 what each version added. `test/rules.test.ts` holds the rules below that a machine can hold; add to it when
 you add a rule, never loosen it to let a file in.
 
+## Behaviour is tested end to end
+
+- What the kit does is tested by end-to-end scenarios against the real agent modules that use it (and the
+  protocol's shared conformance in each module's `test/agent-conformance.test.ts`). There are no unit or
+  integration tests: new behaviour comes with its scenario.
+- `test/` holds only `rules.test.ts`, the checks of the checkout itself, and its preload (`setup.ts`).
+  `dev/input-drive` and `dev/paint-bench` are measurements, run in CI's `budgets` job.
+
 ## What may be shared
 
 - Code that is the same in the modules today and has no reason to differ: moved here as it is, with its
-  comments and its tests, then deleted in the modules. Compare the copies first, and say in the PR what
+  comments, then deleted in the modules. Compare the copies first, and say in the PR what
   differed.
 - A difference between the copies is either a program's behaviour (it stays in the module) or drift (fix
   it there, in its own PR, before the move). Never settle one silently by which copy was moved.
@@ -18,8 +26,7 @@ you add a rule, never loosen it to let a file in.
 - A new agent module starts from this kit, never from a copy of another module.
 - A component takes what is the module's (its `Button`, its words) as props, and is written with
   `createElement`, not JSX, so what is shipped imports `react` and nothing under it. Each module's
-  `index.css` has `@source` for this package's `dist`, and its `page-builds` test checks one of the
-  component's classes is in the stylesheet.
+  `index.css` has `@source` for this package's `dist`.
 
 ## The copies, as a number that only goes down
 
@@ -86,7 +93,7 @@ the kit's code in it once it pins that protocol, and this repository's CI runs `
   `cutOffByRestart`, `keepsCutOffMark`) moves here, every agent module pins protocol ≥2.155.0, so the check
   follows it into the kit. Code under `check:polling` (a timer) waits until that check follows too.
 - Tailwind skips `node_modules`: before the first component moves, each module's `index.css` needs
-  `@source` for this package's `dist`, and a build test for one of its classes.
+  `@source` for this package's `dist`.
 
 ## Releasing
 

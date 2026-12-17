@@ -1,9 +1,9 @@
 # Every push to main and every pull request: on a pull request, check that a
 # version bump matches the Kind its CHANGELOG entry declares (semver,
 # Jalez/kehikko-desktop/.github/actions/version-kind); build, prove the
-# committed dist/ is what the source builds, typecheck, test on the oldest
-# protocol this package says it runs on (the one in the lock), and again on the
-# newest. Then, on a push to main only, tag the release: when package.json's
+# committed dist/ is what the source builds, typecheck and run the checks of the
+# checkout (test/rules.test.ts; there are no unit tests) on the oldest protocol
+# this package says it runs on (the one in the lock), and again on the newest. Then, on a push to main only, tag the release: when package.json's
 # version is newer than every vX.Y.Z tag and CHANGELOG.md has its "## X.Y.Z"
 # entry, the annotated tag vX.Y.Z is created on the pushed commit
 # (Jalez/kehikko-desktop/.github/actions/tag-on-merge). The modules install a
@@ -97,11 +97,11 @@ jobs:
       - name: Typecheck on the oldest protocol
         run: bun run typecheck
 
-      - name: Test on the oldest protocol
+      - name: The checks of the checkout (test/rules.test.ts) on the oldest protocol
         run: bun test
 
       # The peer range says every 2.x from the floor up, so both ends are run.
-      - name: Typecheck and test on the newest protocol
+      - name: Typecheck and the checks on the newest protocol
         run: |
           newest="$(git ls-remote --tags --refs https://github.com/Jalez/kehikko-protocol.git 'v2.*' | sed 's#.*refs/tags/##' | sort -V | tail -1)"
           echo "The newest protocol is $newest."
