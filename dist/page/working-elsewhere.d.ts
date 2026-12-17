@@ -4,9 +4,9 @@
  * and one an orchestrator started there may be working behind the View menu, unseen; work was nearly handed
  * out twice that way.
  *
- * So the header says it, in words, at every width: a run with the protocol's `signal` (2.197.0) — "1 other
- * working", "2 others working" — which a host draws in the container's header row however narrow, ahead of
- * the name. One press puts the working conversation on screen; nothing changes on screen until then. With
+ * So the header says it, in text, at every width: a run with the protocol's `signal` (2.197.0) — "1 other
+ * working", "2 others working" where the header has room, the count where it is narrow — which a host draws
+ * in the container's header row however narrow, ahead of the name. One press puts the working conversation on screen; nothing changes on screen until then. With
  * more than one working, the press takes the most recently active, and the View menu lists them all. It is
  * declared from the same list and live states the header already uses, so it comes on entering the space,
  * follows each state as it changes, and goes when none is working but the one on screen.
@@ -36,8 +36,11 @@ export type LiveStates = Readonly<Record<string, {
  * first. A state the feed said wins over the one the list was read with.
  */
 export declare function workingElsewhere(rows: readonly WorkingRow[], viewing: string | null, live?: LiveStates): WorkingRow[];
-/** What the row says: how many others are working. */
-export declare function workingSignal(count: number): string;
+/** What the row says: how many others are working, in words where it has room and as the count where it is narrow. */
+export declare function workingSignal(count: number): {
+    words: string;
+    short: string;
+};
 /**
  * What a press does, as the tooltip and the accessible name say it: which conversation it puts on screen. How
  * many are working is the signal's to say, and the View menu lists them all.
@@ -49,7 +52,10 @@ export interface WorkingItem {
     id: typeof WORKING_ELSEWHERE;
     label: string;
     icon: 'activity';
-    signal: string;
+    signal: {
+        words: string;
+        short: string;
+    };
     pinned: true;
 }
 export declare function workingItem(rows: readonly WorkingRow[], viewing: string | null, live: LiveStates, untitled: string): WorkingItem[];

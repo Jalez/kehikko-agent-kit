@@ -13,7 +13,7 @@ Kind: feature
 
 - **Another conversation here is working, said in the header** (`page/working-elsewhere`, Jalez/kehikko#1083):
   `workingItem(rows, viewing, live, untitled)` declares one run with the protocol's `signal` (2.197.0) while another
-  conversation of the place is working — "1 other working", "2 others working" — from the list and the live states the
+  conversation of the place is working — "2 others working", or "2" where the header is narrow — from the list and the live states the
   header already has, so it is there on entering the space and goes when none is. `workingPress` is its press: the most
   recently active working conversation, worked out again at the press; the one on screen stays until then. Pinned too,
   for a host before 2.197.0. The module passes its header items through protocol 2.197.0 or later, or the signal is

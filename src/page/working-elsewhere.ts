@@ -4,9 +4,9 @@
  * and one an orchestrator started there may be working behind the View menu, unseen; work was nearly handed
  * out twice that way.
  *
- * So the header says it, in words, at every width: a run with the protocol's `signal` (2.197.0) — "1 other
- * working", "2 others working" — which a host draws in the container's header row however narrow, ahead of
- * the name. One press puts the working conversation on screen; nothing changes on screen until then. With
+ * So the header says it, in text, at every width: a run with the protocol's `signal` (2.197.0) — "1 other
+ * working", "2 others working" where the header has room, the count where it is narrow — which a host draws
+ * in the container's header row however narrow, ahead of the name. One press puts the working conversation on screen; nothing changes on screen until then. With
  * more than one working, the press takes the most recently active, and the View menu lists them all. It is
  * declared from the same list and live states the header already uses, so it comes on entering the space,
  * follows each state as it changes, and goes when none is working but the one on screen.
@@ -20,9 +20,10 @@
 /** The run's id. */
 export const WORKING_ELSEWHERE = 'working-elsewhere'
 
-/** The protocol's limits (`HEADER_LABEL`, `HEADER_SIGNAL`). */
+/** The protocol's limits (`HEADER_LABEL`, `HEADER_SIGNAL`, `HEADER_SIGNAL_SHORT`). */
 const LABEL = 48
 const SIGNAL = 24
+const SHORT = 4
 
 const cut = (text: string, most: number) => (text.length > most ? `${text.slice(0, Math.max(1, most - 1)).trimEnd()}…` : text)
 
@@ -48,9 +49,9 @@ export function workingElsewhere(rows: readonly WorkingRow[], viewing: string | 
   return rows.filter((row) => row.id !== viewing && now(row) === 'working').sort((a, b) => when(b) - when(a))
 }
 
-/** What the row says: how many others are working. */
-export function workingSignal(count: number): string {
-  return cut(count === 1 ? '1 other working' : `${count} others working`, SIGNAL)
+/** What the row says: how many others are working, in words where it has room and as the count where it is narrow. */
+export function workingSignal(count: number): { words: string; short: string } {
+  return { words: cut(count === 1 ? '1 other working' : `${count} others working`, SIGNAL), short: count > 999 ? '999+' : String(count).slice(0, SHORT) }
 }
 
 /**
@@ -68,7 +69,7 @@ export interface WorkingItem {
   id: typeof WORKING_ELSEWHERE
   label: string
   icon: 'activity'
-  signal: string
+  signal: { words: string; short: string }
   pinned: true
 }
 

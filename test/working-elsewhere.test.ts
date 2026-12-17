@@ -30,13 +30,14 @@ describe('working elsewhere (#1083)', () => {
   test('one run with a signal in words, pinned for an older host, which a person presses', () => {
     const [item, ...more] = workingItem(rows, 'mine', {}, 'No prompt yet')
     expect(more).toEqual([])
-    expect(item).toEqual({ kind: 'run', id: WORKING_ELSEWHERE, label: 'Switch to “Write the connector”, working', icon: 'activity', signal: '2 others working', pinned: true })
+    expect(item).toEqual({ kind: 'run', id: WORKING_ELSEWHERE, label: 'Switch to “Write the connector”, working', icon: 'activity', signal: { words: '2 others working', short: '2' }, pinned: true })
     expect(item).not.toHaveProperty('agents')
   })
 
-  test('the words fit the protocol: a label of 48 at most, a signal of 24', () => {
-    expect(workingSignal(1)).toBe('1 other working')
-    expect(workingSignal(12)).toBe('12 others working')
+  test('the words fit the protocol: a label of 48 at most, a signal of 24 and its short form of 4', () => {
+    expect(workingSignal(1)).toEqual({ words: '1 other working', short: '1' })
+    expect(workingSignal(12)).toEqual({ words: '12 others working', short: '12' })
+    expect(workingSignal(1234).short).toBe('999+')
     const long = { id: 'x', label: 'A conversation with a title far longer than any header label', state: 'working' }
     const label = workingLabel(long, 'No prompt yet')
     expect(label.length).toBe(48)
