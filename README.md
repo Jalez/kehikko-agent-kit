@@ -75,7 +75,7 @@ not on npm).
 The oldest protocol this runs on is the lower end of the peer range in `package.json`. The kit's own checks
 and typecheck run on exactly that version, and on the newest.
 
-A page component (`page/told`, `page/no-conversation`, `page/elsewhere`, `page/terminal-view`, `page/sessions-rows`, `page/sessions-page`) brings its Tailwind classes in `dist/`, which
+A page component (`page/told`, `page/no-conversation`, `page/elsewhere`, `page/terminal-view`, `page/sessions-rows`, `page/sessions-page`, `page/others-here`) brings its Tailwind classes in `dist/`, which
 Tailwind does not scan under `node_modules` unless told: the module's `index.css` has
 `@source '../node_modules/kehikot-agent-kit/dist';`. It takes the module's own `Button`.
 

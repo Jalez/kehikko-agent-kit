@@ -2,6 +2,7 @@ import { PLACE_TOKEN } from 'kehikot-module-protocol';
 import { sortedParts } from '../page/place.js';
 import { folderOf } from '../serve/folder.js';
 import { letGoOf } from './places.js';
+import { isRun } from './runs.js';
 /** The kehikko as it is written beside a key: tagged the way the place is, with the id as a note when keyed. */
 export function beside(kehikko, name, seen) {
     if (kehikko === null)
@@ -15,7 +16,10 @@ export function isDetached(record, id) {
     return Boolean(Object.hasOwn(record.sessions, id) && record.sessions[id].detached && !record.sessions[id].home);
 }
 export function belonging(how) {
-    /** The place's entry with `id` in its list, made when there is none: what `attach` does, without the `current`. */
+    /**
+     * The place's entry with `id` in its list, made when there is none, and `id` its last open (`current`) — unless it
+     * is a run Kehikot started for the space (`record/runs`), which is listed and never the last open.
+     */
     function listAt(record, place, id) {
         const places = record.places;
         const key = how.placeKey(place);
@@ -25,14 +29,16 @@ export function belonging(how) {
             parts: sortedParts(place.parts),
             kehikko: beside(place.kehikko, place.kehikkoName ?? was?.kehikko?.name ?? '', place.kehikkoId ?? was?.kehikko?.id),
             sessions: was?.sessions.includes(id) ? was.sessions : [...(was?.sessions ?? []), id],
-            current: id,
+            ...(isRun(record, id) ? (was?.current ? { current: was.current } : {}) : { current: id }),
             ...(was?.own ? { own: was.own } : {}),
         };
     }
     /**
      * A conversation STARTED at a place: it belongs there from the first moment,
      * it is the place's own when the place had none, and it keeps its token.
-     * `placeless`: listed there, and nothing more.
+     * `placeless`: listed there, and nothing more. A run Kehikot started for the
+     * space (`task`) belongs there and is listed, and is never the place's own
+     * (`record/runs`).
      */
     function born(record, place, id, token, about = {}, now = Date.now()) {
         how.describe(record, id, about, now);
@@ -59,7 +65,7 @@ export function belonging(how) {
         const key = how.placeKey(place);
         if (!entry.home)
             entry.home = key;
-        if (!record.places[key].own)
+        if (!entry.task && !record.places[key].own)
             record.places[key].own = id;
     }
     /**
@@ -79,6 +85,12 @@ export function belonging(how) {
         /* Assigning one that was said to be no Kehikot conversation is the person changing their mind. */
         delete record.sessions[id].ignored;
         delete record.sessions[id].detached;
+        /* A person making a run the place's own keeps it there: it is no longer a run that leaves by itself (`record/runs`). */
+        if (options.own && record.sessions[id].task) {
+            ;
+            record.sessions[id].kept = true;
+            delete record.sessions[id].cleared;
+        }
         if (options.own || !record.places[key].own)
             record.places[key].own = id;
     }

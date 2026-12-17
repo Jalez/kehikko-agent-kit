@@ -1,6 +1,6 @@
 {
   "name": "kehikot-agent-kit",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "private": true,
   "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
   "license": "MIT",
@@ -214,7 +214,35 @@
       "types": "./dist/serve/work-queue.d.ts",
       "default": "./dist/serve/work-queue.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./page/open-step": {
+      "types": "./dist/page/open-step.d.ts",
+      "default": "./dist/page/open-step.js"
+    },
+    "./page/others-here": {
+      "types": "./dist/page/others-here.d.ts",
+      "default": "./dist/page/others-here.js"
+    },
+    "./record/runs": {
+      "types": "./dist/record/runs.d.ts",
+      "default": "./dist/record/runs.js"
+    },
+    "./serve/delete-extra": {
+      "types": "./dist/serve/delete-extra.d.ts",
+      "default": "./dist/serve/delete-extra.js"
+    },
+    "./serve/extras-item": {
+      "types": "./dist/serve/extras-item.d.ts",
+      "default": "./dist/serve/extras-item.js"
+    },
+    "./behaviour/gherkin": {
+      "types": "./dist/behaviour/gherkin.d.ts",
+      "default": "./dist/behaviour/gherkin.js"
+    },
+    "./behaviour/places-steps": {
+      "types": "./dist/behaviour/places-steps.d.ts",
+      "default": "./dist/behaviour/places-steps.js"
+    }
   },
   "files": [
     "dist",
