@@ -69,7 +69,19 @@ interface Post {
 }
 
 /** A text this command posts that cannot be read before it runs. */
-class Unreadable extends Error {}
+class Unreadable extends Error {
+  constructor(
+    what: string,
+    readonly how: string = HOW_TEXT,
+  ) {
+    super(what)
+  }
+}
+
+/** How to post it so that it can be checked: the next command, as it is typed. */
+const HOW_TEXT =
+  'Write the text to a file in one call; in the next, post it with the path written out, one post a call: `gh pr create --title "…" --body-file /full/path/body.md` (the same for `gh pr edit`, `gh pr comment` and `gh issue`; `--notes-file` for `gh release`, `-F body=@/full/path/body.md` for `gh api`).'
+const HOW_PUSH = 'Commit first. Then push in a call of its own, one repository a call, with the folder and the branch written out: `git -C /full/path/to/repository push origin branch-name`.'
 
 /** The most text one command is checked for; beyond it, and beyond what one call to the host carries. */
 const POST_MOST = 20_000_000
@@ -359,7 +371,7 @@ async function committing(commands: readonly Git[], command: string, folder: str
   const here = commands.filter(({ at }) => at.folders.includes(folder))
   const diff = async (...args: string[]) => {
     const said = await port.git(folder, ['diff', ...DIFF, ...args])
-    if (said === null) throw new Unreadable('what it commits')
+    if (said === null) throw new Unreadable('what it commits', HOW_PUSH)
     pieces.push(...addedIn(said, of))
   }
   for (const { rest, at } of here.filter((one) => one.verb === 'commit')) {
@@ -379,7 +391,7 @@ async function committing(commands: readonly Git[], command: string, folder: str
     const only = everything || named.some((word) => /[$`]/.test(word)) ? [] : ['--', ...named]
     await diff('HEAD', ...only)
     const fresh = (await port.git(folder, ['ls-files', '--others', '--exclude-standard', '--full-name', '-z', ...(only.length ? only : ['--', ':/'])]))?.split('\0').filter(Boolean) ?? []
-    if (fresh.length > NEW_FILES_MOST) throw new Unreadable('more new files than are read for one command')
+    if (fresh.length > NEW_FILES_MOST) throw new Unreadable('more new files than are read for one command', HOW_PUSH)
     const top = (await port.git(folder, ['rev-parse', '--show-toplevel']))?.trim() ?? folder
     if (fresh.length) pieces.push({ field: `the names of files in ${of}`, text: fresh.join('\n') })
     for (const file of fresh) {
@@ -402,12 +414,12 @@ async function sourcesOf(words: readonly string[], specs: readonly string[], bef
   for (const spec of specs.length ? specs : ['HEAD']) {
     /* Only where it comes from matters, not what it is called there. */
     const refs = filled(spec.replace(/^\+/, '').replace(/:[^}]*$/, ''), at)
-    if (!refs) throw new Unreadable('the commits of a branch whose name is a variable')
+    if (!refs) throw new Unreadable('the commits of a branch whose name is a variable', HOW_PUSH)
     for (const from of refs) {
       if (from === '' || from === 'tag') continue
       if (await there(from)) out.add(from)
       else if (moved.includes(from)) out.add('HEAD')
-      else throw new Unreadable('the commits it pushes')
+      else throw new Unreadable('the commits it pushes', HOW_PUSH)
     }
   }
   if (out.size) for (const ref of new Set(moved)) if (await there(ref)) out.add(ref)
@@ -427,7 +439,7 @@ async function pushPost({ rest: words, at }: Git, folder: string, before: readon
   if (!sources.length) return null
   const known = bare[0] !== undefined && url === bare[0] ? '--remotes' : `--remotes=${remote}`
   const log = await port.git(folder, ['log', '--format=%x00%h%n%B%x01', '-p', ...DIFF, ...sources, '--not', known, '--'])
-  if (log === null) throw new Unreadable('the commits it pushes')
+  if (log === null) throw new Unreadable('the commits it pushes', HOW_PUSH)
   const pieces = log.split('\0').slice(1).flatMap((one) => {
     const end = one.indexOf('\x01')
     const [id, ...message] = one.slice(0, end).split('\n')
@@ -439,7 +451,7 @@ async function pushPost({ rest: words, at }: Git, folder: string, before: readon
 /** What a push sends, from every folder it may run in. */
 async function pushPosts(push: Git, before: readonly Git[], command: string, port: PostingPort): Promise<Post[]> {
   if (push.rest.some((word) => ['-n', '--dry-run', '-d', '--delete'].includes(word))) return []
-  if (push.at.folders.includes(null)) throw new Unreadable('the commits of a folder whose path is a variable')
+  if (push.at.folders.includes(null)) throw new Unreadable('the commits of a folder whose path is a variable', HOW_PUSH)
   const posts: Post[] = []
   let repositories = 0
   for (const folder of push.at.folders as string[]) {
@@ -450,7 +462,7 @@ async function pushPosts(push: Git, before: readonly Git[], command: string, por
     if (before.some((one) => one.verb === 'commit' && one.at.folders.includes(folder))) post.pieces.push(...(await committing(before, command, folder, port)))
     posts.push(post)
   }
-  if (!repositories) throw new Unreadable('the commits it pushes')
+  if (!repositories) throw new Unreadable('the commits it pushes', HOW_PUSH)
   return posts
 }
 
@@ -546,8 +558,8 @@ export function namesSaid(target: string | null, where: readonly string[]): stri
 }
 
 /** What an agent is told when what it posts cannot be read before it is posted. */
-export const unreadableSaid = (what: string): string =>
-  `Kehikot stopped this before it was posted: it could not read ${what}, so it could not check it for the names of the person's other projects. Write the text in one call, and post it in the next with the path written out.`
+export const unreadableSaid = (what: string, how: string = HOW_TEXT): string =>
+  `Kehikot stopped this before it was posted: it could not read ${what}, so it could not check it for the names of the person's other projects. ${how}`
 
 /** What an agent is told when Kehikot did not answer, so nothing was checked. A module's hook script says the same. */
 export const UNCHECKED_SAID =
@@ -560,7 +572,7 @@ export async function checkPosting(command: string, cwd: string | null, port: Po
   try {
     const posts = await postsOf(command, cwd, port)
     if (!posts.length) return { action: 'none' }
-    if (posts.reduce((sum, { pieces }) => sum + pieces.reduce((all, { text }) => all + text.length, 0), 0) > POST_MOST) return { action: 'refuse', why: unreadableSaid('this much text') }
+    if (posts.reduce((sum, { pieces }) => sum + pieces.reduce((all, { text }) => all + text.length, 0), 0) > POST_MOST) return { action: 'refuse', why: unreadableSaid('this much text', 'Post or push it in smaller parts.') }
     for (const post of posts) {
       const where = await judged(post, port)
       if (where === null) return { action: 'unknown' }
@@ -568,6 +580,6 @@ export async function checkPosting(command: string, cwd: string | null, port: Po
     }
     return { action: 'clear' }
   } catch (error) {
-    return error instanceof Unreadable ? { action: 'refuse', why: unreadableSaid(error.message) } : { action: 'unknown' }
+    return error instanceof Unreadable ? { action: 'refuse', why: unreadableSaid(error.message, error.how) } : { action: 'unknown' }
   }
 }

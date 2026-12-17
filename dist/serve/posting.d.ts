@@ -69,7 +69,7 @@ export declare const mayPost: (command: string) => boolean;
 /** What an agent is told when its post names a project. It says where, and never what: the name would be in one more text. */
 export declare function namesSaid(target: string | null, where: readonly string[]): string;
 /** What an agent is told when what it posts cannot be read before it is posted. */
-export declare const unreadableSaid: (what: string) => string;
+export declare const unreadableSaid: (what: string, how?: string) => string;
 /** What an agent is told when Kehikot did not answer, so nothing was checked. A module's hook script says the same. */
 export declare const UNCHECKED_SAID = "Kehikot did not answer, so this was not posted: it could not be checked for the names of the person's other projects. Kehikot may be restarting; try again in a minute. Everything that posts nothing still runs.";
 /** THE RULE: what becomes of a command before it runs. Never throws. */

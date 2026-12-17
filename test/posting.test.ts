@@ -211,7 +211,7 @@ describe('a file that cannot be read before the command runs is refused, with wh
       ['echo hi | gh pr create --body-file -', 'from a pipe'],
     ] as const) {
       const said = await where(command)
-      expect([command, said.includes(what), said.includes('Write the text in one call')]).toEqual([command, true, true])
+      expect([command, said.includes(what), said.includes('--body-file /full/path/body.md')]).toEqual([command, true, true])
     }
     expect(asked).toEqual([])
   })
@@ -250,6 +250,11 @@ describe('every way a line may run is checked', () => {
   })
 })
 
+test('what a refusal says to do is then cleared', async () => {
+  const body = file('body.md', 'fine\n')
+  for (const command of [`gh pr create --title "Faster" --body-file ${body}`, `gh release create v1 --notes-file ${body}`, `gh api repos/acme/our-app/issues/1/comments -F body=@${body}`, `git -C ${repo} push origin main`]) expect([command, (await check(command, '/')).action]).toEqual([command, 'clear'])
+})
+
 describe('git push', () => {
   test('a branch the same command checks out, merges or makes is what is pushed', async () => {
     git(repo, 'checkout', '-q', '-b', 'named')
@@ -258,7 +263,10 @@ describe('git push', () => {
     expect((await check('git push')).action).toBe('clear')
     for (const command of ['git checkout named && git push', 'git merge named && git push', 'git checkout -b fresh named && git push -u origin fresh', 'B=named; git push origin $B', 'git push origin named:$ANY', 'git push origin +named']) expect([command, (await check(command)).action]).toEqual([command, 'refuse'])
     expect((await check('git checkout -b fresh && git push -u origin fresh')).action).toBe('clear')
-    expect(await where('git push origin "$B"')).toContain('name is a variable')
+    const said = await where('git push origin "$B"')
+    expect(said).toContain('name is a variable')
+    expect(said).toContain('`git -C /full/path/to/repository push origin branch-name`')
+    expect(said).not.toContain('--body-file')
     git(repo, 'branch', '-qD', 'named')
   })
 
