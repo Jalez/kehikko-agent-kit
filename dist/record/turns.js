@@ -320,3 +320,26 @@ export class TurnRecorder {
         return place;
     }
 }
+/**
+ * A conversation started for a step adds each of its turns to that step's record (protocol 2.124.0,
+ * `record.add`), the same way in every agent module: the person's words as a `said` row where the module
+ * can read them from its program's own record, and what the agent's turn came to as a `did` row, from the
+ * turn's end the module already says in the Inbox. One summary line each, never a transcript or a tool's
+ * output; throttled, so a burst is one row per turn.
+ *
+ * The step is what the HOST's place answer says for the conversation's token (`hostPlace`, from its own
+ * record of the start); the row goes with that token, so the host adds it only to that step. An older
+ * host that does not answer `record.add` is not told anything and nothing fails. `env` and `fetch` are
+ * for a test; the host's address is otherwise the module's environment, read by the protocol.
+ */
+export function stepRecorder(host, options = {}) {
+    const { env, fetch, ...rest } = options;
+    return new TurnRecorder({
+        ...rest,
+        placeOf: async (token) => {
+            const place = await host.hostPlace(token, { ...(env ? { env } : {}), ...(fetch ? { fetch } : {}) });
+            return place ? { project: place.project, step: place.step ?? null } : null;
+        },
+        add: (project, params) => host.askHost('record.add', params, { module: host.module, project, ...(env ? { env } : {}), ...(fetch ? { fetch } : {}) }),
+    });
+}

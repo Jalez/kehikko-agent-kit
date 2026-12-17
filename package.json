@@ -1,6 +1,6 @@
 {
   "name": "kehikot-agent-kit",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "private": true,
   "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
   "license": "MIT",
@@ -98,6 +98,10 @@
       "types": "./dist/record/belong.d.ts",
       "default": "./dist/record/belong.js"
     },
+    "./record/folders": {
+      "types": "./dist/record/folders.d.ts",
+      "default": "./dist/record/folders.js"
+    },
     "./record/places": {
       "types": "./dist/record/places.d.ts",
       "default": "./dist/record/places.js"
@@ -117,6 +121,10 @@
     "./record/turns": {
       "types": "./dist/record/turns.d.ts",
       "default": "./dist/record/turns.js"
+    },
+    "./record/work-queue": {
+      "types": "./dist/record/work-queue.d.ts",
+      "default": "./dist/record/work-queue.js"
     },
     "./run/core": {
       "types": "./dist/run/core.d.ts",
@@ -141,6 +149,10 @@
     "./run/restarts": {
       "types": "./dist/run/restarts.d.ts",
       "default": "./dist/run/restarts.js"
+    },
+    "./run/tool-calls": {
+      "types": "./dist/run/tool-calls.d.ts",
+      "default": "./dist/run/tool-calls.js"
     },
     "./run/rows": {
       "types": "./dist/run/rows.d.ts",

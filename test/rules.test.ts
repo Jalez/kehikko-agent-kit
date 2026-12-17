@@ -90,7 +90,13 @@ describe('what a module installs', () => {
   test('no copy of anything of its own: whatever it imports is a peer, and nothing is a dependency', () => {
     expect(pkg.dependencies).toBeUndefined()
     const peers = Object.keys(pkg.peerDependencies)
-    const used = new Set(shipped.flatMap(imports).filter((one) => !one.startsWith('.')).map((one) => one.split('/').slice(0, one.startsWith('@') ? 2 : 1).join('/')))
+    /* The runtime's own modules (`node:…`) are no package, and are imported only by the record, which alone reads files. */
+    for (const file of shipped) {
+      const own = imports(file).filter((one) => one.startsWith('node:'))
+      expect([file, file.split('/')[1] !== 'record' ? own : []]).toEqual([file, []])
+      expect([file, own.filter((one) => !['node:fs', 'node:path'].includes(one))]).toEqual([file, []])
+    }
+    const used = new Set(shipped.flatMap(imports).filter((one) => !one.startsWith('.') && !one.startsWith('node:')).map((one) => one.split('/').slice(0, one.startsWith('@') ? 2 : 1).join('/')))
     expect([...used].sort()).toEqual(peers.sort())
     /* Optional, so an install without one never fetches a package of that name from a registry: the
        protocol is not on npm, and its name there is nobody's. */
