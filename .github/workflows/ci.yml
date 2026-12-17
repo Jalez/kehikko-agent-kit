@@ -129,6 +129,9 @@ jobs:
           bun install --frozen-lockfile
           bunx playwright-core install --with-deps webkit
 
+      - name: Input drive (every key reaches the session after each interruption)
+        run: bun dev/input-drive/drive.ts --engine webkit
+
       - name: Budgets only go down
         if: github.event_name == 'pull_request'
         env:
@@ -142,10 +145,10 @@ jobs:
         continue-on-error: true
         env:
           BASE: ${{ github.base_ref }}
-        run: bun dev/paint-bench/bench.ts --ref "origin/$BASE" --runs 3 --warm 10 --seconds 30 --headless
+        run: bun dev/paint-bench/bench.ts --ref "origin/$BASE" --runs 3 --warm 10 --seconds 20 --headless
 
       - name: Paint bench
-        run: bun dev/paint-bench/bench.ts --runs 3 --warm 10 --seconds 30 --headless --out paint-bench.json
+        run: bun dev/paint-bench/bench.ts --runs 3 --warm 10 --seconds 20 --headless --out paint-bench.json
 
       - name: Within budget
         run: node dev/scoreboard/budgets.mjs paint-bench paint-bench.json

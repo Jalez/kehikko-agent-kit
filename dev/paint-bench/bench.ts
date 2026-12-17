@@ -17,7 +17,9 @@
  * (ps's TIME, so a share of one core over the window, not ps's decaying %CPU), and the WebContent RSS
  * (sampled every 2 s). WindowServer is the whole machine's: run both sides back to back, on a quiet machine
  * (through Queue), and compare. On Linux (CI) the CPU time is read from /proc, and there is no WindowServer.
- * With `--runs`, each number is the median of the runs. Prints one JSON line, and writes it to `--out`, which
+ * Each run is a pair: every view, then only the views on screen, back to back on the same runner; `hiddenCpuPercent`
+ * is the median of the pairs' differences, what the views nobody can see cost. With `--runs`, each number is the
+ * median of the runs. Prints one JSON line, and writes it to `--out`, which
  * `dev/scoreboard/budgets.mjs bench` judges against the budgets (`dev/scoreboard/budgets.json`).
  */
 import { $ } from 'bun'
@@ -112,16 +114,20 @@ const ticking = setInterval(() => {
 /* The host: the module pages side by side, the hidden ones under the first, as the host keeps a page it left. */
 const W = 640
 const H = 420
-const frames = Array.from({ length: VIEWS }, (_, n) => {
+const frames = (views: number) => Array.from({ length: views }, (_, n) => {
   const on = n < SHOWN
   const style = on
     ? `left:${n * (W + 8)}px;top:0`
     : `left:0;top:0;opacity:0;pointer-events:none`
   return `<iframe src="http://localhost:${module.port}/?n=${n}&visible=${on ? 1 : 0}" style="position:absolute;width:${W}px;height:${H}px;border:0;${style}"${on ? '' : ' inert'}></iframe>`
 }).join('')
+/* `?views=k`: the first k of them. The bench loads all of them, and only the ones on screen, on the same runner. */
 const host = Bun.serve({
   port: 0,
-  fetch: () => new Response(`<!doctype html><html><body style="margin:0;position:relative">${frames}</body></html>`, { headers: { 'content-type': 'text/html' } }),
+  fetch: (request) => {
+    const views = Number(new URL(request.url).searchParams.get('views') ?? VIEWS)
+    return new Response(`<!doctype html><html><body style="margin:0;position:relative">${frames(views)}</body></html>`, { headers: { 'content-type': 'text/html' } })
+  },
 })
 
 /* CPU seconds so far, and RSS, of each process ps lists whose command matches. macOS's ps gives CPU time to the
@@ -160,11 +166,11 @@ interface Reading {
 }
 
 /* One run: a browser, the host page, warm, then measured. */
-async function once(): Promise<Reading> {
+async function once(views: number): Promise<Reading> {
   const browser = await webkit.launch({ headless: HEADLESS })
   try {
     const page = await browser.newPage({ viewport: { width: Math.max(W, SHOWN * (W + 8)), height: H } })
-    await page.goto(`http://localhost:${host.port}/`)
+    await page.goto(`http://localhost:${host.port}/?views=${views}`)
     await Bun.sleep(WARM * 1000)
 
     const cpuOf = (all: { pid: number; cpu: number }[]) => new Map(all.map((one) => [one.pid, one.cpu]))
@@ -198,12 +204,21 @@ async function once(): Promise<Reading> {
 }
 
 try {
+  /* Each run is a pair, back to back on the same runner: every view (`--views`), then only the ones on screen
+     (`--shown`). What the views nobody can see cost is the difference: a slower or busier runner slows both
+     halves of a pair, so the difference does not move with the runner the way the CPU of either half does. */
   const runs: Reading[] = []
-  for (let run = 0; run < RUNS; run += 1) runs.push(await once())
-  const median = (pick: (one: Reading) => number | null) => {
-    const values = runs.map(pick).filter((one): one is number => one !== null).sort((a, b) => a - b)
-    return values.length ? values[Math.floor((values.length - 1) / 2)]! : null
+  const onScreenOnly: Reading[] = []
+  for (let run = 0; run < RUNS; run += 1) {
+    runs.push(await once(VIEWS))
+    onScreenOnly.push(await once(SHOWN))
   }
+  const middle = (values: number[]) => {
+    const sorted = [...values].sort((a, b) => a - b)
+    return sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)]! : null
+  }
+  const median = (pick: (one: Reading) => number | null) => middle(runs.map(pick).filter((one): one is number => one !== null))
+  const hidden = runs.map((one, n) => Math.round((one.webContentCpuPercent - onScreenOnly[n]!.webContentCpuPercent) * 10) / 10)
   const result = {
     view: REF ?? 'this checkout',
     platform: process.platform,
@@ -216,7 +231,12 @@ try {
     webContentRssMbAvg: median((one) => one.webContentRssMbAvg),
     webContentRssMbMax: median((one) => one.webContentRssMbMax),
     windowServerCpuPercent: median((one) => one.windowServerCpuPercent),
+    /* The same runner with only the views on screen, and what the views nobody can see added (the median of the pairs' differences). */
+    onScreenOnlyCpuPercent: middle(onScreenOnly.map((one) => one.webContentCpuPercent)),
+    hiddenCpuPercent: middle(hidden),
+    hiddenEach: hidden,
     each: runs,
+    onScreenOnlyEach: onScreenOnly,
   }
   console.log(JSON.stringify(result))
   if (OUT) writeFileSync(OUT, JSON.stringify(result, null, 2))

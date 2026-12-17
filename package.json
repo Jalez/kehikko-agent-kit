@@ -1,6 +1,6 @@
 {
   "name": "kehikot-agent-kit",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "private": true,
   "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
   "license": "MIT",
@@ -217,7 +217,7 @@
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/addon-search": "^0.16.0",
     "@xterm/xterm": "^6.0.0",
-    "kehikot-module-protocol": ">=2.181.0 <3",
+    "kehikot-module-protocol": ">=2.184.0 <3",
     "react": "^19.0.0"
   },
   "peerDependenciesMeta": {
@@ -246,7 +246,7 @@
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/addon-search": "^0.16.0",
     "@xterm/xterm": "^6.0.0",
-    "kehikot-module-protocol": "git+https://github.com/Jalez/kehikko-protocol.git#v2.181.0",
+    "kehikot-module-protocol": "git+https://github.com/Jalez/kehikko-protocol.git#v2.184.0",
     "playwright-core": "^1.66.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

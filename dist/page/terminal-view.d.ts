@@ -13,6 +13,15 @@ export declare const keyGate: {
     pass(event: import("./land-on.js").KeyLike): boolean;
     armed(): boolean;
 };
+/**
+ * How long a view waits before it opens its socket again after the connection was lost — closed with no
+ * reason of the server's (a code under 4000: the front dropped it, the module or the host restarted, the
+ * machine slept). Doubled on each attempt that fails, up to `RECONNECT_MAX_MS`.
+ */
+export declare const RECONNECT_FIRST_MS = 250;
+export declare const RECONNECT_MAX_MS = 5000;
+/** What the view says over its screen while it attaches again: never a live-looking screen that takes keys and says nothing. */
+export declare const RECONNECTING = "Connection lost \u2014 reconnecting\u2026 what you type is sent when it is back.";
 /** How long after an answer is pasted its Enter is sent: as long as the server waits after Compact (`ENTER_AFTER`). */
 export declare const ENTER_AFTER_MS = 250;
 export type Standing = {

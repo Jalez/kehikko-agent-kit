@@ -78,6 +78,10 @@ export function heldOutput(write, options = {}) {
             if (on)
                 release(size > oneFrame);
         },
+        forget() {
+            chunks = [];
+            size = 0;
+        },
         get held() {
             return size;
         },

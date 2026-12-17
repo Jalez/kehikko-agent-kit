@@ -7,7 +7,7 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
-## 0.20.0 — 2026-12-16
+## 0.21.0 — 2026-12-17
 
 Kind: feature
 
@@ -17,10 +17,10 @@ Kind: feature
   renamed folder and its restart, the project's switches, the farewell after a disconnect, what the last Compact,
   Clear or Copy came to, the panel of what a conversation was told — and what it declares from it: the header (the
   View menu and the switches) and the footer (`page/footer`), with every press answered (`page/sessions-press`).
-  For the parts a module hands in (`page/sessions-page-parts`, 0.19.0). Moved as it is; the page that draws it is
+  For the parts a module hands in (`page/sessions-page-parts`, 0.20.0). Moved as it is; the page that draws it is
   the next release.
 
-## 0.19.0 — 2026-12-16
+## 0.20.0 — 2026-12-17
 
 Kind: feature
 
@@ -38,7 +38,7 @@ Kind: feature
   the drift was in comments.
 - The kit's tests have a stand-in program to draw the page with (`test/page-fixture.ts`).
 
-## 0.18.0 — 2026-12-16
+## 0.19.0 — 2026-12-17
 
 Kind: feature
 
@@ -55,6 +55,29 @@ Kind: feature
   conversation." rather than "That is not something here.". The program's name in "Compact sent: … is compacting the
   conversation." is handed in (`compactSent`).
 - The modules take it in their own PRs.
+## 0.18.1 — 2026-12-16
+
+Kind: fix
+
+- `page/terminal-view`: a view whose connection was lost (closed with no reason of the server's, a code under 4000:
+  the front dropped it, the module or the host restarted, the machine slept) attaches again by itself, after
+  250 ms and longer each failed try (at most 5 s). Before, it kept the screen as it was while every key went into a
+  queue no socket would ever send: the person could no longer type into the conversation, and the footer said only
+  "the connection ended" with Resume, which threw the queued keys away. Now it asks for the session the server
+  named (never a new one), empties the emulator before the screen the server sends again, and sends what was
+  typed in the gap once, in order, after the opening frame. While it is away it says so over the screen
+  (`RECONNECTING`) and tells the page `opening`, not `closed`. A close with the server's own reason (4000 and up)
+  is the page's, as before.
+- `page/held-output`: `forget()` lets go of what was held for a screen that is gone.
+
+## 0.18.0 — 2026-12-16
+
+Kind: breaking
+
+- `serve/sub-spaces`: `subSpacesNote` names this space's sub-spaces and where their work goes, and no longer repeats the
+  general rule (an ordered chain, a small fix stays here, the kehikko-spaces skill): the protocol's `treeLine` says it
+  in the same start notes. About 75 tokens fewer at every start. Needs protocol 2.184.0: the floor is raised to it
+  (peer `>=2.184.0 <3`, dev pin `#v2.184.0`), since an older protocol's start notes do not carry that rule.
 
 ## 0.17.0 — 2026-12-16
 
