@@ -20,6 +20,7 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/page/sessions-core` | `useSessionsCore`, `sameListing`, `sameItems`, `holdsActivity`: the Sessions page's state (the place's list, the views, what opens, what a view says, the feed), the module's rules for a place handed in as `SessionsParts` |
 | `kehikot-agent-kit/page/place` | `placeKeys`, `spaceOf`, `samePlace`, `contextSpace`, `readSpace`, `olderKey`: a place filed under its space's instance key at any depth, older keys read as their space; `conversationPlace`, `placeOfConversation`: a conversation's place to and from the protocol's, its whole space path at every depth |
 | `kehikot-agent-kit/page/footer` | `footerItems`, `FOOT`, `FooterState`, `FooterWords`, `doorsWords`, `contextLevel`, `clip`, `SAID_MS`, `WORKING`: the footer the host draws for the Sessions page (protocol 2.38.0), the program's words handed in |
+| `kehikot-agent-kit/page/sessions-page` | `SessionsPage`: the Sessions page drawn — the cover, the question, the installer, the tile, the views, the context line and the rows — from its state (`page/sessions-page-state`) |
 | `kehikot-agent-kit/page/sessions-page-parts` | What an agent module hands its Sessions page (`SessionsPageParts`, `SessionsPageProps`, `PageApi`): its types, rules, words, header, components and server |
 | `kehikot-agent-kit/page/sessions-page-state` | `useSessionsPage`: the Sessions page's state beyond its core and what it declares (the header, the footer, each press answered), for the parts a module hands in (`page/sessions-page-parts`) |
 | `kehikot-agent-kit/page/sessions-press` | `footerPress`, `headerPress`: what the Sessions page answers a press on its footer and its header, with what the page holds and does handed in |
@@ -71,7 +72,7 @@ not on npm).
 The oldest protocol this runs on is the lower end of the peer range in `package.json`. The kit's own tests
 run on exactly that version, and on the newest.
 
-A page component (`page/told`, `page/no-conversation`, `page/elsewhere`, `page/terminal-view`, `page/sessions-rows`) brings its Tailwind classes in `dist/`, which
+A page component (`page/told`, `page/no-conversation`, `page/elsewhere`, `page/terminal-view`, `page/sessions-rows`, `page/sessions-page`) brings its Tailwind classes in `dist/`, which
 Tailwind does not scan under `node_modules` unless told: the module's `index.css` has
 `@source '../node_modules/kehikot-agent-kit/dist';`. It takes the module's own `Button`.
 
