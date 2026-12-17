@@ -7,6 +7,16 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.24.0 — 2026-12-17
+
+Kind: feature
+
+- **What a restart would end now** (`run/held`): `heldNow(port)` counts the module's own runs by the protocol's rule
+  (`heldOf`, 2.195.0) for the host's `GET /api/kehikot/held`, so an update of the module goes in when none is busy instead
+  of when the app restarts. A view of a background session is not counted. Busy: a turn, a question on screen, text typed
+  and not sent, background work, a program that is no conversation, or a state not known. A decision that ended a turn
+  is in the record and is not busy. Needs protocol 2.195.0.
+
 ## 0.23.0 — 2026-12-17
 
 Kind: feature
