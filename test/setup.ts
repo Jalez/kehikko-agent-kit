@@ -1,10 +1,11 @@
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
-
 /*
- * No test may reach a person's running app: a session leaks KEHIKOT_* variables that name it, so they
- * go before anything is loaded. (The protocol's own preload does this, and is newer than the floor.)
+ * No test may reach a person's running app: a session leaks the variables that name it (KEHIKOT_*, and the
+ * desktop shell's KEHIKKO_*), so the protocol's shared preload drops them before anything is loaded, as every
+ * module's does (protocol 2.104.0, older than this package's floor).
  */
-for (const name of Object.keys(process.env)) if (name.startsWith('KEHIKOT_')) delete process.env[name]
+import 'kehikot-module-protocol/testing/setup'
+
+import { GlobalRegistrator } from '@happy-dom/global-registrator'
 
 GlobalRegistrator.register()
 
