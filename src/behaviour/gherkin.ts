@@ -176,9 +176,17 @@ export interface GherkinWorld {
   problems?(): string[] | Promise<string[]>
 }
 
+/** What a scenario's test is about: its feature's file, its world (`@world:<name>`, or null for the default) and tags. */
+export interface ScenarioAbout {
+  file: string
+  world: string | null
+  tags: readonly string[]
+}
+
 export interface Runner {
   describe: (name: string, body: () => void) => void
-  test: (name: string, run: () => Promise<void> | void, timeout?: number) => void
+  /** `about` says which scenario a test plays, so a runner can gate or time one world apart (a browser tier). */
+  test: (name: string, run: () => Promise<void> | void, timeout?: number, about?: ScenarioAbout) => void
 }
 
 /** The sentences with no definition, or more than one, and the definitions no sentence uses. */
@@ -312,13 +320,13 @@ export function runFeatures<W extends GherkinWorld>(o: {
     o.runner.describe(feature.name, () => {
       for (const scenario of feature.scenarios) {
         if (held(scenario)) {
-          o.runner.test(`${scenario.name} (held back: ${scenario.tags.filter((tag) => HELD.includes(tag)).join(' ')})`, () => {})
+          o.runner.test(`${scenario.name} (held back: ${scenario.tags.filter((tag) => HELD.includes(tag)).join(' ')})`, () => {}, undefined, { file: feature.file, world: worldOf(scenario), tags: scenario.tags })
           continue
         }
         const named = worldOf(scenario)
         const make = named === null ? o.world : o.worlds?.[named]
         if (!make) continue
-        o.runner.test(scenario.name, () => play(make, o.steps, feature, scenario), o.timeout ?? 60_000)
+        o.runner.test(scenario.name, () => play(make, o.steps, feature, scenario), o.timeout ?? 60_000, { file: feature.file, world: named, tags: scenario.tags })
       }
     })
   }

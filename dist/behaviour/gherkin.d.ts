@@ -60,9 +60,16 @@ export interface GherkinWorld {
     end(): Promise<void>;
     problems?(): string[] | Promise<string[]>;
 }
+/** What a scenario's test is about: its feature's file, its world (`@world:<name>`, or null for the default) and tags. */
+export interface ScenarioAbout {
+    file: string;
+    world: string | null;
+    tags: readonly string[];
+}
 export interface Runner {
     describe: (name: string, body: () => void) => void;
-    test: (name: string, run: () => Promise<void> | void, timeout?: number) => void;
+    /** `about` says which scenario a test plays, so a runner can gate or time one world apart (a browser tier). */
+    test: (name: string, run: () => Promise<void> | void, timeout?: number, about?: ScenarioAbout) => void;
 }
 /** The sentences with no definition, or more than one, and the definitions no sentence uses. */
 export declare function binding<W>(features: readonly GherkinFeature[], definitions: readonly StepDefinition<W>[]): {

@@ -15,7 +15,8 @@ Kind: feature
   `runFeatures`, each a test of its own: `useCases: { known, uncovered }` (every scenario names the `@UC-…` use cases it
   covers, each one known; every use case has a scenario or is on the uncovered list, which names only ones without);
   `main` (a scenario tagged `@skip` or `@wip` is never run, and fails the run on main); `worlds` (a feature or scenario
-  tagged `@world:<name>` plays in that world). `useCaseProblems` says the first on its own. Nothing changes for a module
+  tagged `@world:<name>` plays in that world). `useCaseProblems` says the first on its own. Each test is told what it plays
+  (`ScenarioAbout`: file, world, tags), so a runner can gate or time one world apart. Nothing changes for a module
   that passes none of them.
 
 ## 0.26.0 — 2026-12-18

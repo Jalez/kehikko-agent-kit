@@ -281,14 +281,14 @@ export function runFeatures(o) {
         o.runner.describe(feature.name, () => {
             for (const scenario of feature.scenarios) {
                 if (held(scenario)) {
-                    o.runner.test(`${scenario.name} (held back: ${scenario.tags.filter((tag) => HELD.includes(tag)).join(' ')})`, () => { });
+                    o.runner.test(`${scenario.name} (held back: ${scenario.tags.filter((tag) => HELD.includes(tag)).join(' ')})`, () => { }, undefined, { file: feature.file, world: worldOf(scenario), tags: scenario.tags });
                     continue;
                 }
                 const named = worldOf(scenario);
                 const make = named === null ? o.world : o.worlds?.[named];
                 if (!make)
                     continue;
-                o.runner.test(scenario.name, () => play(make, o.steps, feature, scenario), o.timeout ?? 60_000);
+                o.runner.test(scenario.name, () => play(make, o.steps, feature, scenario), o.timeout ?? 60_000, { file: feature.file, world: named, tags: scenario.tags });
             }
         });
     }
