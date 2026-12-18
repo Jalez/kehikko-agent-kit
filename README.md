@@ -20,6 +20,8 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/page/elsewhere` | `ElsewhereQuestion`: the question when a conversation is open in another process, Leave it first, in the module's words |
 | `kehikot-agent-kit/page/sessions-core` | `useSessionsCore`, `sameListing`, `sameItems`, `holdsActivity`: the Sessions page's state (the place's list, the views, what opens, what a view says, the feed), the module's rules for a place handed in as `SessionsParts` |
 | `kehikot-agent-kit/page/place` | `placeKeys`, `spaceOf`, `samePlace`, `contextSpace`, `readSpace`, `olderKey`: a place filed under its space's instance key at any depth, older keys read as their space; `conversationPlace`, `placeOfConversation`: a conversation's place to and from the protocol's, its whole space path at every depth |
+| `kehikot-agent-kit/page/places` | `standing(host, placeKey)`: what the host said, as a place the page holds (`Standing`); `View`, `MOST_VIEWS`: the terminal views it keeps mounted; `noticeLine(placeWords, notice, canvasEpic)`: a notice as the line a panel draws |
+| `kehikot-agent-kit/page/conversations` | `hereWords(program, command)`, `connected`, `viewHeader`, `showStep`, `landingStep`, `MARKS`, `ago`: the conversations connected to the kehikko on screen — the bar when there are none, the View menu when there are |
 | `kehikot-agent-kit/page/footer` | `footerItems`, `FOOT`, `FooterState`, `FooterWords`, `doorsWords`, `contextLevel`, `clip`, `SAID_MS`, `WORKING`: the footer the host draws for the Sessions page (protocol 2.38.0), the program's words handed in |
 | `kehikot-agent-kit/page/sessions-page` | `SessionsPage`: the Sessions page drawn — the cover, the question, the installer, the tile, the views, the context line and the rows — from its state (`page/sessions-page-state`) |
 | `kehikot-agent-kit/page/sessions-page-parts` | What an agent module hands its Sessions page (`SessionsPageParts`, `SessionsPageProps`, `PageApi`): its types, rules, words, header, components and server |
@@ -37,6 +39,8 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/serve/top` | `topOf`, `settledTop`: a sub-agent's conversation resolves to its parent, from the lineage a module reads |
 | `kehikot-agent-kit/serve/settings` | `agentSettingFields`, `agentSettingsOf`, `agentSettingIssue`: one settings shape and order |
 | `kehikot-agent-kit/serve/folder` | `startFolder`, `resumeFolder`, `folderOf`, `inFolders`: a conversation runs in the folder the host sent, and resumes there or is refused in words |
+| `kehikot-agent-kit/serve/here` | `answerHere(id, say, port)`, `readSay`, `SAID`: the "here" command — a conversation assigned to the kehikko on screen — with the program's words, where it runs and the record passed in |
+| `kehikot-agent-kit/serve/sockets` | `serveSockets(server, port, log, options)`: the module's session socket on its own server's upgrade event, behind its gate, held by what the module passes in (needs `ws`) |
 | `kehikot-agent-kit/serve/live` | `liveState`: the one live state, from what the program says and what the person did |
 | `kehikot-agent-kit/serve/names` | `saidName`, `placeName`, `sessionName`, `inboxLabel`: one conversation name |
 | `kehikot-agent-kit/serve/answer-wake` | `asleepState`, `answersQuestion`, `QuestionWakes`: a conversation waiting at its prompt on the question it asked the person is typed into for an answer to it, once per question (Jalez/kehikko#694) |

@@ -7,6 +7,35 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.29.0 — 2026-12-18
+
+Kind: feature
+
+Four more things the agent modules held as copies, moved here. Each module takes them in its own PR;
+nothing a person or an agent sees changes.
+
+- **The conversations connected to the kehikko on screen** (`page/conversations`): the bar when there are none, the View
+  menu when there are, what Go to it says back, and a session's state as a mark (`MARKS`, `since`, `ago`). The copies were
+  one file but for the program's words: its name and how a command is typed in it, now `hereWords(program, command)`.
+  The status-line toggle one module has stays that module's.
+- **A place as the page holds it** (`page/places`): `standing(host, placeKey)`, `View`, `MOST_VIEWS`, and
+  `noticeLine(placeWords, notice, canvasEpic)`. The copies were one file, but one module typed `Standing.space` as required
+  and four as optional. `standing` sets it every time, so required is what is true and the optional was drift: it is
+  required here, and no module reads it as possibly absent. How a place is said in words (`placeWords`) and its key stay
+  the module's. `standingWords(how, program, now, words)`, the word beside a session opened in a way a person should know,
+  was one copy in four modules; the fifth says it differently because it opens a copy of a session, which is behaviour,
+  and keeps its own. Where another process has it, what opening a copy means and the word for folders left out are
+  passed in.
+- **The "here" command** (`serve/here`): `answerHere(id, say, port)`, `readSay` and `SAID`. The copies were one answer
+  but for the program's words (its name, a/an, the command's spelling) and two things that are each program's: where
+  the conversation runs (asked of the program, then its record, a run that vouched for it, or a folder it claimed and a
+  record on this machine), and whether reading a project's id waits. The module passes in where it runs and the record
+  it keeps; the words are `HereWords`.
+- **The session socket** (`serve/sockets`): `serveSockets(server, port, log, options)` attaches a module's socket to its
+  server's upgrade event, leaving every other upgrade alone. The copies were one function but for the program's name
+  in the log. The module passes in its name, the path, the gate an upgrade passes, and what holds an open socket. `ws`
+  is a peer now, optional like the others: only a module serving the socket loads it.
+
 ## 0.28.0 — 2026-12-18
 
 Kind: feature
