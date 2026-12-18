@@ -1,6 +1,6 @@
 {
   "name": "kehikot-agent-kit",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "private": true,
   "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
   "license": "MIT",
@@ -9,6 +9,10 @@
     "./page/answers": {
       "types": "./dist/page/answers.d.ts",
       "default": "./dist/page/answers.js"
+    },
+    "./page/conversations": {
+      "types": "./dist/page/conversations.d.ts",
+      "default": "./dist/page/conversations.js"
     },
     "./page/elsewhere": {
       "types": "./dist/page/elsewhere.d.ts",
@@ -45,6 +49,10 @@
     "./page/place": {
       "types": "./dist/page/place.d.ts",
       "default": "./dist/page/place.js"
+    },
+    "./page/places": {
+      "types": "./dist/page/places.d.ts",
+      "default": "./dist/page/places.js"
     },
     "./page/session-view": {
       "types": "./dist/page/session-view.d.ts",
@@ -189,6 +197,10 @@
     "./serve/folder": {
       "types": "./dist/serve/folder.d.ts",
       "default": "./dist/serve/folder.js"
+    },
+    "./serve/here": {
+      "types": "./dist/serve/here.d.ts",
+      "default": "./dist/serve/here.js"
     },
     "./serve/live": {
       "types": "./dist/serve/live.d.ts",
