@@ -34,6 +34,7 @@
  * Pure apart from the clock and a timer, both of which may be passed in. No program in it.
  */
 import { DECISION_EVENT, plainWords, REFUSED_EVENT, RESEARCH_COMPLETE_EVENT, STALLED_EVENT, type TurnEnd } from 'kehikot-module-protocol'
+import type { askHost, hostPlace } from 'kehikot-module-protocol/serve'
 
 /** The longest `text` of a row: the protocol's `LIMITS.RECORD_TEXT` (2.124.0), spelled here because this package's floor is older. */
 export const RECORD_LINE = 200
@@ -384,4 +385,37 @@ export class TurnRecorder {
     while (this.places.size > MOST_CONVERSATIONS) this.places.delete(this.places.keys().next().value!)
     return place
   }
+}
+
+/* ------------------------------------------------------------------ a module's recorder */
+
+/** What `stepRecorder` asks of the module: its id, and the protocol's two host calls, from the module's own import. */
+export interface StepHost {
+  module: string
+  hostPlace: typeof hostPlace
+  askHost: typeof askHost
+}
+
+/**
+ * A conversation started for a step adds each of its turns to that step's record (protocol 2.124.0,
+ * `record.add`), the same way in every agent module: the person's words as a `said` row where the module
+ * can read them from its program's own record, and what the agent's turn came to as a `did` row, from the
+ * turn's end the module already says in the Inbox. One summary line each, never a transcript or a tool's
+ * output; throttled, so a burst is one row per turn.
+ *
+ * The step is what the HOST's place answer says for the conversation's token (`hostPlace`, from its own
+ * record of the start); the row goes with that token, so the host adds it only to that step. An older
+ * host that does not answer `record.add` is not told anything and nothing fails. `env` and `fetch` are
+ * for a test; the host's address is otherwise the module's environment, read by the protocol.
+ */
+export function stepRecorder(host: StepHost, options: { env?: Record<string, string | undefined>; fetch?: typeof globalThis.fetch } & Partial<Pick<TurnRecorderOptions, 'now' | 'gapMs' | 'later' | 'cancel'>> = {}): TurnRecorder {
+  const { env, fetch, ...rest } = options
+  return new TurnRecorder({
+    ...rest,
+    placeOf: async (token) => {
+      const place = await host.hostPlace(token, { ...(env ? { env } : {}), ...(fetch ? { fetch } : {}) })
+      return place ? { project: place.project, step: place.step ?? null } : null
+    },
+    add: (project, params) => host.askHost('record.add', params, { module: host.module, project, ...(env ? { env } : {}), ...(fetch ? { fetch } : {}) }),
+  })
 }

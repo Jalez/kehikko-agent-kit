@@ -29,6 +29,7 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/page/answers` | `answers`, `answerFor`, `stillAnswered`, `elsewhereStep`: the remembered "Open a copy anyway / Leave it" answer |
 | `kehikot-agent-kit/page/input` | `typedByPerson`, `promptAfter`: what a person typed, told from what the emulator says by itself |
 | `kehikot-agent-kit/record/belong` | `belonging` (`born`, `assign`, `listAt`), `beside`, `isDetached`: where a conversation belongs, written into the place record the module is changing; the module passes its place keys and how it describes a session |
+| `kehikot-agent-kit/record/folders` | `folderRules`, `refusedLine`, `sameFolders`: the rules for "Other folders sessions may work in" (no disk root, home, wide or system folder, nor where keys or accounts are kept), on the machine the module describes: its home folder, environment and the agent programs' account folders |
 | `kehikot-agent-kit/record/places` | `foldPlaces`, `writtenPlaces`: older place entries found lazily under their space, nothing rewritten; `letGoOf`: a conversation re-filed elsewhere leaves its old place's list, last open and own |
 | `kehikot-agent-kit/record/reads` | `RecordReads`, `frozen`, `listedAt`, `currentAt`: the record read once per event, parsed once per version and shared frozen, and the places naming each conversation indexed once per version |
 | `kehikot-agent-kit/record/quiet` | `writeWhenChanged`, `HeldWrites`: a file is written only when its bytes change, and once per event however many edits it had |
@@ -45,7 +46,8 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/serve/told` | `decisionReply`, `endReply`: what `tell_finished` is answered |
 | `kehikot-agent-kit/serve/posting` | `checkPosting`, `judgeAt`, `PostingPort`, `UNCHECKED_SAID`: what a shell command is about to post through `gh` or `git push`, checked by the host for the names of the person's other projects |
 | `kehikot-agent-kit/serve/work-queue` | `WorkQueueLookup`, `restartNote`, `unguardedSaid`: the work queue as the host names it, kept where the module says |
-| `kehikot-agent-kit/record/turns` | `TurnRecorder`, `saidEntry`, `didLine`, `redact`: a conversation started for a step adds each turn to the step's record (protocol 2.124.0), one summary line per turn, throttled, silent on an older host |
+| `kehikot-agent-kit/record/turns` | `TurnRecorder`, `saidEntry`, `didLine`, `redact`: a conversation started for a step adds each turn to the step's record (protocol 2.124.0), one summary line per turn, throttled, silent on an older host; `stepRecorder`: that recorder, asking the host through the module's own `hostPlace` and `askHost` |
+| `kehikot-agent-kit/record/work-queue` | `keptAt`, `readKeptWorkQueue`: the last work queue found, kept in a file the module names, for the note after a restart |
 | `kehikot-agent-kit/run/core` | `CorePort`: the least of a module's port every Runs class drives (its clock, log, runs, a run's state and the record), which `WatchPort` extends |
 | `kehikot-agent-kit/run/fence` | `fenced`, `sayable`: only the module's own page opens a session, and a close reason fits in 123 bytes |
 | `kehikot-agent-kit/run/place` | `NamedPlace`, `readPlace`, `size`, `placeOf`, `placeName`: a place off the wire, as the record holds it, and its name in the program's lists |
@@ -54,6 +56,7 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/run/rows` | `ActivityRow`, `ACTIVITY_*`, `clip`, `endOf`, `needsYou`: an Inbox row's shape and limits, and whether a turn is news |
 | `kehikot-agent-kit/run/pty` | `Pty`, `Spawn`, `Screen`, `Viewer`, `kill`, `Connection`, `Held`: the least of a terminal and a socket the Runs core drives; the module spawns |
 | `kehikot-agent-kit/run/held` | `heldNow`, `heldRun`: what a restart of the module would end now, as the host asks before it puts an update in (`GET HELD_PATH`, protocol 2.195.0): the module’s own runs, a view of a background session not counted, busy ones apart |
+| `kehikot-agent-kit/run/tool-calls` | `ToolCalls`: when each session last called a tool, for the host (protocol 2.192.0, `sessions.tools`), from the hooks the module already has |
 | `kehikot-agent-kit/run/tokens` | `Tokens`, `TokensPort`, `Guards`, `GuardsPort`, `Started`: where the session behind a token was started, its doors and folder, what it was last told, what a host is answered about it (its place, closed, facts), and its guards kept in memory and on disk |
 | `kehikot-agent-kit/run/viewers` | `Viewers`, `ViewersPort`, `ViewedRun`, `SHOWING_PAGES`: who has a run on screen, the pages following along and what they show, what a person types and looks at, and putting away the runs that are done, on the module's schedule and record |
 | `kehikot-agent-kit/run/watch` | `Watch`, `WatchPort`, `Unviewed`, `Stated`, `ENGAGED_GRACE`: the background watch of what the program has running and what a restart cut off, on the module's schedule, record and transcripts |
