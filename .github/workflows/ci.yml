@@ -100,6 +100,11 @@ jobs:
       - name: The checks of the checkout (test/rules.test.ts) on the oldest protocol
         run: bun test
 
+      # What dev/bump.ts must never do (refuse a tag that is not a release, push over a branch, change another
+      # file), against bare repositories in a scratch folder; it can reach no real repository.
+      - name: dev/bump.ts against scratch repositories
+        run: bun dev/bump-check.ts
+
       # The peer range says every 2.x from the floor up, so both ends are run.
       - name: Typecheck and the checks on the newest protocol
         run: |
