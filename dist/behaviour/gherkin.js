@@ -14,6 +14,13 @@
  *
  * CI fails when a sentence has no definition, matches more than one, or when a definition is never used by any
  * feature handed in: two tests of their own say so, by sentence and by pattern.
+ *
+ * Three options, each a test of its own when given:
+ * - `useCases`: every scenario names the use cases it covers as `@UC-…` tags, each one known; every known use case
+ *   has a scenario, or is on the `uncovered` list, which names only use cases that have none (the caller holds it
+ *   to only shrinking).
+ * - `main`: a scenario tagged `@skip` or `@wip` is not run anywhere, and fails the run on main.
+ * - `worlds`: a feature or scenario tagged `@world:<name>` is played in that world instead of `world`.
  */
 const KEYWORDS = ['Given', 'When', 'Then', 'And', 'But', '*'];
 /** One `.feature` file read into its scenarios; an outline becomes one scenario per example row. */
@@ -159,13 +166,106 @@ export function binding(features, definitions) {
     }
     return { undefined: [...new Set(undefinedSteps)], ambiguous: [...new Set(ambiguous)], unused: definitions.filter((one) => !used.has(one)).map((one) => one.pattern) };
 }
+/** One scenario in a world of its own: its steps in order, what went wrong behind each, and the world's end. */
+async function play(make, steps, feature, scenario) {
+    const world = await make(scenario.name);
+    let failed = null;
+    try {
+        for (const step of scenario.steps) {
+            const said = `${step.keyword} ${step.text} (${feature.file}:${step.line})`;
+            const found = matching(steps, step.text);
+            if (found.length !== 1)
+                throw new Error(`${said}\n    ${found.length ? 'matches more than one definition' : 'has no definition'}`);
+            try {
+                await found[0].definition.run(world, ...found[0].args);
+            }
+            catch (error) {
+                const why = error instanceof Error ? error.message : String(error);
+                throw new Error(`${said}\n    ${why.split('\n').join('\n    ')}`);
+            }
+            const behind = (await world.problems?.()) ?? [];
+            if (behind.length)
+                throw new Error(`${said}\n    went wrong behind it:\n    ${behind.join('\n    ')}`);
+        }
+    }
+    catch (error) {
+        failed = error;
+    }
+    finally {
+        await world.end().catch((error) => {
+            failed ??= error;
+        });
+    }
+    if (failed)
+        throw failed;
+}
+const USE_CASE = /^@(UC-[A-Za-z0-9-]+)$/;
+const HELD = ['@skip', '@wip'];
+const worldOf = (scenario) => scenario.tags.map((tag) => /^@world:(.+)$/.exec(tag)?.[1]).findLast((name) => name !== undefined) ?? null;
+/** What is wrong with the use cases the scenarios name, against the known ones and those said to be uncovered. */
+export function useCaseProblems(features, known, uncovered) {
+    const said = [];
+    const knownSet = new Set(known);
+    const covered = new Set();
+    for (const feature of features) {
+        for (const scenario of feature.scenarios) {
+            const ids = scenario.tags.flatMap((tag) => USE_CASE.exec(tag)?.[1] ?? []);
+            if (!ids.length)
+                said.push(`${feature.file}:${scenario.line}: "${scenario.name}" names no use case (@UC-…)`);
+            for (const id of ids) {
+                if (!knownSet.has(id))
+                    said.push(`${feature.file}:${scenario.line}: "${scenario.name}" names ${id}, which is not a use case`);
+                covered.add(id);
+            }
+        }
+    }
+    for (const id of known)
+        if (!covered.has(id) && !uncovered.includes(id))
+            said.push(`${id} has no scenario: write one, or put it on the uncovered list`);
+    for (const id of uncovered) {
+        if (!knownSet.has(id))
+            said.push(`${id} is on the uncovered list but is not a use case: take it off`);
+        else if (covered.has(id))
+            said.push(`${id} has a scenario now: take it off the uncovered list`);
+    }
+    return said;
+}
 /**
  * Every scenario of every feature, one test each, in a world of its own; and the two tests that hold the binding:
- * every sentence has exactly one definition, and every definition is used.
+ * every sentence has exactly one definition, and every definition is used. With the options, the tests that hold
+ * them (see the top of this file).
  */
 export function runFeatures(o) {
     const features = o.features.map((one) => parseFeature(one.file, one.text));
     const bound = binding(features, o.steps);
+    const held = (scenario) => scenario.tags.some((tag) => HELD.includes(tag));
+    if (o.useCases) {
+        const { known, uncovered } = o.useCases;
+        o.runner.describe('the use cases', () => {
+            o.runner.test('every scenario names the use cases it covers, and every use case has a scenario', () => {
+                const wrong = useCaseProblems(features, known, uncovered);
+                if (wrong.length)
+                    throw new Error(wrong.join('\n'));
+            });
+        });
+    }
+    o.runner.describe('the scenarios', () => {
+        o.runner.test('every world a scenario names is one there is', () => {
+            const unknown = features.flatMap((feature) => feature.scenarios.flatMap((scenario) => {
+                const name = worldOf(scenario);
+                return name !== null && !o.worlds?.[name] ? [`${feature.file}:${scenario.line}: @world:${name} is not a world`] : [];
+            }));
+            if (unknown.length)
+                throw new Error(unknown.join('\n'));
+        });
+        if (o.main) {
+            o.runner.test('none is held back (@skip, @wip) on main', () => {
+                const wrong = features.flatMap((feature) => feature.scenarios.filter(held).map((scenario) => `${feature.file}:${scenario.line}: "${scenario.name}" is held back`));
+                if (wrong.length)
+                    throw new Error(wrong.join('\n'));
+            });
+        }
+    });
     o.runner.describe('the step definitions', () => {
         o.runner.test('every sentence of every feature has exactly one definition', () => {
             const wrong = [...bound.undefined.map((one) => `undefined: ${one}`), ...bound.ambiguous.map((one) => `ambiguous: ${one}`)];
@@ -180,38 +280,15 @@ export function runFeatures(o) {
     for (const feature of features) {
         o.runner.describe(feature.name, () => {
             for (const scenario of feature.scenarios) {
-                o.runner.test(scenario.name, async () => {
-                    const world = await o.world(scenario.name);
-                    let failed = null;
-                    try {
-                        for (const step of scenario.steps) {
-                            const said = `${step.keyword} ${step.text} (${feature.file}:${step.line})`;
-                            const found = matching(o.steps, step.text);
-                            if (found.length !== 1)
-                                throw new Error(`${said}\n    ${found.length ? 'matches more than one definition' : 'has no definition'}`);
-                            try {
-                                await found[0].definition.run(world, ...found[0].args);
-                            }
-                            catch (error) {
-                                const why = error instanceof Error ? error.message : String(error);
-                                throw new Error(`${said}\n    ${why.split('\n').join('\n    ')}`);
-                            }
-                            const behind = (await world.problems?.()) ?? [];
-                            if (behind.length)
-                                throw new Error(`${said}\n    went wrong behind it:\n    ${behind.join('\n    ')}`);
-                        }
-                    }
-                    catch (error) {
-                        failed = error;
-                    }
-                    finally {
-                        await world.end().catch((error) => {
-                            failed ??= error;
-                        });
-                    }
-                    if (failed)
-                        throw failed;
-                }, o.timeout ?? 60_000);
+                if (held(scenario)) {
+                    o.runner.test(`${scenario.name} (held back: ${scenario.tags.filter((tag) => HELD.includes(tag)).join(' ')})`, () => { }, undefined, { file: feature.file, world: worldOf(scenario), tags: scenario.tags });
+                    continue;
+                }
+                const named = worldOf(scenario);
+                const make = named === null ? o.world : o.worlds?.[named];
+                if (!make)
+                    continue;
+                o.runner.test(scenario.name, () => play(make, o.steps, feature, scenario), o.timeout ?? 60_000, { file: feature.file, world: named, tags: scenario.tags });
             }
         });
     }

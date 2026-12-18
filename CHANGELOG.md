@@ -7,6 +7,18 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.28.0 — 2026-12-18
+
+Kind: feature
+
+- **The Gherkin runner holds use cases, held-back scenarios and other worlds** (`behaviour/gherkin`). Three options to
+  `runFeatures`, each a test of its own: `useCases: { known, uncovered }` (every scenario names the `@UC-…` use cases it
+  covers, each one known; every use case has a scenario or is on the uncovered list, which names only ones without);
+  `main` (a scenario tagged `@skip` or `@wip` is never run, and fails the run on main); `worlds` (a feature or scenario
+  tagged `@world:<name>` plays in that world). `useCaseProblems` says the first on its own. Each test is told what it plays
+  (`ScenarioAbout`: file, world, tags), so a runner can gate or time one world apart. Nothing changes for a module
+  that passes none of them.
+
 ## 0.27.0 — 2026-12-18
 
 Kind: feature
