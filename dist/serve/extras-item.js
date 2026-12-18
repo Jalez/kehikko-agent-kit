@@ -34,8 +34,8 @@ export function extrasItem(o) {
     const place = activityPlace(o.place);
     return {
         id: extrasItemId(o.key),
-        state: 'attention',
-        label: clip(`${o.name} has ${n} other conversation${n === 1 ? '' : 's'} besides its own — delete the ones you no longer need`, LABEL),
+        state: 'done',
+        label: clip(`${o.name} has ${n} other conversation${n === 1 ? '' : 's'} besides its own — its page lists ${n === 1 ? 'it' : 'them'} to delete`, LABEL),
         detail: clip(o.extras.map((one) => extraWords(one, o.now)).join('; '), DETAIL),
         since: o.since,
         priority: 'low',

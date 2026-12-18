@@ -11,6 +11,10 @@ import type { Place, Kehikko } from '../page/place.js'
  * item goes to the place, where the module's page lists the same conversations with a Delete beside each
  * (`page/others-here`).
  *
+ * It is said, never asked: `done`, low (Jalez/kehikko#1113). Keeping several conversations is no decision, and a
+ * leftover one waits on nobody, so it never counts in Needs you. A finished item the person does not go to leaves
+ * for Earlier after a day; the module's page keeps the list with its Delete buttons for as long as they are there.
+ *
  * Runs Kehikot started for the space leave by themselves once they end done and idle (`record/runs`), so a place
  * whose only extras are runs still going says nothing: the item is for what will not go away on its own. When it is
  * said, a run still going is named in it too, so the count is the count the page shows.
@@ -63,14 +67,14 @@ export function extrasItem(o: {
   since: number
   project: string
   now: number
-}): { id: string; state: 'attention'; label: string; detail: string; since: number; priority: 'low'; place?: NonNullable<ReturnType<typeof activityPlace>>; project: string } | null {
+}): { id: string; state: 'done'; label: string; detail: string; since: number; priority: 'low'; place?: NonNullable<ReturnType<typeof activityPlace>>; project: string } | null {
   if (!o.extras.some((one) => !one.run)) return null
   const n = o.extras.length
   const place = activityPlace(o.place)
   return {
     id: extrasItemId(o.key),
-    state: 'attention',
-    label: clip(`${o.name} has ${n} other conversation${n === 1 ? '' : 's'} besides its own — delete the ones you no longer need`, LABEL),
+    state: 'done',
+    label: clip(`${o.name} has ${n} other conversation${n === 1 ? '' : 's'} besides its own — its page lists ${n === 1 ? 'it' : 'them'} to delete`, LABEL),
     detail: clip(o.extras.map((one) => extraWords(one, o.now)).join('; '), DETAIL),
     since: o.since,
     priority: 'low',
