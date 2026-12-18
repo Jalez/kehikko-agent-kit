@@ -19,6 +19,26 @@ Kind: feature
   (`ScenarioAbout`: file, world, tags), so a runner can gate or time one world apart. Nothing changes for a module
   that passes none of them.
 
+## 0.27.0 — 2026-12-18
+
+Kind: feature
+
+Four things the agent modules held as copies, moved here as they are. Each module takes them in its
+own PR; nothing a person or an agent sees changes.
+
+- **The rules for "Other folders sessions may work in"** (`record/folders`): `folderRules(machine)` gives `folderIssue`,
+  `foldersIssue`, `foldersOf`, `refusedFolders` and `extraFolders`; `refusedLine` and `sameFolders` with them. What is the
+  machine's comes from the module: `home()`, `env`, and the agent programs' account folders (`accounts`, `moved`), which
+  this package does not name. How a folder is handed to a program (`--add-dir`) stays the module's. The copies were one
+  file in all five modules, but for a comment in two and the unused `FOLDERS_KEY`, `folderFlags` and `sameFolders` that
+  OpenCode had already removed; `FOLDERS_KEY`, unused everywhere, is not carried over.
+- **`ToolCalls`** (`run/tool-calls`): when each session last called a tool, for the host (protocol 2.192.0).
+- **`keptAt` / `readKeptWorkQueue`** (`record/work-queue`): the last work queue found, kept at a path the module names.
+- **`stepRecorder(host, options)`** (`record/turns`): the `TurnRecorder` a module makes for a step's record, asking the
+  host through the `hostPlace` and `askHost` the module passes in, with its id.
+- The rule that what the kit imports is a peer now leaves out the runtime's own modules (`node:…`), and holds that only
+  `record/` imports them, and only `node:fs` and `node:path`.
+
 ## 0.26.0 — 2026-12-18
 
 Kind: feature
