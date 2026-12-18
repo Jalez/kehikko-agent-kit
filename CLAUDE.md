@@ -9,7 +9,8 @@ you add a rule, never loosen it to let a file in.
 - What the kit does is tested by end-to-end scenarios against the real agent modules that use it (and the
   protocol's shared conformance in each module's `test/agent-conformance.test.ts`). There are no unit or
   integration tests: new behaviour comes with its scenario.
-- `test/` holds only `rules.test.ts`, the checks of the checkout itself, and its preload (`setup.ts`).
+- `test/` holds only `rules.test.ts`, the checks of the checkout itself, and its preload (`setup.ts`); `dev/bump-check.ts`
+  holds what `dev/bump.ts` must never do, against scratch repositories, in CI.
   `dev/input-drive` and `dev/paint-bench` are measurements, run in CI's `budgets` job.
 
 ## What may be shared

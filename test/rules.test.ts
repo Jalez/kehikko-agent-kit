@@ -141,3 +141,18 @@ describe('the oldest protocol it runs on', () => {
     expect(Bun.semver.satisfies(json('node_modules/kehikot-module-protocol/package.json').version, pkg.peerDependencies['kehikot-module-protocol'])).toBe(true)
   })
 })
+
+describe('what the kit says the protocol says', () => {
+  /* The footer's limits are the protocol's, said here so the page need not import them at load (was footer.test). */
+  test('FOOTER_LIMITS are the protocol’s LIMITS', async () => {
+    const { LIMITS } = await import('kehikot-module-protocol')
+    const { FOOTER_LIMITS } = await import('../src/page/footer.ts')
+    for (const [name, most] of Object.entries(FOOTER_LIMITS) as [string, number][]) expect([name, most]).toEqual([name, LIMITS[name as keyof typeof LIMITS]])
+  })
+})
+
+/* The preload (test/setup.ts) leaves no variable a running Kehikot app hands the programs it starts: a check that
+   read one would talk to the person's app (was no-app-environment.test). */
+test('no variable of a running app reaches a check', () => {
+  expect(Object.keys(process.env).filter((name) => name.startsWith('KEHIKOT_') || name.startsWith('KEHIKKO_'))).toEqual([])
+})
