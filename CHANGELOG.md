@@ -7,6 +7,15 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.29.1 — 2026-12-18
+
+Kind: fix
+
+- `serve/extras-item`: the item that says a place holds other conversations besides its own is `done`, not
+  `attention` (Jalez/kehikko#1113). Keeping several conversations is no decision, so it no longer counts in the
+  person's Needs you; it is said once and leaves for Earlier after a day. Its label now says the place's page lists
+  them to delete. A module takes it in its own PR.
+
 ## 0.29.0 — 2026-12-18
 
 Kind: feature
