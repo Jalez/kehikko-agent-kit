@@ -22,8 +22,10 @@ nothing a person or an agent sees changes.
   `noticeLine(placeWords, notice, canvasEpic)`. The copies were one file, but one module typed `Standing.space` as required
   and four as optional. `standing` sets it every time, so required is what is true and the optional was drift: it is
   required here, and no module reads it as possibly absent. How a place is said in words (`placeWords`) and its key stay
-  the module's. What is said about a session open elsewhere (`standingWords`) differs by behaviour (one module can open a
-  copy) and stays in each module.
+  the module's. `standingWords(how, program, now, words)`, the word beside a session opened in a way a person should know,
+  was one copy in four modules; the fifth says it differently because it opens a copy of a session, which is behaviour,
+  and keeps its own. Where another process has it, what opening a copy means and the word for folders left out are
+  passed in.
 - **The "here" command** (`serve/here`): `answerHere(id, say, port)`, `readSay` and `SAID`. The copies were one answer
   but for the program's words (its name, a/an, the command's spelling) and two things that are each program's: where
   the conversation runs (asked of the program, then its record, a run that vouched for it, or a folder it claimed and a

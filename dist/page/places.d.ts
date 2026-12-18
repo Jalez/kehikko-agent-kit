@@ -122,3 +122,23 @@ export declare function noticeLine(placeWords: (at: Pick<PlaceNotice, 'epic' | '
         kehikko?: string;
     };
 } | null;
+/** How a session was opened, as far as its words read it: with which other process, if any, and what it was not given. */
+export interface OpenedHow<E> {
+    background?: E;
+    copyOf?: E;
+    unchecked?: 'too-old' | 'failed';
+    leftOut?: string[];
+}
+/**
+ * The word beside a session opened in a way a person should know, and what it means; null when it was opened plainly.
+ * What is the module's is passed in: where another process has it, in words (`where`), what opening a copy means
+ * (`copyMeans`) and the word for folders left out (`leftOut`).
+ */
+export declare function standingWords<E>(how: OpenedHow<E> | undefined, program: string, now: number, words: {
+    where: (there: E, now: number) => string;
+    copyMeans: string;
+    leftOut: string;
+}): {
+    word: string;
+    means: string;
+} | null;

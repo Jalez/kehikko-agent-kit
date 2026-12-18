@@ -73,3 +73,27 @@ export function noticeLine(placeWords, notice, canvasEpic) {
             : {}),
     };
 }
+/**
+ * The word beside a session opened in a way a person should know, and what it means; null when it was opened plainly.
+ * What is the module's is passed in: where another process has it, in words (`where`), what opening a copy means
+ * (`copyMeans`) and the word for folders left out (`leftOut`).
+ */
+export function standingWords(how, program, now, words) {
+    if (how?.background) {
+        return { word: 'background', means: `Attached to ${words.where(how.background, now)}: no second process was started, and Remote Control is where it was. Closing this view leaves the session running.` };
+    }
+    if (how?.copyOf) {
+        return { word: 'also open', means: `Opened here while another ${program} process has it (${words.where(how.copyOf, now)}). ${words.copyMeans}` };
+    }
+    if (how?.unchecked) {
+        return {
+            word: 'unchecked',
+            means: how.unchecked === 'too-old'
+                ? `Resumed without checking whether it is already open somewhere else: this ${program} cannot be asked. Update it to have that checked.`
+                : `Resumed without checking whether it is already open somewhere else: which process holds it could not be asked.`,
+        };
+    }
+    if (how?.leftOut?.length)
+        return { word: words.leftOut, means: `Not given to this session: ${how.leftOut.join(' ')}` };
+    return null;
+}

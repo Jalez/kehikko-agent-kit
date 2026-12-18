@@ -162,3 +162,41 @@ export function noticeLine(
       : {}),
   }
 }
+
+/** How a session was opened, as far as its words read it: with which other process, if any, and what it was not given. */
+export interface OpenedHow<E> {
+  background?: E
+  copyOf?: E
+  unchecked?: 'too-old' | 'failed'
+  leftOut?: string[]
+}
+
+/**
+ * The word beside a session opened in a way a person should know, and what it means; null when it was opened plainly.
+ * What is the module's is passed in: where another process has it, in words (`where`), what opening a copy means
+ * (`copyMeans`) and the word for folders left out (`leftOut`).
+ */
+export function standingWords<E>(
+  how: OpenedHow<E> | undefined,
+  program: string,
+  now: number,
+  words: { where: (there: E, now: number) => string; copyMeans: string; leftOut: string },
+): { word: string; means: string } | null {
+  if (how?.background) {
+    return { word: 'background', means: `Attached to ${words.where(how.background, now)}: no second process was started, and Remote Control is where it was. Closing this view leaves the session running.` }
+  }
+  if (how?.copyOf) {
+    return { word: 'also open', means: `Opened here while another ${program} process has it (${words.where(how.copyOf, now)}). ${words.copyMeans}` }
+  }
+  if (how?.unchecked) {
+    return {
+      word: 'unchecked',
+      means:
+        how.unchecked === 'too-old'
+          ? `Resumed without checking whether it is already open somewhere else: this ${program} cannot be asked. Update it to have that checked.`
+          : `Resumed without checking whether it is already open somewhere else: which process holds it could not be asked.`,
+    }
+  }
+  if (how?.leftOut?.length) return { word: words.leftOut, means: `Not given to this session: ${how.leftOut.join(' ')}` }
+  return null
+}
