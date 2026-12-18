@@ -202,6 +202,10 @@
       "types": "./dist/serve/here.d.ts",
       "default": "./dist/serve/here.js"
     },
+    "./serve/sockets": {
+      "types": "./dist/serve/sockets.d.ts",
+      "default": "./dist/serve/sockets.js"
+    },
     "./serve/live": {
       "types": "./dist/serve/live.d.ts",
       "default": "./dist/serve/live.js"
@@ -286,7 +290,8 @@
     "@xterm/addon-search": "^0.16.0",
     "@xterm/xterm": "^6.0.0",
     "kehikot-module-protocol": ">=2.195.0 <3",
-    "react": "^19.0.0"
+    "react": "^19.0.0",
+    "ws": "^8.21.3"
   },
   "peerDependenciesMeta": {
     "@xterm/addon-fit": {
@@ -303,12 +308,16 @@
     },
     "react": {
       "optional": true
+    },
+    "ws": {
+      "optional": true
     }
   },
   "devDependencies": {
     "@types/bun": "latest",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
+    "@types/ws": "^8.5.13",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/addon-search": "^0.16.0",
     "@xterm/xterm": "^6.0.0",
@@ -317,6 +326,7 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "typescript": "^5.7.0",
+    "ws": "^8.21.3",
     "zod": "^3.25.76"
   }
 }

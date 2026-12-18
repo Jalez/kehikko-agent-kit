@@ -11,7 +11,7 @@ does not want a version does not take it.
 
 Kind: feature
 
-Three more files the agent modules held as copies, moved here. Each module takes them in its own PR;
+Four more things the agent modules held as copies, moved here. Each module takes them in its own PR;
 nothing a person or an agent sees changes.
 
 - **The conversations connected to the kehikko on screen** (`page/conversations`): the bar when there are none, the View
@@ -31,6 +31,10 @@ nothing a person or an agent sees changes.
   the conversation runs (asked of the program, then its record, a run that vouched for it, or a folder it claimed and a
   record on this machine), and whether reading a project's id waits. The module passes in where it runs and the record
   it keeps; the words are `HereWords`.
+- **The session socket** (`serve/sockets`): `serveSockets(server, port, log, options)` attaches a module's socket to its
+  server's upgrade event, leaving every other upgrade alone. The copies were one function but for the program's name
+  in the log. The module passes in its name, the path, the gate an upgrade passes, and what holds an open socket. `ws`
+  is a peer now, optional like the others: only a module serving the socket loads it.
 
 ## 0.28.0 — 2026-12-18
 

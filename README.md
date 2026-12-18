@@ -40,6 +40,7 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/serve/settings` | `agentSettingFields`, `agentSettingsOf`, `agentSettingIssue`: one settings shape and order |
 | `kehikot-agent-kit/serve/folder` | `startFolder`, `resumeFolder`, `folderOf`, `inFolders`: a conversation runs in the folder the host sent, and resumes there or is refused in words |
 | `kehikot-agent-kit/serve/here` | `answerHere(id, say, port)`, `readSay`, `SAID`: the "here" command — a conversation assigned to the kehikko on screen — with the program's words, where it runs and the record passed in |
+| `kehikot-agent-kit/serve/sockets` | `serveSockets(server, port, log, options)`: the module's session socket on its own server's upgrade event, behind its gate, held by what the module passes in (needs `ws`) |
 | `kehikot-agent-kit/serve/live` | `liveState`: the one live state, from what the program says and what the person did |
 | `kehikot-agent-kit/serve/names` | `saidName`, `placeName`, `sessionName`, `inboxLabel`: one conversation name |
 | `kehikot-agent-kit/serve/answer-wake` | `asleepState`, `answersQuestion`, `QuestionWakes`: a conversation waiting at its prompt on the question it asked the person is typed into for an answer to it, once per question (Jalez/kehikko#694) |
