@@ -1,3 +1,5 @@
+import { releaseStart, assertAvailable, replaceAttached, AttachmentConflict } from './attachment.js';
+export { ambiguousHome, assertAvailable, attachedIds, AttachmentConflict, SessionStarts } from './attachment.js';
 import { PLACE_TOKEN } from 'kehikot-module-protocol';
 import { sortedParts } from '../page/place.js';
 import { folderOf } from '../serve/folder.js';
@@ -21,6 +23,12 @@ export function belonging(how) {
      * is a run Kehikot started for the space (`record/runs`), which is listed and never the last open.
      */
     function listAt(record, place, id) {
+        if (isDetached(record, id))
+            return;
+        assertAvailable(record, how.placeKey(place), id);
+        list(record, place, id);
+    }
+    function list(record, place, id) {
         const places = record.places;
         const key = how.placeKey(place);
         const was = Object.hasOwn(places, key) ? places[key] : undefined;
@@ -41,6 +49,13 @@ export function belonging(how) {
      * (`record/runs`).
      */
     function born(record, place, id, token, about = {}, now = Date.now()) {
+        if (!about.placeless && !isDetached(record, id)) {
+            const key = how.placeKey(place);
+            const pending = record.starting?.[key];
+            if (pending && (pending.handle === about.handle || (token && pending.token === token)))
+                releaseStart(record, key, pending.handle);
+            assertAvailable(record, key, id);
+        }
         how.describe(record, id, about, now);
         const entry = record.sessions[id];
         if (token && PLACE_TOKEN.test(token))
@@ -59,7 +74,7 @@ export function belonging(how) {
         /* A disconnected one opened again at a place is not started there: it stays disconnected. */
         if (isDetached(record, id))
             return;
-        listAt(record, place, id);
+        list(record, place, id);
         if (about.placeless)
             return;
         const key = how.placeKey(place);
@@ -75,8 +90,15 @@ export function belonging(how) {
      * belonged to before keeps it in its list.
      */
     function assign(record, place, id, options = {}, now = Date.now()) {
-        listAt(record, place, id);
         const key = how.placeKey(place);
+        if (options.replace !== undefined) {
+            if (!options.own || !Array.isArray(options.replace))
+                throw new AttachmentConflict();
+            replaceAttached(record, key, id, options.replace, now);
+        }
+        else
+            assertAvailable(record, key, id);
+        list(record, place, id);
         how.describe(record, id, { label: options.label, lastActive: options.lastActive }, now);
         record.sessions[id].home = key;
         /* Re-filed from another place (`bring` with a `from`, Jalez/kehikko#817): that place lets it go. */

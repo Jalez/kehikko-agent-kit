@@ -27,6 +27,9 @@ export function openStep(listing, showing = null) {
         return { do: 'install', update: false };
     if (listing.program.lacks)
         return { do: 'install', update: true };
+    // An ambiguous listing goes to the server's conflict response. Never pick by activity.
+    if (listing.attached)
+        return { do: 'open', session: listing.attached.length === 1 ? listing.attached[0] : null };
     const here = listing.sessions.filter((one) => !one.missing);
     const has = (id) => Boolean(id) && here.some((one) => one.id === id);
     if (has(listing.own))
@@ -45,4 +48,8 @@ export function openStep(listing, showing = null) {
  */
 export function extrasOf(listing) {
     return listing.sessions.filter((one) => one.id !== listing.own).sort((a, b) => (b.lastActive ?? 0) - (a.lastActive ?? 0));
+}
+export function confirmReplacement(attached, id) {
+    const others = attached.filter((one) => one !== id);
+    return !others.length || window.confirm(`Attach ${id} and disconnect ${others.join(', ')}? All conversation histories will be kept.`);
 }

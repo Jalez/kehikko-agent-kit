@@ -13,7 +13,7 @@
 
 import type { TaskStep } from 'kehikot-module-protocol'
 import { placeAnswer, type Place } from '../page/place.js'
-import { isDetached, type BelongRecord } from '../record/belong.js'
+import { ambiguousHome, attachedIds, isDetached, type BelongRecord } from '../record/belong.js'
 import type { PostingAsked } from '../serve/posting.js'
 import type { CorePort } from './core.js'
 import type { RecordedPlace } from './project.js'
@@ -232,8 +232,15 @@ export class Tokens<R extends TokenRun<L>, P extends TokensRecord, L extends Pla
   placeOf(token: string, projectPath: string | null): RecordedPlace | null {
     const run = [...this.port.runs()].find((one) => one.token === token && !one.ended)
     const recorded = this.recordOf(run?.projectPath ?? projectPath)
+    if (!recorded) return null
     const said = (conversation: string, key: string | null): RecordedPlace | null => {
       /* The kehikko off the record's entry, else the one the run was opened at (protocol 2.133.0 files by the space). */
+      if (key) {
+        if (ambiguousHome(recorded, conversation)) return null
+        const ids = attachedIds(recorded, key)
+        if (ids.length > 1 || (ids.length && ids[0] !== conversation)) return null
+        if (!ids.length && recorded.sessions[conversation]?.home) return null
+      }
       const read = key ? this.port.placeAt(recorded, key) : null
       const opened = run?.place ?? run?.at
       const place = read && read.kehikko === null && opened && this.port.placeKey(opened) === key ? { ...read, kehikko: opened.kehikko } : read

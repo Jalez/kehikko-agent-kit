@@ -49,7 +49,7 @@ export interface CoreRow {
 /** The module's own types, which the core carries through without reading further. */
 export interface SessionsTypes {
   place: CorePlace
-  listing: { sessions: readonly CoreRow[]; others?: readonly CoreRow[] }
+  listing: { attached?: readonly string[]; sessions: readonly CoreRow[]; others?: readonly CoreRow[] }
   state: unknown
   context: unknown
   elsewhere: Holder
@@ -414,7 +414,7 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
   const opened = useRef(open)
   opened.current = open
   useEffect(() => {
-    if (!at || !here || view || installing) return
+    if (!at || !here || view || installing || (here.attached?.length ?? 0) > 1) return
     /* Asked about, and not answered with "open it": nothing opens here by itself. */
     if (blocked && blocked.place === id) return
     const step = decide(here, remembered.at(projectOf(at)).read(at.key))

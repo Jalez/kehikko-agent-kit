@@ -34,12 +34,15 @@ export interface OpenListing {
   program: { found: unknown; lacks: unknown }
   sessions: readonly { id: string; missing?: boolean; lastActive: number | null; task?: boolean }[]
   /** The place's own conversation, null for none; undefined from a server that does not say. */
+  attached?: readonly string[]
   own?: string | null
 }
 
 export function openStep(listing: OpenListing, showing: string | null = null): OpenStep {
   if (!listing.program.found) return { do: 'install', update: false }
   if (listing.program.lacks) return { do: 'install', update: true }
+  // An ambiguous listing goes to the server's conflict response. Never pick by activity.
+  if (listing.attached) return { do: 'open', session: listing.attached.length === 1 ? listing.attached[0]! : null }
   const here = listing.sessions.filter((one) => !one.missing)
   const has = (id: string | null | undefined): id is string => Boolean(id) && here.some((one) => one.id === id)
   if (has(listing.own)) return { do: 'open', session: listing.own }
@@ -56,4 +59,9 @@ export function openStep(listing: OpenListing, showing: string | null = null): O
  */
 export function extrasOf<S extends { id: string; missing?: boolean; lastActive: number | null }>(listing: { sessions: readonly S[]; own?: string | null }): S[] {
   return listing.sessions.filter((one) => one.id !== listing.own).sort((a, b) => (b.lastActive ?? 0) - (a.lastActive ?? 0))
+}
+
+export function confirmReplacement(attached: readonly string[], id: string): boolean {
+  const others = attached.filter((one) => one !== id)
+  return !others.length || window.confirm(`Attach ${id} and disconnect ${others.join(', ')}? All conversation histories will be kept.`)
 }

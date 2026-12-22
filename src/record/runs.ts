@@ -16,6 +16,8 @@
  * Pure: mutates the record the module is changing; true when it changed it.
  */
 
+import { attachedIds } from './attachment.js'
+
 /** A place's entry, as far as this needs it. */
 export interface RunsEntry {
   sessions: string[]
@@ -86,6 +88,7 @@ export function relist(record: RunsRecord, id: string): boolean {
   const session = Object.hasOwn(record.sessions, id) ? record.sessions[id] : undefined
   if (!session?.cleared || !session.home || !Object.hasOwn(record.places, session.home)) return false
   if (session.stated?.state !== 'working' && !session.working) return false
+  if (attachedIds(record, session.home).some((other) => other !== id)) return false
   delete session.cleared
   const entry = record.places[session.home]!
   if (!entry.sessions.includes(id)) entry.sessions = [...entry.sessions, id]

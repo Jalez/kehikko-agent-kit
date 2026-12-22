@@ -1,6 +1,6 @@
 {
   "name": "kehikot-agent-kit",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "private": true,
   "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
   "license": "MIT",
@@ -101,6 +101,10 @@
     "./page/terminal-view": {
       "types": "./dist/page/terminal-view.d.ts",
       "default": "./dist/page/terminal-view.js"
+    },
+    "./record/attachment": {
+      "types": "./dist/record/attachment.d.ts",
+      "default": "./dist/record/attachment.js"
     },
     "./record/belong": {
       "types": "./dist/record/belong.d.ts",

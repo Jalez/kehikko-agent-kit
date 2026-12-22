@@ -7,6 +7,18 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.31.0 — 2026-12-22
+
+Kind: breaking
+
+- Limit each agent module to one attached conversation per project and space, including Root (#1169).
+  Concurrent opens share a start. Missing transcripts and ambiguous histories require a choice.
+  Replacement checks all confirmed ids and keeps disconnected conversations and their histories.
+- Adapters must catch `AttachmentConflict` in record edits, persist start reservations before launching,
+  and provide `attached` in listings. Use `attachedIds` for ownership and require a sole match for routing.
+  A legacy conversation listed in several spaces without a home has no automatic owner.
+- Keep the explicit decision handling introduced in 0.30.0 when adopting this version.
+
 ## 0.30.0 — 2026-12-22
 
 Kind: feature
