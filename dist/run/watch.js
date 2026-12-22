@@ -227,16 +227,16 @@ export class Watch {
         for (const [id, entry] of Object.entries(read.value.sessions)) {
             /* A conversation the program no longer has is asking nobody anything. */
             if (entry.decision && !(await this.port.settled(projectPath, id)))
-                this.gone.add(id);
+                this.gone.add(`${projectPath}\0${id}`);
             else
-                this.gone.delete(id);
+                this.gone.delete(`${projectPath}\0${id}`);
             if (entry.ignored || !this.port.entryOf(read.value, id))
                 continue;
             const since = entry.cutOff?.through ?? this.port.now() - FIRST_LOOK;
             const owed = entry.cutOff?.open ?? [];
             /* A "resumed after a restart" line still up: it goes once the person is in the conversation. */
             const resumedAt = entry.resumed && !entry.resumed.told ? Date.parse(entry.resumed.at) : Number.NaN;
-            const pending = owed.length > 0 || Number.isFinite(resumedAt) || entry.decision !== undefined;
+            const pending = owed.length > 0 || Number.isFinite(resumedAt);
             let fresh = [];
             const file = await this.port.transcript(projectPath, id);
             if (file) {
@@ -269,11 +269,9 @@ export class Watch {
             const latest = open.reduce((most, one) => Math.max(most, one.at), 0);
             const dealt = open.length > 0 && this.engagedAfter(projectPath, id, latest, true);
             const told = Number.isFinite(resumedAt) && this.engagedAfter(projectPath, id, resumedAt, false);
-            /* Answered in the conversation, as its record says. */
-            const answered = entry.decision !== undefined && this.engagedAfter(projectPath, id, entry.decision.at, false, true);
             const next = { through: fresh.reduce((most, one) => Math.max(most, one.at), since), open: dealt ? [] : open };
             const same = JSON.stringify(next) === JSON.stringify(entry.cutOff ?? null);
-            if (same && !told && !answered)
+            if (same && !told)
                 continue;
             if (fresh.length)
                 this.port.log(`${id} — ${fresh.map((one) => one.summary).join('; ')}`);
@@ -285,10 +283,6 @@ export class Watch {
                 let edited = false;
                 if (!same) {
                     one.cutOff = next;
-                    edited = true;
-                }
-                if (answered && one.decision?.at === entry.decision?.at) {
-                    delete one.decision;
                     edited = true;
                 }
                 if (told && one.resumed && !one.resumed.told) {
@@ -352,7 +346,11 @@ export class Watch {
     /** The Inbox lines of a project's record, read again; said where they changed. */
     recount(projectPath) {
         const read = this.port.read(projectPath);
-        this.extras.set(projectPath, read.ok ? this.port.rows(read.value, projectPath, this.port.now()).filter((row) => !row.id.endsWith(':decision') || !this.gone.has(row.id.slice(0, -9))) : []);
+        const rows = read.ok ? this.port.rows(read.value, projectPath, this.port.now()) : [];
+        this.extras.set(projectPath, rows.filter(row => {
+            const session = /^([^:]+):decision(?::[^:]+)?$/.exec(row.id)?.[1];
+            return !session || !this.gone.has(`${projectPath}\0${session}`);
+        }));
         this.port.changed();
     }
     /**

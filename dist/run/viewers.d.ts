@@ -58,6 +58,7 @@ export interface ViewedRun {
     found: readonly unknown[];
     /** The decision its agent asked the person for, until they answer. */
     decision: {
+        id?: string;
         at: number;
         asks?: {
             text: string;
@@ -150,7 +151,7 @@ export interface ViewersPort<R extends ViewedRun, P extends WatchRecord, N exten
     keeps(run: R): boolean;
     /** A person typed into the run at `at`, after `stirredAt` was set. */
     typed?(run: R, at: number): void;
-    /** The person answered the run: after its decision went, before the record is told. */
+    /** @deprecated Retained for old ports. Only the module can confirm a linked answer. */
     cleared?(run: R): void;
     /** Whether a notice held for a run whose state is not the notice's is still true. */
     stillTrue?(run: R, notice: N): boolean;
@@ -338,12 +339,9 @@ export declare class Viewers<R extends ViewedRun, P extends WatchRecord, F exten
      * typed marks the session as typed into (see `page/input`).
      */
     type(run: R, data: string): void;
-    /** The person answered the session: the decision it was waiting on goes, here and in the record. */
-    answered(run: R): void;
-    /**
-     * Keep a conversation's question in its record (`decision`), or take it away (null): from there it
-     * is said when no run of it is (put away, after a restart). Nothing is started or typed for it.
-     */
+    /** @deprecated An unaddressed acknowledgement cannot settle a durable question. */
+    answered(_run: R): void;
+    /** Add a question. A turn ending without a question leaves previous questions alone. */
     keepDecision(projectPath: string, id: string, decision: ViewedRun['decision']): void;
 }
 export {};

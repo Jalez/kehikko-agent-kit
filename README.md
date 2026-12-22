@@ -62,6 +62,7 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/run/held` | `heldNow`, `heldRun`: what a restart of the module would end now, as the host asks before it puts an update in (`GET HELD_PATH`, protocol 2.195.0): the module’s own runs, a view of a background session not counted, busy ones apart |
 | `kehikot-agent-kit/run/tool-calls` | `ToolCalls`: when each session last called a tool, for the host (protocol 2.192.0, `sessions.tools`), from the hooks the module already has |
 | `kehikot-agent-kit/run/tokens` | `Tokens`, `TokensPort`, `Guards`, `GuardsPort`, `Started`: where the session behind a token was started, its doors and folder, what it was last told, what a host is answered about it (its place, closed, facts), and its guards kept in memory and on disk |
+| `kehikot-agent-kit/run/decisions` | Read, keep and close a session’s questions by id, with the evidence of each closure |
 | `kehikot-agent-kit/run/viewers` | `Viewers`, `ViewersPort`, `ViewedRun`, `SHOWING_PAGES`: who has a run on screen, the pages following along and what they show, what a person types and looks at, and putting away the runs that are done, on the module's schedule and record |
 | `kehikot-agent-kit/run/watch` | `Watch`, `WatchPort`, `Unviewed`, `Stated`, `ENGAGED_GRACE`: the background watch of what the program has running and what a restart cut off, on the module's schedule, record and transcripts |
 
@@ -115,3 +116,18 @@ bun run test        # builds dist/ first, then the checks in test/
 ```
 
 MIT (LICENSE). Not published to npm.
+
+## Keeping decisions across turns
+
+Give each new question its own UUID at creation and reuse it on retry. Read the session with
+`readDecisions(session)` and preserve both returned fields when saving. In a session record edit,
+call `keepDecision(entry, question)`. List every `pendingDecisions(entry)` item using
+`decisionItem(session, question.id)` for both live and restored sessions. The singular
+`decision` mirrors the latest pending question for older readers.
+
+After delivering a person's explicitly addressed answer, call
+`closeDecision(entry, id, { kind: 'answered', at, answer })` inside the record edit.
+Cancellation names the id and records `{ kind: 'cancelled', at }`. To replace a question, first
+keep its successor, then record `{ kind: 'superseded', at, by: successor.id, confirmed: true }`
+only on confirmation. These edits return false for a retry or stale target. A prompt, a wake,
+an unaddressed `answered(run)` or a null question leaves every pending decision open.

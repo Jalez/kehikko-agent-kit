@@ -100,6 +100,9 @@ jobs:
       - name: The checks of the checkout (test/rules.test.ts) on the oldest protocol
         run: bun test
 
+      - name: Replay a conversation across a restart
+        run: bun dev/decision-check.mjs
+
       # What dev/bump.ts must never do (refuse a tag that is not a release, push over a branch, change another
       # file), against bare repositories in a scratch folder; it can reach no real repository.
       - name: dev/bump.ts against scratch repositories
