@@ -1,3 +1,4 @@
+import { type Starting } from './attachment.js';
 export { ambiguousHome, assertAvailable, attachedIds, AttachmentConflict, SessionStarts } from './attachment.js';
 import { type PlaceKeys, type Place } from '../page/place.js';
 import type { NamedPlace } from '../run/place.js';
@@ -57,11 +58,13 @@ export interface BelongSession {
     folder?: string;
 }
 export interface BelongRecord {
+    starting?: Starting;
     places: Record<string, BelongEntry>;
     sessions: Record<string, BelongSession>;
 }
 /** What a session is born with, beside its label and last activity. */
 export interface BornAbout {
+    handle?: string;
     label?: string;
     lastActive?: number;
     step?: {

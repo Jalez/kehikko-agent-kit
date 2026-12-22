@@ -1,4 +1,4 @@
-import { assertAvailable, replaceAttached, AttachmentConflict } from './attachment.js'
+import { type Starting, releaseStart, assertAvailable, replaceAttached, AttachmentConflict } from './attachment.js'
 export { ambiguousHome, assertAvailable, attachedIds, AttachmentConflict, SessionStarts } from './attachment.js'
 import { PLACE_TOKEN } from 'kehikot-module-protocol'
 
@@ -59,12 +59,14 @@ export interface BelongSession {
 }
 
 export interface BelongRecord {
+  starting?: Starting
   places: Record<string, BelongEntry>
   sessions: Record<string, BelongSession>
 }
 
 /** What a session is born with, beside its label and last activity. */
 export interface BornAbout {
+  handle?: string
   label?: string
   lastActive?: number
   step?: { module: string; epic: string; id: string }
@@ -147,7 +149,12 @@ export function belonging<R extends BelongRecord>(how: Belonging<R>) {
    * (`record/runs`).
    */
   function born(record: R, place: NamedPlace, id: string, token: string | null, about: BornAbout = {}, now = Date.now()): void {
-    if (!about.placeless && !isDetached(record, id)) assertAvailable(record, how.placeKey(place), id)
+    if (!about.placeless && !isDetached(record, id)) {
+      const key = how.placeKey(place)
+      const pending = record.starting?.[key]
+      if (pending && (pending.handle === about.handle || (token && pending.token === token))) releaseStart(record, key, pending.handle)
+      assertAvailable(record, key, id)
+    }
     how.describe(record, id, about, now)
     const entry = record.sessions[id]!
     if (token && PLACE_TOKEN.test(token)) entry.token = token

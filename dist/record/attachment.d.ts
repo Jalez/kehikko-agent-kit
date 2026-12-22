@@ -22,4 +22,16 @@ export declare class SessionStarts<T> {
     private pending;
     start(project: string, key: string, id: string | null, task: boolean, launch: () => Promise<T>, refused: () => T): Promise<T>;
 }
+/** Temporary handles are not conversations. Keep the reservation through
+ * unrelated record edits, but discard it when the owning service restarts. */
+export type Starting = Record<string, {
+    boot: string;
+    handle: string;
+    token?: string | null;
+}>;
+export declare function readStarting(raw: unknown, valid: (key: string) => unknown): {
+    starting?: Starting;
+};
+export declare function reserveStart(record: BelongRecord, key: string, handle: string, token?: string | null): void;
+export declare function releaseStart(record: BelongRecord, key: string, handle: string): boolean;
 export {};

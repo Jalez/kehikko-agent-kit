@@ -1,3 +1,4 @@
+import { PLACE_TOKEN } from 'kehikot-module-protocol'
 import { listedAt } from './reads.js'
 import type { BelongRecord } from './belong.js'
 
@@ -27,14 +28,14 @@ export function attachedIds(record: AttachmentRecord, key: string): string[] {
 }
 
 export function assertAvailable(record: BelongRecord, key: string, id: string): void {
-  if (ambiguousHome(record, id) || attachedIds(record, key).some((other) => other !== id)) throw new AttachmentConflict()
+  if (record.starting?.[key] || ambiguousHome(record, id) || attachedIds(record, key).some((other) => other !== id)) throw new AttachmentConflict()
 }
 
 /** Compare the exact membership the person confirmed before changing any field.
  * The caller commits the entire edit with the new home in one record write. */
 export function replaceAttached(record: BelongRecord, key: string, id: string, expected: readonly string[], now: number): void {
   const ids = attachedIds(record, key)
-  if (expected.length !== ids.length || !ids.every((one) => expected.includes(one))) throw new AttachmentConflict()
+  if (record.starting?.[key] || expected.length !== ids.length || !ids.every((one) => expected.includes(one))) throw new AttachmentConflict()
   const detached = new Date(now).toISOString()
   for (const other of ids) {
     if (other === id) continue
@@ -63,4 +64,28 @@ export class SessionStarts<T> {
     this.pending.set(slot, { id, result })
     return result
   }
+}
+
+/** Temporary handles are not conversations. Keep the reservation through
+ * unrelated record edits, but discard it when the owning service restarts. */
+export type Starting = Record<string, { boot: string; handle: string; token?: string | null }>
+const boot = crypto.randomUUID()
+
+export function readStarting(raw: unknown, valid: (key: string) => unknown): { starting?: Starting } {
+  const starts = (raw as { starting?: Starting } | null)?.starting
+  if (!starts || typeof starts !== 'object') return {}
+  const entries = Object.entries(starts).filter(([key, one]) => valid(key) && one?.boot === boot && typeof one.handle === 'string' && (one.token == null || PLACE_TOKEN.test(one.token)))
+  return entries.length ? { starting: Object.fromEntries(entries) } : {}
+}
+
+export function reserveStart(record: BelongRecord, key: string, handle: string, token?: string | null): void {
+  if (record.starting?.[key] || attachedIds(record, key).length) throw new AttachmentConflict()
+  record.starting ??= {}
+  record.starting[key] = { boot, handle, token }
+}
+
+export function releaseStart(record: BelongRecord, key: string, handle: string): boolean {
+  if (record.starting?.[key]?.handle !== handle) return false
+  delete record.starting[key]
+  return true
 }

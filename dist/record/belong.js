@@ -1,4 +1,4 @@
-import { assertAvailable, replaceAttached, AttachmentConflict } from './attachment.js';
+import { releaseStart, assertAvailable, replaceAttached, AttachmentConflict } from './attachment.js';
 export { ambiguousHome, assertAvailable, attachedIds, AttachmentConflict, SessionStarts } from './attachment.js';
 import { PLACE_TOKEN } from 'kehikot-module-protocol';
 import { sortedParts } from '../page/place.js';
@@ -49,8 +49,13 @@ export function belonging(how) {
      * (`record/runs`).
      */
     function born(record, place, id, token, about = {}, now = Date.now()) {
-        if (!about.placeless && !isDetached(record, id))
-            assertAvailable(record, how.placeKey(place), id);
+        if (!about.placeless && !isDetached(record, id)) {
+            const key = how.placeKey(place);
+            const pending = record.starting?.[key];
+            if (pending && (pending.handle === about.handle || (token && pending.token === token)))
+                releaseStart(record, key, pending.handle);
+            assertAvailable(record, key, id);
+        }
         how.describe(record, id, about, now);
         const entry = record.sessions[id];
         if (token && PLACE_TOKEN.test(token))

@@ -1,3 +1,4 @@
+import { PLACE_TOKEN } from 'kehikot-module-protocol';
 import { listedAt } from './reads.js';
 export function ambiguousHome(record, id) {
     const entry = Object.hasOwn(record.sessions, id) ? record.sessions[id] : undefined;
@@ -22,14 +23,14 @@ export function attachedIds(record, key) {
     });
 }
 export function assertAvailable(record, key, id) {
-    if (ambiguousHome(record, id) || attachedIds(record, key).some((other) => other !== id))
+    if (record.starting?.[key] || ambiguousHome(record, id) || attachedIds(record, key).some((other) => other !== id))
         throw new AttachmentConflict();
 }
 /** Compare the exact membership the person confirmed before changing any field.
  * The caller commits the entire edit with the new home in one record write. */
 export function replaceAttached(record, key, id, expected, now) {
     const ids = attachedIds(record, key);
-    if (expected.length !== ids.length || !ids.every((one) => expected.includes(one)))
+    if (record.starting?.[key] || expected.length !== ids.length || !ids.every((one) => expected.includes(one)))
         throw new AttachmentConflict();
     const detached = new Date(now).toISOString();
     for (const other of ids) {
@@ -61,4 +62,24 @@ export class SessionStarts {
         this.pending.set(slot, { id, result });
         return result;
     }
+}
+const boot = crypto.randomUUID();
+export function readStarting(raw, valid) {
+    const starts = raw?.starting;
+    if (!starts || typeof starts !== 'object')
+        return {};
+    const entries = Object.entries(starts).filter(([key, one]) => valid(key) && one?.boot === boot && typeof one.handle === 'string' && (one.token == null || PLACE_TOKEN.test(one.token)));
+    return entries.length ? { starting: Object.fromEntries(entries) } : {};
+}
+export function reserveStart(record, key, handle, token) {
+    if (record.starting?.[key] || attachedIds(record, key).length)
+        throw new AttachmentConflict();
+    record.starting ??= {};
+    record.starting[key] = { boot, handle, token };
+}
+export function releaseStart(record, key, handle) {
+    if (record.starting?.[key]?.handle !== handle)
+        return false;
+    delete record.starting[key];
+    return true;
 }
