@@ -102,6 +102,10 @@
       "types": "./dist/page/terminal-view.d.ts",
       "default": "./dist/page/terminal-view.js"
     },
+    "./record/attachment": {
+      "types": "./dist/record/attachment.d.ts",
+      "default": "./dist/record/attachment.js"
+    },
     "./record/belong": {
       "types": "./dist/record/belong.d.ts",
       "default": "./dist/record/belong.js"

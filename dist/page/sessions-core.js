@@ -265,7 +265,7 @@ export function useSessionsCore(input, parts) {
     const opened = useRef(open);
     opened.current = open;
     useEffect(() => {
-        if (!at || !here || view || installing)
+        if (!at || !here || view || installing || (here.attached?.length ?? 0) > 1)
             return;
         /* Asked about, and not answered with "open it": nothing opens here by itself. */
         if (blocked && blocked.place === id)

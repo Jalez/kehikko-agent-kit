@@ -36,6 +36,7 @@ export interface CoreRow {
 export interface SessionsTypes {
     place: CorePlace;
     listing: {
+        attached?: readonly string[];
         sessions: readonly CoreRow[];
         others?: readonly CoreRow[];
     };

@@ -1,3 +1,5 @@
+import { assertAvailable, replaceAttached, AttachmentConflict } from './attachment.js'
+export { ambiguousHome, assertAvailable, attachedIds, AttachmentConflict, SessionStarts } from './attachment.js'
 import { PLACE_TOKEN } from 'kehikot-module-protocol'
 
 import { sortedParts, type PlaceKeys, type Place } from '../page/place.js'
@@ -37,6 +39,7 @@ export interface BelongEntry {
 export interface BelongSession {
   /** The place this conversation BELONGS to (a place key). Absent: not yet assigned. */
   home?: string
+  cleared?: string
   /** The token its sessions carry on every Kehikot door (`PLACE_TOKEN`). */
   token?: string
   /** A person's say that it is not a Kehikot conversation. Taken back by `assign`. */
@@ -81,6 +84,8 @@ export interface BornAbout {
 export interface AssignOptions {
   /** Also make it the place's own conversation. */
   own?: boolean
+  /** Full set shown in the replacement confirmation. */
+  replace?: readonly string[]
   label?: string
   lastActive?: number
   /** The place it is re-filed from, which lets it go (`letGoOf`). */
@@ -115,6 +120,12 @@ export function belonging<R extends BelongRecord>(how: Belonging<R>) {
    * is a run Kehikot started for the space (`record/runs`), which is listed and never the last open.
    */
   function listAt(record: R, place: NamedPlace, id: string): void {
+    if (isDetached(record, id)) return
+    assertAvailable(record, how.placeKey(place), id)
+    list(record, place, id)
+  }
+
+  function list(record: R, place: NamedPlace, id: string): void {
     const places: Record<string, BelongEntry> = record.places
     const key = how.placeKey(place)
     const was = Object.hasOwn(places, key) ? places[key] : undefined
@@ -136,6 +147,7 @@ export function belonging<R extends BelongRecord>(how: Belonging<R>) {
    * (`record/runs`).
    */
   function born(record: R, place: NamedPlace, id: string, token: string | null, about: BornAbout = {}, now = Date.now()): void {
+    if (!about.placeless && !isDetached(record, id)) assertAvailable(record, how.placeKey(place), id)
     how.describe(record, id, about, now)
     const entry = record.sessions[id]!
     if (token && PLACE_TOKEN.test(token)) entry.token = token
@@ -147,7 +159,7 @@ export function belonging<R extends BelongRecord>(how: Belonging<R>) {
     if (folder) entry.folder = folder
     /* A disconnected one opened again at a place is not started there: it stays disconnected. */
     if (isDetached(record, id)) return
-    listAt(record, place, id)
+    list(record, place, id)
     if (about.placeless) return
     const key = how.placeKey(place)
     if (!entry.home) entry.home = key
@@ -161,8 +173,12 @@ export function belonging<R extends BelongRecord>(how: Belonging<R>) {
    * belonged to before keeps it in its list.
    */
   function assign(record: R, place: NamedPlace, id: string, options: AssignOptions = {}, now = Date.now()): void {
-    listAt(record, place, id)
     const key = how.placeKey(place)
+    if (options.replace !== undefined) {
+      if (!options.own || !Array.isArray(options.replace)) throw new AttachmentConflict()
+      replaceAttached(record, key, id, options.replace, now)
+    } else assertAvailable(record, key, id)
+    list(record, place, id)
     how.describe(record, id, { label: options.label, lastActive: options.lastActive }, now)
     record.sessions[id]!.home = key
     /* Re-filed from another place (`bring` with a `from`, Jalez/kehikko#817): that place lets it go. */

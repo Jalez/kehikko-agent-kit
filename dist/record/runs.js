@@ -15,6 +15,7 @@
  *
  * Pure: mutates the record the module is changing; true when it changed it.
  */
+import { attachedIds } from './attachment.js';
 /** A run Kehikot started for a space, that no person made a place's own. */
 export const isRun = (record, id) => Boolean(Object.hasOwn(record.sessions, id) && record.sessions[id].task && !record.sessions[id].kept);
 /** A run that ended done and is idle: nothing is going on in it and nothing waits on the person. */
@@ -61,6 +62,8 @@ export function relist(record, id) {
     if (!session?.cleared || !session.home || !Object.hasOwn(record.places, session.home))
         return false;
     if (session.stated?.state !== 'working' && !session.working)
+        return false;
+    if (attachedIds(record, session.home).some((other) => other !== id))
         return false;
     delete session.cleared;
     const entry = record.places[session.home];

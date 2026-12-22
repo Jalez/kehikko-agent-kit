@@ -1,3 +1,4 @@
+export { ambiguousHome, assertAvailable, attachedIds, AttachmentConflict, SessionStarts } from './attachment.js';
 import { type PlaceKeys, type Place } from '../page/place.js';
 import type { NamedPlace } from '../run/place.js';
 /**
@@ -33,6 +34,7 @@ export interface BelongEntry {
 export interface BelongSession {
     /** The place this conversation BELONGS to (a place key). Absent: not yet assigned. */
     home?: string;
+    cleared?: string;
     /** The token its sessions carry on every Kehikot door (`PLACE_TOKEN`). */
     token?: string;
     /** A person's say that it is not a Kehikot conversation. Taken back by `assign`. */
@@ -82,6 +84,8 @@ export interface BornAbout {
 export interface AssignOptions {
     /** Also make it the place's own conversation. */
     own?: boolean;
+    /** Full set shown in the replacement confirmation. */
+    replace?: readonly string[];
     label?: string;
     lastActive?: number;
     /** The place it is re-filed from, which lets it go (`letGoOf`). */

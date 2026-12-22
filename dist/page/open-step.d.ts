@@ -46,6 +46,7 @@ export interface OpenListing {
         task?: boolean;
     }[];
     /** The place's own conversation, null for none; undefined from a server that does not say. */
+    attached?: readonly string[];
     own?: string | null;
 }
 export declare function openStep(listing: OpenListing, showing?: string | null): OpenStep;
@@ -61,3 +62,4 @@ export declare function extrasOf<S extends {
     sessions: readonly S[];
     own?: string | null;
 }): S[];
+export declare function confirmReplacement(attached: readonly string[], id: string): boolean;

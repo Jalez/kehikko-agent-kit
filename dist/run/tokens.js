@@ -11,7 +11,7 @@
  * the program says. The collections the module's `Runs` reads elsewhere are handed in and shared.
  */
 import { placeAnswer } from '../page/place.js';
-import { isDetached } from '../record/belong.js';
+import { ambiguousHome, attachedIds, isDetached } from '../record/belong.js';
 /** How many tokens' starts are remembered. */
 const ISSUED = 500;
 export class Tokens {
@@ -116,8 +116,19 @@ export class Tokens {
     placeOf(token, projectPath) {
         const run = [...this.port.runs()].find((one) => one.token === token && !one.ended);
         const recorded = this.recordOf(run?.projectPath ?? projectPath);
+        if (!recorded)
+            return null;
         const said = (conversation, key) => {
             /* The kehikko off the record's entry, else the one the run was opened at (protocol 2.133.0 files by the space). */
+            if (key) {
+                if (ambiguousHome(recorded, conversation))
+                    return null;
+                const ids = attachedIds(recorded, key);
+                if (ids.length > 1 || (ids.length && ids[0] !== conversation))
+                    return null;
+                if (!ids.length && recorded.sessions[conversation]?.home)
+                    return null;
+            }
             const read = key ? this.port.placeAt(recorded, key) : null;
             const opened = run?.place ?? run?.at;
             const place = read && read.kehikko === null && opened && this.port.placeKey(opened) === key ? { ...read, kehikko: opened.kehikko } : read;
