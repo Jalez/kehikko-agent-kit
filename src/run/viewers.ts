@@ -13,6 +13,7 @@
  */
 
 import { promptAfter, typedByPerson, type Prompt } from '../page/input.js'
+import { keepDecision, readDecisions } from './decisions.js'
 import type { CorePort } from './core.js'
 import { elsewhereOf, movedWord } from './project.js'
 import { kill, type Pty, type Screen, type Viewer } from './pty.js'
@@ -60,7 +61,7 @@ export interface ViewedRun {
   /** Its subagents' finished research, each an Inbox item until the person opens the session. */
   found: readonly unknown[]
   /** The decision its agent asked the person for, until they answer. */
-  decision: { at: number; asks?: { text: string; choices: readonly string[] } | null } | null
+  decision: { id?: string; at: number; asks?: { text: string; choices: readonly string[] } | null } | null
   /** Kehikot is typing its own line at the prompt: the person's keys wait here. */
   holding?: string[] | null
   /** What is typed at its prompt and not sent, counted (`promptAfter`). */
@@ -101,13 +102,6 @@ export interface ShownPlace {
   /** Whether the open kehikko has this module's container: false when the page is framed but its kehikko holds none. */
   onScreen: boolean
   since: number
-}
-
-/** A question as the record keeps it: when it was asked, its whole text and its choices. */
-interface KeptDecision {
-  at: number
-  text: string
-  choices: string[]
 }
 
 /** How many pages' places are kept at once: a bound on what anything on loopback with the ticket can grow. */
@@ -158,7 +152,7 @@ export interface ViewersPort<R extends ViewedRun, P extends WatchRecord, N exten
   keeps(run: R): boolean
   /** A person typed into the run at `at`, after `stirredAt` was set. */
   typed?(run: R, at: number): void
-  /** The person answered the run: after its decision went, before the record is told. */
+  /** @deprecated Retained for old ports. Only the module can confirm a linked answer. */
   cleared?(run: R): void
   /** Whether a notice held for a run whose state is not the notice's is still true. */
   stillTrue?(run: R, notice: N): boolean
@@ -655,31 +649,21 @@ export class Viewers<R extends ViewedRun, P extends WatchRecord, F extends Viewe
         if (this.port.answersWithoutEnter) run.prompt = { chars: 0, sentAt: this.port.now() }
         this.port.become(run, 'working')
       }
-      /* The person sent what they typed, to the prompt (and, where a question takes Enter, not to a question on
-         screen): the decision it was waiting on them for is answered. */
-      if (run.prompt.sent && (this.port.answersWithoutEnter || !asked)) this.answered(run)
     }
     run.pty.write(data)
   }
 
-  /** The person answered the session: the decision it was waiting on goes, here and in the record. */
-  answered(run: R): void {
-    run.decision = null
-    this.port.cleared?.(run)
-    if (run.settled) this.keepDecision(run.projectPath, run.settled, null)
-    else this.port.changed()
-  }
+  /** @deprecated An unaddressed acknowledgement cannot settle a durable question. */
+  answered(_run: R): void {}
 
-  /**
-   * Keep a conversation's question in its record (`decision`), or take it away (null): from there it
-   * is said when no run of it is (put away, after a restart). Nothing is started or typed for it.
-   */
+  /** Add a question. A turn ending without a question leaves previous questions alone. */
   keepDecision(projectPath: string, id: string, decision: ViewedRun['decision']): void {
-    const kept: KeptDecision | null = decision?.asks ? { at: decision.at, text: decision.asks.text, choices: [...decision.asks.choices] } : null
-    const written = this.port.mark(projectPath, id, (entry) => {
-      if (JSON.stringify(entry.decision ?? null) === JSON.stringify(kept)) return false
-      if (kept) entry.decision = kept
-      else delete entry.decision
+    if (!decision?.asks) return
+    const question = { id: decision.id, at: decision.at, text: decision.asks.text, choices: [...decision.asks.choices] }
+    const written = this.port.mark(projectPath, id, entry => {
+      const record = readDecisions(entry)
+      if (!keepDecision(record, question)) return false
+      Object.assign(entry, record)
       return true
     })
     if (!written.ok) this.port.log(written.error)

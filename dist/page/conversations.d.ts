@@ -220,7 +220,7 @@ export declare function showStep(show: {
 /**
  * The conversation an Inbox item of this module is about, from the item's id as `activityRows` and
  * `recordRows` in the module's live.ts write it: the session itself, `cut-off:<session>`, `resumed:<session>`,
- * `<session>:decision`, `<session>:refused` or `<session>:agent:<agent>`. What the host’s opened message (protocol 2.35.0) is turned into: that
+ * `<session>:decision[:id]`, `<session>:refused` or `<session>:agent:<agent>`. What the host’s opened message (protocol 2.35.0) is turned into: that
  * conversation put on screen, which is the person looking at it (`saw` in the module's live.ts).
  */
 export declare function itemSession(item: string): string | null;

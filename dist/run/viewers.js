@@ -12,6 +12,7 @@
  * the module stays as it was.
  */
 import { promptAfter, typedByPerson } from '../page/input.js';
+import { keepDecision, readDecisions } from './decisions.js';
 import { elsewhereOf, movedWord } from './project.js';
 import { kill } from './pty.js';
 /** How many pages' places are kept at once: a bound on what anything on loopback with the ticket can grow. */
@@ -502,35 +503,21 @@ export class Viewers {
                     run.prompt = { chars: 0, sentAt: this.port.now() };
                 this.port.become(run, 'working');
             }
-            /* The person sent what they typed, to the prompt (and, where a question takes Enter, not to a question on
-               screen): the decision it was waiting on them for is answered. */
-            if (run.prompt.sent && (this.port.answersWithoutEnter || !asked))
-                this.answered(run);
         }
         run.pty.write(data);
     }
-    /** The person answered the session: the decision it was waiting on goes, here and in the record. */
-    answered(run) {
-        run.decision = null;
-        this.port.cleared?.(run);
-        if (run.settled)
-            this.keepDecision(run.projectPath, run.settled, null);
-        else
-            this.port.changed();
-    }
-    /**
-     * Keep a conversation's question in its record (`decision`), or take it away (null): from there it
-     * is said when no run of it is (put away, after a restart). Nothing is started or typed for it.
-     */
+    /** @deprecated An unaddressed acknowledgement cannot settle a durable question. */
+    answered(_run) { }
+    /** Add a question. A turn ending without a question leaves previous questions alone. */
     keepDecision(projectPath, id, decision) {
-        const kept = decision?.asks ? { at: decision.at, text: decision.asks.text, choices: [...decision.asks.choices] } : null;
-        const written = this.port.mark(projectPath, id, (entry) => {
-            if (JSON.stringify(entry.decision ?? null) === JSON.stringify(kept))
+        if (!decision?.asks)
+            return;
+        const question = { id: decision.id, at: decision.at, text: decision.asks.text, choices: [...decision.asks.choices] };
+        const written = this.port.mark(projectPath, id, entry => {
+            const record = readDecisions(entry);
+            if (!keepDecision(record, question))
                 return false;
-            if (kept)
-                entry.decision = kept;
-            else
-                delete entry.decision;
+            Object.assign(entry, record);
             return true;
         });
         if (!written.ok)

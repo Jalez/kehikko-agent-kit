@@ -7,6 +7,17 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.30.0 — 2026-12-22
+
+Kind: feature
+
+- Keep multiple questions per conversation across prompts, notices, turns and restarts (#63).
+  `run/decisions` reads legacy questions and records linked answers, cancellations and confirmed
+  replacements. Go to it accepts both old and individually addressed decision rows.
+- Modules adopting this release must persist both decision fields and explicitly close by id.
+  `Viewers.answered(run)` and null saves no longer dismiss questions. Permission keys still reach
+  the program.
+
 ## 0.29.1 — 2026-12-18
 
 Kind: fix
