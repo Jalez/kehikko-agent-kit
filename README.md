@@ -21,6 +21,7 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/page/sessions-core` | `useSessionsCore`, `sameListing`, `sameItems`, `holdsActivity`: the Sessions page's state (the place's list, the views, what opens, what a view says, the feed), the module's rules for a place handed in as `SessionsParts` |
 | `kehikot-agent-kit/page/place` | `placeKeys`, `spaceOf`, `samePlace`, `contextSpace`, `readSpace`, `olderKey`: a place filed under its space's instance key at any depth, older keys read as their space; `conversationPlace`, `placeOfConversation`: a conversation's place to and from the protocol's, its whole space path at every depth |
 | `kehikot-agent-kit/page/places` | `standing(host, placeKey)`: what the host said, as a place the page holds (`Standing`); `View`, `MOST_VIEWS`: the terminal views it keeps mounted; `noticeLine(placeWords, notice, canvasEpic)`: a notice as the line a panel draws |
+| `kehikot-agent-kit/page/context-controls` | React hook for the context panel, Clear confirmation and command feedback. Pass the program name and the local Clear instructions. |
 | `kehikot-agent-kit/page/conversations` | `hereWords(program, command)`, `connected`, `viewHeader`, `showStep`, `landingStep`, `MARKS`, `ago`: the conversations connected to the kehikko on screen — the bar when there are none, the View menu when there are |
 | `kehikot-agent-kit/page/footer` | `footerItems`, `FOOT`, `FooterState`, `FooterWords`, `doorsWords`, `contextLevel`, `clip`, `SAID_MS`, `WORKING`: the footer the host draws for the Sessions page (protocol 2.38.0), the program's words handed in |
 | `kehikot-agent-kit/page/sessions-page` | `SessionsPage`: the Sessions page drawn — the cover, the question, the installer, the tile, the views, the context line and the rows — from its state (`page/sessions-page-state`) |
@@ -41,6 +42,7 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/serve/folder` | `startFolder`, `resumeFolder`, `folderOf`, `inFolders`: a conversation runs in the folder the host sent, and resumes there or is refused in words |
 | `kehikot-agent-kit/serve/here` | `answerHere(id, say, port)`, `readSay`, `SAID`: the "here" command — a conversation assigned to the kehikko on screen — with the program's words, where it runs and the record passed in |
 | `kehikot-agent-kit/serve/sockets` | `serveSockets(server, port, log, options)`: the module's session socket on its own server's upgrade event, behind its gate, held by what the module passes in (needs `ws`) |
+| `kehikot-agent-kit/serve/host-place` | Ask for a session’s doors and place details with the module id and launch environment. |
 | `kehikot-agent-kit/serve/live` | `liveState`: the one live state, from what the program says and what the person did |
 | `kehikot-agent-kit/serve/names` | `saidName`, `placeName`, `sessionName`, `inboxLabel`: one conversation name |
 | `kehikot-agent-kit/serve/answer-wake` | `asleepState`, `answersQuestion`, `QuestionWakes`: a conversation waiting at its prompt on the question it asked the person is typed into for an answer to it, once per question (Jalez/kehikko#694) |
@@ -62,6 +64,7 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/run/held` | `heldNow`, `heldRun`: what a restart of the module would end now, as the host asks before it puts an update in (`GET HELD_PATH`, protocol 2.195.0): the module’s own runs, a view of a background session not counted, busy ones apart |
 | `kehikot-agent-kit/run/tool-calls` | `ToolCalls`: when each session last called a tool, for the host (protocol 2.192.0, `sessions.tools`), from the hooks the module already has |
 | `kehikot-agent-kit/run/tokens` | `Tokens`, `TokensPort`, `Guards`, `GuardsPort`, `Started`: where the session behind a token was started, its doors and folder, what it was last told, what a host is answered about it (its place, closed, facts), and its guards kept in memory and on disk |
+| `kehikot-agent-kit/run/decision-commands` | Address a question by chat code or a host-stamped Inbox reply and list its activity rows. Pass the module id to inboxDecisions and decisionRows. |
 | `kehikot-agent-kit/run/decisions` | Read, keep and close a session’s questions by id, with the evidence of each closure |
 | `kehikot-agent-kit/run/viewers` | `Viewers`, `ViewersPort`, `ViewedRun`, `SHOWING_PAGES`: who has a run on screen, the pages following along and what they show, what a person types and looks at, and putting away the runs that are done, on the module's schedule and record |
 | `kehikot-agent-kit/run/watch` | `Watch`, `WatchPort`, `Unviewed`, `Stated`, `ENGAGED_GRACE`: the background watch of what the program has running and what a restart cut off, on the module's schedule, record and transcripts |
