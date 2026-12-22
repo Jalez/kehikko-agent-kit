@@ -7,6 +7,14 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.32.0 — 2026-12-22
+Kind: feature
+
+Share the context panel controls, session door lookup and decision commands.
+Inbox replies need the host’s item stamp (protocol 2.214 or later). Older
+messages leave questions open. Modules supply their own words, id and launch
+environment.
+
 ## 0.31.0 — 2026-12-22
 
 Kind: breaking
