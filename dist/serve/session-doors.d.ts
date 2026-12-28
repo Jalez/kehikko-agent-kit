@@ -6,7 +6,9 @@ type Written = {
     ok: false;
     error: string;
 };
-interface SessionDoors {
+export interface SessionDoors {
+    validateReplacement?: boolean;
+    refreshOnDetach?: boolean;
     isId(id: string): boolean;
     readPlaceKey(key: string): NamedPlace | null;
     projectRoot(path: string | null): {
@@ -31,7 +33,7 @@ interface SessionDoors {
     };
 }
 /** Session controls for the page only. The caller must verify the page ticket before dispatch. */
-export declare function sessionDoors(method: string, path: string, query: URLSearchParams, body: Record<string, unknown> | null, { isId, readPlaceKey, projectRoot, assign, detach, theRuns }: SessionDoors): Promise<{
+export declare function sessionDoors(method: string, path: string, query: URLSearchParams, body: Record<string, unknown> | null, { validateReplacement, refreshOnDetach, isId, readPlaceKey, projectRoot, assign, detach, theRuns }: SessionDoors): Promise<{
     status: number;
     body: unknown;
 } | null>;

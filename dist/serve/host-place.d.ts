@@ -101,3 +101,16 @@ export declare function kehikkoSkillsOf(raw: unknown): KehikkoSkill[] | null;
 export declare function hostChangesOf(raw: unknown): HostChanges | null;
 /** Ask the host for a session's doors (`POST /host/place`). Null when no host answers or it refuses: the session then starts exactly as it did before. */
 export declare function hostDoors(moduleId: string, asked: DoorsAsked, options: HostOptions): Promise<SessionDoor[] | null>;
+/** Bind each module's own identity once. Read the environment at call time. */
+export declare function sessionDoors(moduleId: string, name: string, environment: () => HostOptions['env']): {
+    withOwnDoor: (doors: readonly SessionDoor[] | null, host: string | null, token: string) => SessionDoor[] | null;
+    hostOrigins: (env?: Record<string, string | undefined>) => string[];
+    launchKey: (env?: Record<string, string | undefined>) => string | null;
+    hostPlace: (asked: DoorsAsked, options?: Partial<HostOptions>) => Promise<HostPlace | null>;
+    hostDoors: (asked: DoorsAsked, options?: Partial<HostOptions>) => Promise<SessionDoor[] | null>;
+};
+export declare function serverName(name: string): string;
+/** Only the module supplies the file operation and path. */
+export declare function configRemover(remove: (file: string, options: {
+    force: true;
+}) => void): (file: string | null) => void;

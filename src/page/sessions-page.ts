@@ -28,6 +28,9 @@ export function SessionsPage<M extends PageTypes, I = unknown>(props: SessionsPa
     restartHere, notMoved, farewell, setFarewell, farewellHere, unconnected, hostCopies, startedHere, contextOf, fresh, footState,
     startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen,
   } = useSessionsPage(props)
+  const decisions = props.openedItem === undefined ? [] : (doings as readonly Parameters<import('kehikot-module-protocol/client').HostActions['activity']>[0][number][])
+    .filter(item => view?.session && item.id.startsWith(`${view.session}:decision:`) && item.question)
+    .sort((a, b) => Number(b.id === props.openedItem) - Number(a.id === props.openedItem))
   const bottom = !drawsFooter && terminal && view && !cover
   return h(
     'div',
@@ -125,6 +128,12 @@ export function SessionsPage<M extends PageTypes, I = unknown>(props: SessionsPa
           ...(footState.line ? { onCompact: () => void pressFooter(FOOT.COMPACT), onClear: () => void pressFooter(FOOT.CLEAR) } : {}),
         }),
       ),
+    terminal && !tiled && decisions.length > 0 && h('div', {
+      key: props.openedItem, className: 'max-h-24 shrink-0 overflow-auto border-b px-3 py-1 text-xs', 'aria-label': 'Pending decisions',
+    }, decisions.map(item => h('div', {
+      key: item.id, 'aria-current': item.id === props.openedItem, className: 'flex flex-wrap gap-x-2 py-1 aria-[current=true]:font-semibold',
+    }, h('code', { className: 'shrink-0 select-text' }, item.detail?.replace('In chat, type ', '')),
+    h('span', { className: 'min-w-0 break-words' }, item.question?.text)))),
     h(
       'div',
       { className: 'flex min-h-0 flex-1', hidden: !terminal || tiled },

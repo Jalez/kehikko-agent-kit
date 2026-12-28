@@ -1,3 +1,12 @@
+interface Elsewhere {
+  kind: 'interactive' | 'background' | 'other'
+  called: string
+  cwd: string
+  pid: number | null
+  since: number | null
+  name: string
+}
+import { ago } from './conversations.js'
 import { contextSpace, kehikkoOf, type Place, type SpaceStep } from './place.js'
 
 /**
@@ -199,4 +208,110 @@ export function standingWords<E>(
   }
   if (how?.leftOut?.length) return { word: words.leftOut, means: `Not given to this session: ${how.leftOut.join(' ')}` }
   return null
+}
+
+/**
+ * The views to point at the project's new folder: those of the same project (by id) still holding
+ * the old path. Only the path changes — the view, its socket and its session are kept.
+ */
+export function relinked(views: readonly View[], at: Pick<Standing, 'projectPath' | 'projectId'> | null): View[] | null {
+  if (!at?.projectId) return null
+  if (!views.some((one) => one.at.projectId === at.projectId && one.at.projectPath !== at.projectPath)) return null
+  return views.map((one) => (one.at.projectId === at.projectId && one.at.projectPath !== at.projectPath ? { ...one, at: { ...one.at, projectPath: at.projectPath } } : one))
+}
+
+/**
+ * How long a place has to be stood on before a NEW session is started for it.
+ * Picking three parts is three places on the way to the fourth, and only the
+ * last is wanted. Reopening a session that exists does not wait.
+ */
+export const SETTLE_MS = 600
+
+/** The views to let go of, least recently shown first, never the one on screen. */
+export function surplus(views: readonly View[], shown: number | null, most = MOST_VIEWS): View[] {
+  const others = views.filter((view) => view.n !== shown).sort((a, b) => a.shownAt - b.shownAt)
+  return others.slice(0, Math.max(0, views.length - most))
+}
+
+/** What a session is called where there is room for a few words, short enough to cost nothing. */
+export function brief(label: string, most = 28): string {
+  const text = label || 'New session'
+  return text.length > most ? `${text.slice(0, most - 1).trimEnd()}…` : text
+}
+
+
+function heldWhere(program: string, there: Elsewhere | null): string {
+  const process = there?.pid ? ` (process ${there.pid})` : ''
+  if (there?.kind === 'interactive') return `in a terminal or an editor${process}`
+  return `in another ${program} process${process}`
+}
+
+/** The quiet line after "Leave it": where the conversation is, and that nothing was started here. */
+export function leftSaid(program: string, label: string, there: Elsewhere | null): string {
+  const which = label ? `“${label}”` : 'This conversation'
+  return `${which} is open ${heldWhere(program, there)}. Nothing was started here.`
+}
+
+/** The two plain actions beside that line. */
+export const COPY_HERE = 'Open a copy'
+export const NEW_HERE = 'Start a new conversation'
+
+export function elsewhereWords(kindWords: (there: Elsewhere) => string, explanation: string) {
+  function whereWords(there: Elsewhere, now: number): string {
+    return [kindWords(there), there.pid ? `process ${there.pid}` : '', there.cwd ? `in ${there.cwd}` : '', there.since ? `started ${ago(there.since, now)}` : ''].filter(Boolean).join(', ')
+  }
+
+  /**
+   * The question, when a session cannot be shown because another process has
+   * it open: what is true, and that nothing has been done about it.
+   */
+  function elsewhereSaid(program: string, label: string, there: Elsewhere | null, now: number): string {
+    const which = label ? `“${label}”` : 'This conversation'
+    const where = there ? `: ${whereWords(there, now)}` : ''
+    return `${which} is already open in another ${program} process on this computer${where}. ${explanation}`
+  }
+  return { whereWords, elsewhereSaid }
+}
+
+export const LEAVE = { word: 'Leave it', means: 'Nothing is started here, and the other process is not touched.' }
+export const LEFT_OUT = 'folders left out'
+
+type NoticePlace = Pick<PlaceNotice, 'epic' | 'parts' | 'kehikko'> & { space?: readonly SpaceStep[] }
+
+/** Keep the module's place key and space spelling together for notices and navigation. */
+export function placeRules(projectKey: (project: { projectPath: string; projectId?: string | null }) => { key: string } | null, key: Parameters<typeof standing>[1], spaceName: (place: Omit<NoticePlace, 'kehikko'>) => string) {
+  /**
+   * What a project is known by on this page: its permanent id when the host sent one, else its folder
+   * (`projectKey` in the protocol). The same across a rename of the folder.
+   */
+  const projectOf = (at: { projectPath: string; projectId?: string | null }): string => projectKey(at)?.key ?? at.projectPath
+
+  /** One string for a place across projects: what a view is filed under. The same across a rename of the project's folder. */
+  const placeId = (at: { projectPath: string; projectId?: string | null; key: string }): string => `${projectOf(at)}\n${at.key}`
+
+  const placeWords = (at: NoticePlace) => {
+    const space = at.space?.length || at.epic ? spaceName({ epic: at.epic, parts: at.parts, space: at.space }) : ''
+    return [space, at.kehikko].filter(Boolean).join(' · ')
+  }
+  return {
+    standing: (host: Parameters<typeof standing>[0]) => standing(host, key),
+    projectOf, placeId, placeWords,
+    noticeLine: (notice: Parameters<typeof noticeLine>[1], canvasEpic: string | null) => noticeLine(placeWords, notice, canvasEpic),
+  }
+}
+
+/** How a process holding the conversation is identified. */
+export function processKind(interactive: string) {
+  return (there: Pick<Elsewhere, 'kind' | 'called'>): string => {
+    if (there.kind === 'background') return 'a background session'
+    if (there.kind === 'interactive') return interactive
+    return there.called ? `a “${there.called}” session` : 'a session of another kind'
+  }
+}
+
+export function unlockedCopy(program: string) {
+  return {
+    word: 'Open it here anyway',
+    means: `${program} keeps no lock on a conversation, so it opens here too, in a second process beside the other one. Use one of the two at a time.`,
+  }
 }

@@ -71,3 +71,19 @@ export interface SocketRuns<R extends object, O extends object> {
 }
 /** The adapter checks tickets and chooses installation or launch. */
 export declare function hold<R extends object, O extends object>(ws: HeldSocket, runs: SocketRuns<R, O>, log: (line: string) => void): Holder;
+import type { RunSockets } from 'kehikot-module-protocol/run';
+type SocketLog = (line: string) => void;
+/** Both servers resolve the process's runs at startup. Each connection keeps its
+ * own admission state and uses the module's opening callback. */
+export declare function sessionServers<R extends object, O extends object, T extends Pick<SocketRuns<R, O>, 'detach' | 'type' | 'look' | 'command' | 'resize'> & {
+    port: () => number | null;
+}>(name: string, path: string, gate: SocketOptions['gate'], runsFor: (log: SocketLog) => T, opening: SocketRuns<R, O>['opening'], open: (runs: T, said: O, viewer: Viewer) => ReturnType<SocketRuns<R, O>['open']>): {
+    serveSessions(server: Upgradable, port: number, log: SocketLog): void;
+    sessionSockets(port: () => number, log: SocketLog): {
+        sockets: RunSockets<{
+            held: Holder | null;
+        }>;
+        listening: (port: number) => void;
+    };
+};
+export {};

@@ -110,4 +110,73 @@ export declare function readSay(say: string): {
  * person — always starting with `SAID`. Nothing is written unless it says "Assigned".
  */
 export declare function answerHere<P extends HerePlace, E extends HereEntry, R extends HereRecord<E>>(id: string, say: string, port: HerePort<P, E, R>): Promise<string>;
+type Found = {
+    file: string | null;
+};
+type Running = {
+    known: false;
+} | {
+    known: true;
+    active: readonly {
+        session: string;
+        cwd?: string | null;
+    }[];
+};
+export interface HereNeeds<Program, Showing, Env> {
+    program: Program;
+    showingIn(projectPath: string): Showing[];
+    knownProjects(): string[];
+    hostHas(folder: string): Promise<boolean | null>;
+    told(projectPath: string, assigned?: {
+        key: string;
+        session: string;
+    }): void;
+    env?: Env;
+}
+/** Undefined means the list was unavailable. A known list without this session is a refusal. */
+export declare function runningFolder<Env>(id: string, found: Found, needs: {
+    program: {
+        supports(file: string): Promise<{
+            lists: boolean;
+        }>;
+        active(file: string, env?: Env): Promise<Running>;
+    };
+    env?: Env;
+}): Promise<{
+    folder: string;
+    via: "running";
+} | null | undefined>;
+export declare function recordedFolder<Env>(id: string, needs: {
+    program: {
+        find(env?: Env): Found;
+        supports(file: string): Promise<{
+            lists: boolean;
+        }>;
+        active(file: string, env?: Env): Promise<Running>;
+    };
+    env?: Env;
+    knownProjects(): string[];
+}, folderOfRecord: (id: string, env?: Env) => Promise<string | null>): Promise<{
+    folder: string;
+    via: "running";
+} | {
+    folder: string;
+    via: "record";
+} | null>;
+/** Bind the command to the calling module's own record and place key. */
+export declare function moduleHere<P extends HerePlace, E extends HereEntry, R extends HereRecord<E>>(id: string, say: string, needs: Pick<HerePort<P, E, R>, 'showingIn' | 'hostHas' | 'told'> & {
+    program: {
+        isId(id: string): boolean;
+    };
+}, port: Pick<HerePort<P, E, R>, 'words' | 'where' | 'placeOf' | 'placeKey' | 'placeSpace'> & {
+    module: string;
+    freshToken(): string;
+    projectIdAt(project: string): string | null | Promise<string | null>;
+    rememberPlaced(token: string, project: string): void;
+    record: Pick<HerePort<P, E, R>, 'projectRoot' | 'readPlaces' | 'homeOf' | 'ownOf' | 'isDetached' | 'assign' | 'disconnect'> & {
+        tokenFor(project: string, id: string, fresh: () => string): string | null;
+    };
+}): Promise<string>;
+/** Standard wording for programs that can list running conversations. */
+export declare function hereWords(command: string, program: string, article: 'a' | 'an', container?: string): HereWords;
 export {};

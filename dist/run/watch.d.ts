@@ -388,3 +388,30 @@ export declare class Watch<R extends WatchedRun, P extends WatchRecord> {
     /** The projects this server has been told of (by a page, an open or a report), resolved. */
     knownProjects(): string[];
 }
+/** Standard background watch for modules that follow recorded session heads. */
+export declare function sessionWatch<R extends WatchedRun, P extends WatchRecord, S extends {
+    id: string;
+}>(port: Omit<WatchPort<R, P>, 'schedule' | 'followed' | 'say' | 'heads' | 'located' | 'settled' | 'rows' | 'runs' | 'statedOf'> & {
+    runs: ReadonlyMap<string, R>;
+    followers: ReadonlySet<{
+        state(stated: Stated): void;
+    }>;
+    toldAdopted: {
+        delete(session: string): void;
+    };
+    stated: ReadonlyMap<string, {
+        state: State;
+        since: number;
+    }>;
+    program: {
+        find(): {
+            file: string | null;
+        };
+        settled(project: string, id: string, wait: number): Promise<string | null>;
+        sessions(project: string, ids: string[]): Promise<S[]>;
+    };
+    headOf(id: string, records: ReadonlyMap<string, S>, live: ReadonlySet<string>): string;
+    learnTitles(record: P, project: string): void;
+    titles: ReadonlyMap<string, string>;
+    recordRows(record: P, project: string, now: number, titles: ReadonlyMap<string, string>): ActivityRow[];
+}): WatchPort<R, P>;

@@ -202,3 +202,17 @@ export function footerItems(state, words) {
     }
     return items;
 }
+export function sessionFooter(words) {
+    return {
+        footerWords: words,
+        sessionItem: (session) => sessionItem(session, words.marks),
+        footerItems: (state) => footerItems(state, words),
+    };
+}
+/** The common command descriptions for programs using /compact and /clear. */
+export function commandWords(program) {
+    return {
+        COMPACT_MEANS: `Compact: ${program}’s own /compact, typed at the prompt — the conversation so far is summarised, and the window holds the summary.`,
+        CLEAR_MEANS: `Clear: ${program}’s own /clear, typed at the prompt — a new conversation starts here. This one is kept and can be reopened.`,
+    };
+}

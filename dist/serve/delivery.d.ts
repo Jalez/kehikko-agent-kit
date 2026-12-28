@@ -54,4 +54,60 @@ export declare function deliveriesOf(list: () => DeliverySession[], projectOf: (
     /** The projects that have a loop, for tests. */
     projects: () => string[];
 };
+import type { QuestionWakes, JobSaid } from './answer-wake.js';
+import type { DeliveryState } from 'kehikot-module-protocol';
+interface DeliveryRun {
+    what: string;
+    ended: boolean;
+    rested: boolean;
+    id: string;
+    settled: string | null;
+    projectPath: string;
+    token: string | null;
+    joined: unknown;
+    owned: boolean;
+}
+interface RecordedSession {
+    token?: string;
+    ignored?: unknown;
+    added: string;
+    lastActive?: string | null;
+    decision?: {
+        at: number;
+    };
+    background?: boolean;
+}
+/** Reserve every live identity before testing eligibility. A refused run must never
+ * reappear as an asleep conversation under an alias. */
+export declare function deliverySessions<R extends DeliveryRun, P extends {
+    sessions: Record<string, RecordedSession>;
+}, A>(port: {
+    runs: Iterable<R>;
+    held: Set<string>;
+    reserve?(run: R, held: Set<string>): void;
+    eligible(run: R, key: string): boolean;
+    listed?(key: string, project: string): void;
+    state(run: R): DeliveryState;
+    wakeHeld?(run: R): boolean;
+    settings(project: string): {
+        wakeOnMessages: boolean;
+        actOnMessages: boolean;
+    };
+    projects: Iterable<string>;
+    read(project: string): {
+        ok: true;
+        value: P;
+    } | {
+        ok: false;
+    };
+    place(record: P, id: string): A | null;
+    asleep: {
+        clear(): void;
+    };
+    remember(id: string, project: string, at: A, entry: RecordedSession): void;
+    answersOnly: Set<string>;
+    wakes: QuestionWakes;
+    unviewed: ReadonlyMap<string, JobSaid>;
+    since(): number;
+}): DeliverySession[];
 export {};

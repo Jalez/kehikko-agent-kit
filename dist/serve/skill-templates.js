@@ -1,0 +1,132 @@
+import { skillPath, skillTextIssue } from 'kehikot-module-protocol';
+import { askedHosts, launchSecretFile, originFor, preferred } from 'kehikot-module-protocol/serve';
+export const ORIGIN_SLOT = '{{origin}}';
+export const VERSION_SLOT = '{{version}}';
+/**
+ * Where the host's launch key file goes (protocol 2.152.0, `launchSecretFile`): curl
+ * reads the key from it into its `Authorization` header (`--variable`/`--expand-header`), so a
+ * conversation Kehikot did not start can still reach this module's doors, and the key is never in the
+ * skill, in argv, or printed. The file is the host's, 0600; nothing here reads or copies it.
+ */
+export const LAUNCH_KEY_SLOT = '{{launchKey}}';
+/** The launch key file of the host this module answers to: the one that started it, else the first it would ask. */
+export function launchKeyFile(env) {
+    const file = launchSecretFile(askedHosts(env)[0], env);
+    /* The path sits in single quotes in the skill: one that holds a quote is left out (curl then says it cannot read it). */
+    return file && !file.includes("'") ? file : '';
+}
+const LOOPBACK_ORIGIN = /^http:\/\/127\.0\.0\.1:\d{1,5}$/;
+export function loopbackOrigin(origin) {
+    if (!LOOPBACK_ORIGIN.test(origin))
+        throw new Error(`not a loopback origin: ${JSON.stringify(origin)}`);
+    return origin;
+}
+function initialOrigin(port) {
+    return originFor(preferred(port));
+}
+export function hereSkill(port, summary, options) {
+    return skillTemplates({ ...options, port, offered: [{ name: 'kehikot-here', summary }] });
+}
+export function skillTemplates({ port, onOrigin, offered, read, sha256, launchKey }) {
+    let served = initialOrigin(port);
+    const servedOrigin = () => served;
+    function serveFrom(origin) {
+        served = loopbackOrigin(origin);
+        onOrigin(served);
+    }
+    function skillTemplate(name) {
+        if (!offered.some((one) => one.name === name))
+            return null;
+        return read(name);
+    }
+    function fill(template, origin, key = launchKey?.()) {
+        const addressed = template.replaceAll(ORIGIN_SLOT, origin);
+        const placed = launchKey ? addressed.replaceAll(LAUNCH_KEY_SLOT, key ?? '') : addressed;
+        const version = sha256(placed).slice(0, 12);
+        return { text: placed.replaceAll(VERSION_SLOT, version), version };
+    }
+    function skillText(name, origin = served) {
+        const template = skillTemplate(name);
+        return template === null ? null : fill(template, origin).text;
+    }
+    function skillDeclarations(origin = served) {
+        return offered.map((one) => ({ name: one.name, summary: one.summary, version: fill(skillTemplate(one.name), origin).version }));
+    }
+    function skillAt(path) {
+        for (const one of offered) {
+            if (skillPath(one.name) !== path)
+                continue;
+            const text = skillText(one.name);
+            if (text === null || skillTextIssue(text, one.name))
+                return null;
+            return { name: one.name, text };
+        }
+        return null;
+    }
+    const isSkillPath = (path) => offered.some((one) => skillPath(one.name) === path);
+    return { servedOrigin, serveFrom, skillTemplate, fill, skillText, skillDeclarations, skillAt, isSkillPath };
+}
+export const FRONT = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
+/** The front matter's simple `key: value` lines; a quoted value is unquoted. */
+export function frontOf(text) {
+    const match = FRONT.exec(text);
+    const fields = new Map();
+    if (!match)
+        return { fields, body: text };
+    for (const raw of match[1].split(/\r?\n/)) {
+        const said = /^([A-Za-z][A-Za-z0-9_-]*)\s*:\s*(.*)$/.exec(raw);
+        if (!said)
+            continue;
+        let value = said[2].trim();
+        if (value.startsWith('"') && value.endsWith('"') && value.length > 1) {
+            try {
+                value = JSON.parse(value);
+            }
+            catch {
+                value = value.slice(1, -1);
+            }
+        }
+        else if (value.startsWith("'") && value.endsWith("'") && value.length > 1)
+            value = value.slice(1, -1).replaceAll("''", "'");
+        fields.set(said[1].toLowerCase(), value);
+    }
+    return { fields, body: text.slice(match[0].length) };
+}
+/** A YAML double-quoted scalar. */
+const yamlString = (text) => JSON.stringify(text.replace(/[\r\n]+/g, ' '));
+const LOADED_COMMAND = /^!`([^`]+)`\s*$/gm;
+export function convertSkill(text, name, guidance) {
+    const { fields, body } = frontOf(text);
+    const implicit = !guidance.personOnly && fields.get('disable-model-invocation')?.toLowerCase() !== 'true';
+    const own = guidance.rewrite ?? (value => value);
+    const invocation = guidance.invocation ?? '/' + name;
+    const description = own(fields.get('description') ?? '').slice(0, 1000);
+    const session = body.includes(guidance.sessionSlot);
+    let said = own(body).replaceAll(guidance.sessionSlot, guidance.session);
+    let commands = 0;
+    said = said.replace(LOADED_COMMAND, (_line, command) => {
+        commands += 1;
+        return [
+            guidance.command,
+            '',
+            '```sh',
+            command,
+            '```',
+        ].join('\n');
+    });
+    const notes = [];
+    if (said.includes('$ARGUMENTS'))
+        notes.push(`\`$ARGUMENTS\` below is whatever the person wrote after \`${invocation}\` (nothing, when they wrote nothing). Put their words in its place, quoted for the shell, in any command you run from this skill.`);
+    if (commands)
+        notes.push(`A fenced command that says to run it first stands where ${guidance.source} would have put its output: run it, then read on.`);
+    if (session && guidance.missingSession)
+        notes.push(guidance.missingSession);
+    if (!implicit)
+        notes.push(`Only the person runs this skill, by typing \`${invocation}\`. Never use it on your own.`);
+    return formatSkill({ name, description, implicit }, guidance.provider, said, notes, guidance.disableInFront);
+}
+export function formatSkill({ name, description, implicit }, provider, said, notes, disableInFront = false) {
+    const front = ['---', `name: ${name}`, `description: ${yamlString(description)}`, ...(!disableInFront || implicit ? [] : ['disable-model-invocation: true']), '---', ''].join('\n');
+    const note = notes.length ? `> For ${provider}: ${notes.join(' ')}\n\n` : '';
+    return { name, description, implicit, text: `${front}${note}${said.replace(/^\s*\n/, '')}` };
+}

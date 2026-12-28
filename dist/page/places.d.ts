@@ -1,3 +1,11 @@
+interface Elsewhere {
+    kind: 'interactive' | 'background' | 'other';
+    called: string;
+    cwd: string;
+    pid: number | null;
+    since: number | null;
+    name: string;
+}
 import { type Place, type SpaceStep } from './place.js';
 /**
  * A place as the page of an agent module holds it, what the views it keeps mounted are, and a notice as the
@@ -142,3 +150,71 @@ export declare function standingWords<E>(how: OpenedHow<E> | undefined, program:
     word: string;
     means: string;
 } | null;
+/**
+ * The views to point at the project's new folder: those of the same project (by id) still holding
+ * the old path. Only the path changes — the view, its socket and its session are kept.
+ */
+export declare function relinked(views: readonly View[], at: Pick<Standing, 'projectPath' | 'projectId'> | null): View[] | null;
+/**
+ * How long a place has to be stood on before a NEW session is started for it.
+ * Picking three parts is three places on the way to the fourth, and only the
+ * last is wanted. Reopening a session that exists does not wait.
+ */
+export declare const SETTLE_MS = 600;
+/** The views to let go of, least recently shown first, never the one on screen. */
+export declare function surplus(views: readonly View[], shown: number | null, most?: number): View[];
+/** What a session is called where there is room for a few words, short enough to cost nothing. */
+export declare function brief(label: string, most?: number): string;
+/** The quiet line after "Leave it": where the conversation is, and that nothing was started here. */
+export declare function leftSaid(program: string, label: string, there: Elsewhere | null): string;
+/** The two plain actions beside that line. */
+export declare const COPY_HERE = "Open a copy";
+export declare const NEW_HERE = "Start a new conversation";
+export declare function elsewhereWords(kindWords: (there: Elsewhere) => string, explanation: string): {
+    whereWords: (there: Elsewhere, now: number) => string;
+    elsewhereSaid: (program: string, label: string, there: Elsewhere | null, now: number) => string;
+};
+export declare const LEAVE: {
+    word: string;
+    means: string;
+};
+export declare const LEFT_OUT = "folders left out";
+type NoticePlace = Pick<PlaceNotice, 'epic' | 'parts' | 'kehikko'> & {
+    space?: readonly SpaceStep[];
+};
+/** Keep the module's place key and space spelling together for notices and navigation. */
+export declare function placeRules(projectKey: (project: {
+    projectPath: string;
+    projectId?: string | null;
+}) => {
+    key: string;
+} | null, key: Parameters<typeof standing>[1], spaceName: (place: Omit<NoticePlace, 'kehikko'>) => string): {
+    standing: (host: Parameters<typeof standing>[0]) => Standing | null;
+    projectOf: (at: {
+        projectPath: string;
+        projectId?: string | null;
+    }) => string;
+    placeId: (at: {
+        projectPath: string;
+        projectId?: string | null;
+        key: string;
+    }) => string;
+    placeWords: (at: NoticePlace) => string;
+    noticeLine: (notice: Parameters<typeof noticeLine>[1], canvasEpic: string | null) => {
+        epic: string;
+        message: string;
+        level: "attention" | "done";
+        place?: {
+            epic: string;
+            parts?: string[];
+            kehikko?: string;
+        };
+    } | null;
+};
+/** How a process holding the conversation is identified. */
+export declare function processKind(interactive: string): (there: Pick<Elsewhere, "kind" | "called">) => string;
+export declare function unlockedCopy(program: string): {
+    word: string;
+    means: string;
+};
+export {};

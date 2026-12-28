@@ -3,6 +3,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import { SearchAddon } from '@xterm/addon-search';
 import { Terminal } from '@xterm/xterm';
 import { NOT_COVERED, probeServer, ticket } from 'kehikot-module-protocol/client';
+export { findSlot } from 'kehikot-module-protocol/client/find';
 import { xtermFind } from 'kehikot-module-protocol/client/find';
 import { typedByPerson } from './input.js';
 import { useKeepLast } from './keep-last.js';
@@ -517,4 +518,12 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
             className: 'pointer-events-none absolute inset-x-0 top-0 bg-amber-100 px-2 py-0.5 text-[11px] text-amber-900 dark:bg-amber-950 dark:text-amber-100',
         }, RECONNECTING)
         : null);
+}
+/** A task lookup can lack the optional project identity and kehikko name. */
+export function taskTarget(at, session) {
+    return {
+        what: 'session', projectPath: at.projectPath, session,
+        ...(at.projectId ? { projectId: at.projectId } : {}),
+        place: { epic: at.place.epic, parts: at.place.parts, kehikko: at.place.kehikko, kehikkoName: at.place.kehikkoName ?? '' },
+    };
 }

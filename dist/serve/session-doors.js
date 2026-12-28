@@ -1,7 +1,7 @@
 const ok = (body) => ({ status: 200, body });
 const bad = (error, status = 400) => ({ status, body: { ok: false, error } });
 /** Session controls for the page only. The caller must verify the page ticket before dispatch. */
-export async function sessionDoors(method, path, query, body, { isId, readPlaceKey, projectRoot, assign, detach, theRuns }) {
+export async function sessionDoors(method, path, query, body, { validateReplacement, refreshOnDetach, isId, readPlaceKey, projectRoot, assign, detach, theRuns }) {
     /* End a running session, because a person chose that one. Never asked OF a
        person: nothing is refused for want of one being ended (see live.ts). */
     if (path === '/api/end' && method === 'POST') {
@@ -30,6 +30,10 @@ export async function sessionDoors(method, path, query, body, { isId, readPlaceK
         if (!place)
             return bad('that is not a place');
         const names = (typeof body?.names === 'object' && body.names !== null ? body.names : {});
+        const replace = body?.replace;
+        if (validateReplacement && replace !== undefined && (!Array.isArray(replace) || body?.own !== true || !replace.every(one => typeof one === 'string' && isId(one)))) {
+            return bad('Invalid conversations to replace.');
+        }
         const written = assign(typeof body?.projectPath === 'string' ? body.projectPath : null, { ...place, ...(typeof names.kehikko === 'string' ? { kehikkoName: names.kehikko.slice(0, 120) } : {}) }, id, { own: body?.own === true, ...(Array.isArray(body?.replace) ? { replace: body.replace } : {}) });
         if (written.ok)
             theRuns().recorded();
@@ -78,6 +82,8 @@ export async function sessionDoors(method, path, query, body, { isId, readPlaceK
         if (!isId(id))
             return bad('that is not a session id');
         const written = detach(typeof body?.projectPath === 'string' ? body.projectPath : null, key, id);
+        if (refreshOnDetach && written.ok)
+            theRuns().recorded();
         return written.ok ? ok({ ok: true }) : bad(written.error);
     }
     return null;
