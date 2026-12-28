@@ -7,6 +7,14 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.37.1 — 2026-12-28
+
+Kind: fix
+
+Keep and Detach now ask for confirmation inside the module and show errors
+there, including when the host blocks browser dialogs. Changing places or
+attachments cancels the pending choice.
+
 ## 0.37.0 — 2026-12-28
 
 Kind: feature

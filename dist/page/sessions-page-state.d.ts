@@ -129,6 +129,13 @@ export declare function useSessionsPage<M extends PageTypes, I = unknown>(props:
         } | null;
     };
     makeOwn: (session: string) => void;
+    requestDetach: (session: string) => void;
+    prompt: import("react").DetailedReactHTMLElement<{
+        role: "group";
+        'aria-label': string;
+        className: string;
+        onKeyDown: (event: React.KeyboardEvent) => void;
+    }, HTMLElement> | null;
     contextOf: (session: string) => M["context"] | null;
     fresh: boolean;
     footState: FooterState<M["context"]>;
