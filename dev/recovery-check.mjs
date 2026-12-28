@@ -4,15 +4,18 @@ import assert from 'node:assert/strict'
 const fixture = `
 import React from 'react'
 import {createRoot} from 'react-dom/client'
-import {AttachmentChoices} from './src/page/others-here.ts'
+import {AttachmentChoices, DetachRows} from './src/page/others-here.ts'
 const root = createRoot(document.body)
 window.calls = []
 window.show = (place, attached) => root.render(<AttachmentChoices place={place}
  listing={{attached,sessions:[{id:'a', label:'First'},{id:'b',label:'Second'}]}}
  keep={async id=>{
    calls.push([place,id,attached])
-   throw Error('Listing changed')
+   if (calls.length === 1) throw Error('Listing changed')
  }}/>)
+window.detach = () => root.render(<DetachRows listing={{attached:['lost'],sessions:[]}}
+ Button={({onClick,children})=><button onClick={onClick}>{children}</button>}
+ detach={async id=>{calls.push(id);throw Error('Detach refused')}}/>)
 show('here',['a','b'])
 `
 const build = await Bun.build({
@@ -52,4 +55,13 @@ try {
   await keep.click()
   assert.match(await frame.getByRole("alert").innerText(),/Listing changed/)
   assert.deepEqual(await frame.evaluate(()=>calls), [["there","a",["a","b","gone"]]])
+  await keep.click()
+  await keep.waitFor({state:'detached'})
+  assert.equal(await frame.evaluate(()=>calls.length), 2)
+  await frame.evaluate(()=>detach())
+  await frame.getByRole('button',{name:'Detach',exact:true}).click()
+  assert.equal(await frame.evaluate(()=>calls.length), 2)
+  await frame.getByRole('button',{name:'Detach lost'}).click()
+  assert.match(await frame.getByRole('alert').innerText(),/Detach refused/)
+  assert.equal(await frame.evaluate(()=>calls[2]), 'lost')
 } finally { await browser.close() }

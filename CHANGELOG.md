@@ -13,7 +13,9 @@ Kind: fix
 
 Keep and Detach now ask for confirmation inside the module and show errors
 there, including when the host blocks browser dialogs. Changing places or
-attachments cancels the pending choice.
+attachments cancels the pending choice. When the current and own conversation
+agree on a personal chat with an explicit home, historical tasks at that home
+no longer block its restore. Their history and pending questions stay in place.
 
 ## 0.37.0 — 2026-12-28
 

@@ -15,12 +15,22 @@ export class AttachmentConflict extends Error {
 export function attachedIds(record, key) {
     if (!Object.hasOwn(record.places, key))
         return [];
-    return [...new Set(record.places[key].sessions)].filter((id) => {
+    const place = record.places[key];
+    const ids = [...new Set(place.sessions)].filter((id) => {
         const entry = Object.hasOwn(record.sessions, id) ? record.sessions[id] : undefined;
         if (entry?.detached || entry?.cleared || entry?.ignored)
             return false;
         return entry?.home ? entry.home === key : !entry?.task && !ambiguousHome(record, id);
     });
+    // A run can share a home without competing for the personal conversation.
+    // Never infer an owner from recency, a legacy listing or a promoted task.
+    const owner = place.own;
+    if (ids.length > 1 && owner && owner === place.current && ids.includes(owner) &&
+        Object.hasOwn(record.sessions, owner) && record.sessions[owner]?.home === key &&
+        !record.sessions[owner]?.task && ids.every(id => id === owner ||
+        (record.sessions[id]?.task === true && !record.sessions[id]?.kept)))
+        return [owner];
+    return ids;
 }
 export function assertAvailable(record, key, id) {
     if (record.starting?.[key] || ambiguousHome(record, id) || attachedIds(record, key).some((other) => other !== id))

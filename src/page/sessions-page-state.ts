@@ -248,7 +248,7 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
   }
   const opens = here ? parts.decide(here) : null
   const others = here && api.deleteOther && (here.attached?.length ?? 0) <= 1
-    ? (parts.connected(here) as readonly PageRow[]).filter(one => !here.attached?.includes(one.id) && one.id !== (opens?.do === 'open' ? opens.session : null)).map(one => ({
+    ? (parts.connected(here) as readonly PageRow[]).filter(one => !one.task && !here.attached?.includes(one.id) && one.id !== (opens?.do === 'open' ? opens.session : null)).map(one => ({
         id: one.id,
         title: one.label,
         detail: [one.origin, optionDetail(one, Date.now())].filter(Boolean).join(' · '),

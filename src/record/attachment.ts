@@ -2,7 +2,10 @@ import { PLACE_TOKEN } from 'kehikot-module-protocol'
 import { listedAt } from './reads.js'
 import type { BelongRecord } from './belong.js'
 
-type AttachmentRecord = Pick<BelongRecord, 'sessions'> & { places: Record<string, { sessions: string[] }> }
+type AttachmentRecord = {
+  sessions: Record<string, BelongRecord['sessions'][string] & { kept?: true }>
+  places: Record<string, { sessions: string[]; own?: string; current?: string }>
+}
 
 export function ambiguousHome(record: AttachmentRecord, id: string): boolean {
   const entry = Object.hasOwn(record.sessions, id) ? record.sessions[id] : undefined
@@ -20,11 +23,20 @@ export class AttachmentConflict extends Error {
  * when another chat was viewed more recently. */
 export function attachedIds(record: AttachmentRecord, key: string): string[] {
   if (!Object.hasOwn(record.places, key)) return []
-  return [...new Set(record.places[key]!.sessions)].filter((id) => {
+  const place = record.places[key]!
+  const ids = [...new Set(place.sessions)].filter((id) => {
     const entry = Object.hasOwn(record.sessions, id) ? record.sessions[id] : undefined
     if (entry?.detached || entry?.cleared || entry?.ignored) return false
     return entry?.home ? entry.home === key : !entry?.task && !ambiguousHome(record, id)
   })
+  // A run can share a home without competing for the personal conversation.
+  // Never infer an owner from recency, a legacy listing or a promoted task.
+  const owner = place.own
+  if (ids.length > 1 && owner && owner === place.current && ids.includes(owner) &&
+      Object.hasOwn(record.sessions, owner) && record.sessions[owner]?.home === key &&
+      !record.sessions[owner]?.task && ids.every(id => id === owner ||
+        (record.sessions[id]?.task === true && !record.sessions[id]?.kept))) return [owner]
+  return ids
 }
 
 export function assertAvailable(record: BelongRecord, key: string, id: string): void {
