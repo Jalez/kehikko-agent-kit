@@ -1,6 +1,6 @@
 {
   "name": "kehikot-agent-kit",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "private": true,
   "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
   "license": "MIT",
@@ -9,6 +9,10 @@
     "./page/answers": {
       "types": "./dist/page/answers.d.ts",
       "default": "./dist/page/answers.js"
+    },
+    "./page/context-controls": {
+      "types": "./dist/page/context-controls.d.ts",
+      "default": "./dist/page/context-controls.js"
     },
     "./page/conversations": {
       "types": "./dist/page/conversations.d.ts",
@@ -178,6 +182,10 @@
       "types": "./dist/run/tokens.d.ts",
       "default": "./dist/run/tokens.js"
     },
+    "./run/decision-commands": {
+      "types": "./dist/run/decision-commands.d.ts",
+      "default": "./dist/run/decision-commands.js"
+    },
     "./run/decisions": {
       "types": "./dist/run/decisions.d.ts",
       "default": "./dist/run/decisions.js"
@@ -213,6 +221,10 @@
     "./serve/sockets": {
       "types": "./dist/serve/sockets.d.ts",
       "default": "./dist/serve/sockets.js"
+    },
+    "./serve/host-place": {
+      "types": "./dist/serve/host-place.d.ts",
+      "default": "./dist/serve/host-place.js"
     },
     "./serve/live": {
       "types": "./dist/serve/live.d.ts",
