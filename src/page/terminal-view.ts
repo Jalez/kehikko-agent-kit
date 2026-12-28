@@ -1,4 +1,4 @@
-import { createElement as h, useEffect, useRef, useState, type MutableRefObject } from 'react'
+import { createElement as h, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react'
 import { FitAddon } from '@xterm/addon-fit'
 import { SearchAddon } from '@xterm/addon-search'
 import { Terminal } from '@xterm/xterm'
@@ -162,7 +162,7 @@ export interface TerminalViewProps<S extends SaidTyped = SaidTyped, C extends st
    * 2.58.0): pasted as the emulator pastes, then Enter a moment later, on the socket the person's keys
    * go through. Given only to the view on screen. False when the socket is not open.
    */
-  typer?: MutableRefObject<((text: string) => boolean) | null>
+  typer?: MutableRefObject<((text: string, current?: () => boolean, finish?: (sent: boolean) => void) => boolean) | null>
   /**
    * Whether this is the view on screen. The others are hidden by the parent and keep following — their
    * socket stays open, and what the program prints is held, not drawn (`kehikot-agent-kit/page/held-output`),
@@ -222,6 +222,8 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
   start.current = target
   const holder = useRef<HTMLDivElement>(null)
   const term = useRef<Terminal | null>(null)
+  const replying = useRef(false)
+  const inputVersion = useRef(0)
   const line = useRef<WebSocket | null>(null)
   const looking = useRef(watched)
   looking.current = watched
@@ -451,6 +453,7 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
     const typing = terminal.onData((data: string) => {
       /* Everything is sent on: the program's questions have to be answered.
          Only what a person typed says the view holds something. */
+      inputVersion.current++
       if (!typed && typedByPerson(data)) {
         typed = true
         said.current?.({ typed: true } as S)
@@ -584,15 +587,21 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
   }, [finder])
 
   /* The tile's Answer: the words pasted as a person's paste is, and Enter after it, as Compact is typed. */
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!typer) return
-    const type = (text: string) => {
+    const type = (text: string, current?: () => boolean, finish?: (sent: boolean) => void) => {
       const live = line.current
       const emulator = term.current
-      if (!live || live.readyState !== WebSocket.OPEN || !emulator) return false
+      if (replying.current || !live || live.readyState !== WebSocket.OPEN || !emulator) return false
+      replying.current = !!current
       emulator.paste(text)
+      const version = inputVersion.current
       setTimeout(() => {
-        if (line.current === live && live.readyState === WebSocket.OPEN) live.send(JSON.stringify({ d: '\r' }))
+        const ok = line.current === live && live.readyState === WebSocket.OPEN &&
+          (!current || (current() && typer.current === type && version === inputVersion.current))
+        if (ok) live.send(JSON.stringify({ d: '\r' }))
+        replying.current = false
+        finish?.(ok)
       }, ENTER_AFTER_MS)
       return true
     }

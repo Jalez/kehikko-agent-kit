@@ -73,3 +73,56 @@ test('after restart a placeless task stays listed without taking ownership of ro
   expect(records.homeOf(read(), 'task')).toBeNull()
   expect(records.ownOf(read(), key)).toBeNull()
 })
+
+test('removing a stale detached listing preserves history and cannot disconnect a moved owner', () => {
+  const other = placeKeys(moduleId).placeKey({ ...place, epic: 'elsewhere' })
+  const value = tidy({
+    places: { [key]: { sessions: ['old', 'moved'], current: 'old' }, [other]: { sessions: ['moved'] } },
+    sessions: { old: { detached: 'then', label: 'Saved' }, moved: { home: other } },
+  })
+  const records = sessionRecords(moduleId, {
+    readPlaces: () => ({ ok: true, value }),
+    change(_, edit, durable): Result<Places> {
+      expect(durable).toBe(true)
+      edit(value)
+      return { ok: true, value }
+    },
+  })
+  const history = structuredClone(value.sessions)
+  expect(records.detach('/project', key, 'old').ok).toBe(true)
+  expect(value.places[key]?.current).toBeUndefined()
+  expect(records.sessionsAt(value, key)).toEqual(['moved'])
+  expect(() => records.detach('/project', key, 'moved')).toThrow('attached conversation')
+  expect(value.sessions).toEqual(history)
+  expect(records.ownOf(value, other)).toBe('moved')
+})
+
+test('Root waits for a choice even with a current owner, then keeps the other task history and rejects stale choices', () => {
+  const value = tidy({
+    places: { [key]: { sessions: ['A', 'B'], own: 'B', current: 'B' } },
+    sessions: {
+      A: { home: key, task: true, label: 'Root', token, stated: { state: 'needs-you', since: 1 } },
+      B: { home: key, label: 'Root' },
+    },
+  })
+  const records = sessionRecords(moduleId, {
+    readPlaces: () => ({ ok: true, value }),
+    change(_, edit, durable): Result<Places> {
+      expect(durable).toBe(true)
+      edit(value)
+      return { ok: true, value }
+    },
+  })
+  expect(records.ownOf(value, key)).toBeNull()
+  const choose = (id: string) => records.assign('/project', place, id, { own: true, replace: ['A', 'B'] })
+  expect(choose('B').ok).toBe(true)
+  const saved = JSON.stringify(writtenPlaces(value))
+  expect(() => choose('A')).toThrow('attached conversation')
+  expect(JSON.stringify(writtenPlaces(value))).toBe(saved)
+  const reopened = tidy(JSON.parse(saved))
+  expect(records.ownOf(reopened, key)).toBe('B')
+  expect(records.sessionsAt(reopened, key)).toEqual(['B'])
+  expect(reopened.sessions.A).toMatchObject({ task: true, label: 'Root', token, stated: { state: 'needs-you', since: 1 } })
+  expect(reopened.sessions.A?.detached).toBeTruthy()
+  expect(records.homeOf(reopened, 'A')).toBeNull()
+})

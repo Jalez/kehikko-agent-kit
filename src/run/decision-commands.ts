@@ -19,7 +19,7 @@ export function chatDecision(record: DecisionRecord, prompt: string, at: number)
   const [, action, code, rest] = match
   const pending = pendingDecisions(record)
   const find = (value: string | undefined) => pending.find(one => replyCode(record, one) === value)
-  const question = find(code)
+  const question = (action === 'reply' && pending.find(one => one.id === code)) || find(code)
   if (!question) return null
   const next = action === 'supersede' && find(rest)
   const changed = action === 'cancel'

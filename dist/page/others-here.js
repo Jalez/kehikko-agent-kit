@@ -39,3 +39,59 @@ export function OthersHere({ others, Button, ask, onOpen }) {
             : null)))
         : null);
 }
+/** Only a successful detach may change the remembered session or the view. */
+export function detachmentFor(at, detach, detached) {
+    return async (session) => {
+        if (!at)
+            throw new Error('No place selected.');
+        await detach(at.projectPath, at.key, session);
+        detached(session);
+    };
+}
+/** Even an attachment with no local row must be removable without opening a terminal. */
+export function DetachRows({ listing, Button, detach, recovery }) {
+    const [pending, setPending] = useState(null);
+    const [failure, setFailure] = useState(null);
+    const attached = listing.attached ?? (listing.own ? [listing.own] : []);
+    const rows = new Map(listing.sessions.map(one => [one.id, one]));
+    const ids = [...new Set([...attached, ...rows.keys()])].filter(id => {
+        const row = rows.get(id);
+        if (attached.includes(id))
+            return (recovery && recovery.live !== id) || attached.length > 1 || !row || row.missing || row.task;
+        return !row?.task;
+    });
+    const stale = recovery?.stale;
+    if (!ids.length && !stale)
+        return null;
+    const press = async (id) => {
+        if (pending)
+            return;
+        setPending(id);
+        setFailure(null);
+        try {
+            await detach(id);
+        }
+        catch (error) {
+            setFailure(`Could not detach ${id}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+        finally {
+            setPending(null);
+        }
+    };
+    return h('div', { role: 'group', 'aria-label': 'Detach conversations', className: 'max-h-[40%] shrink-0 overflow-auto border-b p-2 text-xs' }, stale && h('div', null, 'This browser remembers ', stale.id, ', which is no longer listed here. ', button(Button, { title: 'Clear the saved selection and keep history', onClick: stale.clear, data: 'data-clear-selection' }, 'Clear saved selection')), ids.length > 0 && h('p', null, 'Detach from this space and keep the conversation history.'), failure && h('p', { role: 'alert' }, failure), ...ids.map(id => {
+        const row = rows.get(id);
+        return h('div', { key: id, className: 'flex items-center gap-2' }, h('span', { className: 'min-w-0 flex-1 break-all' }, row?.label, ' ', id, !row || row.missing ? ' (unavailable here)' : ''), button(Button, { title: `Detach ${id} and keep history`, onClick: () => void press(id), data: 'data-detach' }, pending === id ? 'Detaching…' : 'Detach'));
+    }));
+}
+export function AttachmentChoices({ listing, keep }) {
+    if (!listing.attached || listing.attached.length < 2)
+        return null;
+    return h('div', { role: 'group', 'aria-label': 'Choose the attached conversation', className: 'flex flex-col gap-2 overflow-auto p-3' }, 'Choose one conversation to keep attached. The others will be disconnected. All histories will be kept.', ...listing.attached.map(id => {
+        const row = listing.sessions.find(one => one.id === id);
+        const unavailable = !row || row.missing || row.task;
+        const status = [listing.current === id && 'Current', listing.own === id && 'Own', row?.task && 'Task'].filter(Boolean).join(' · ');
+        return h('button', { type: 'button', className: 'border p-2 text-left', key: id, disabled: unavailable,
+            onClick: () => { if (!unavailable)
+                keep(id); } }, status && h('strong', null, status, ' — '), row?.label, ' ', id, h('span', { className: 'block' }, unavailable ? 'Unavailable here' : 'Keep attached'));
+    }));
+}

@@ -122,7 +122,7 @@ export interface TerminalViewProps<S extends SaidTyped = SaidTyped, C extends st
      * 2.58.0): pasted as the emulator pastes, then Enter a moment later, on the socket the person's keys
      * go through. Given only to the view on screen. False when the socket is not open.
      */
-    typer?: MutableRefObject<((text: string) => boolean) | null>;
+    typer?: MutableRefObject<((text: string, current?: () => boolean, finish?: (sent: boolean) => void) => boolean) | null>;
     /**
      * Whether this is the view on screen. The others are hidden by the parent and keep following — their
      * socket stays open, and what the program prints is held, not drawn (`kehikot-agent-kit/page/held-output`),

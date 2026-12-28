@@ -1,3 +1,4 @@
+import { letGoOf } from './places.js'
 import { isKehikkoKey, placeKeys, type Place, type SpaceStep } from '../page/place.js'
 import type { NamedPlace } from '../run/place.js'
 import { closeDecision, pendingDecisions, readDecisions } from '../run/decisions.js'
@@ -321,6 +322,15 @@ export function sessionRecords<K extends CutKind>(module: string, storage: Stora
 
   function disconnect(projectPath: string | null | undefined, id: string, now = Date.now(), expectedHome?: string, reviewed?: string): Result<Places> {
     return change(projectPath, (places) => {
+      // A stale row can outlive an earlier detach or dismissal. Remove only
+      // that listing, without rewriting the transcript metadata or another home.
+      if (expectedHome !== undefined && reviewed === undefined && Object.hasOwn(places.sessions, id)) {
+        const saved = places.sessions[id]!
+        if (!saved.home && (saved.detached || saved.ignored) && sessionsAt(places, expectedHome).includes(id)) {
+          letGoOf(places, id, expectedHome)
+          return
+        }
+      }
       if (policy.disconnectByListing ? expectedHome && !attachedIds(places, expectedHome).includes(id)
         : expectedHome !== undefined && (homeOf(places, id) !== expectedHome || !attachedIds(places, expectedHome).includes(id))) {
         throw new AttachmentConflict()

@@ -203,6 +203,7 @@ export interface ViewersShared<F extends ViewersFollower<N>, N extends HeldNotic
 }
 
 export class Viewers<R extends ViewedRun, P extends WatchRecord, F extends ViewersFollower<N>, N extends HeldNotice, S extends ShownPlace> {
+  private readonly silentTurns = new WeakSet<R>()
   private readonly followers: Set<F>
   private readonly activityIs: Map<F, string>
   private readonly held: N[]
@@ -553,7 +554,7 @@ export class Viewers<R extends ViewedRun, P extends WatchRecord, F extends Viewe
    * the session when it is next opened.
    *
    * This is also where a `working` that has outlived its evidence is taken
-   * back (`stale`).
+   * back (`stale`). Silence can expire the display without ending the turn.
    */
   rest(): R[] {
     const put: R[] = []
@@ -562,8 +563,11 @@ export class Viewers<R extends ViewedRun, P extends WatchRecord, F extends Viewe
       /* Not a view of a background session: the program is asked what that one is doing (`watch`). */
       if (run.state === 'working' && !run.joined && this.port.now() - run.printedAt >= this.port.stale) {
         this.port.log(`${run.settled ?? run.id} was working and has printed nothing for ${Math.round((this.port.now() - run.printedAt) / 60_000)} min — its state is no longer known`)
+        this.silentTurns.add(run)
         this.port.become(run, null)
       }
+      if (run.state === 'finished') this.silentTurns.delete(run)
+      if (this.silentTurns.has(run)) continue
       if (run.looking.size > 0 || run.state === 'working' || run.state === 'needs-you') continue
       /* A turn that ended with background work still running (a server, a watcher, a build) is not a
          session that is done: putting it away would kill that work. It goes on being kept until the

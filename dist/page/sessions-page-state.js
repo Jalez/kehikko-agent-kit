@@ -1,7 +1,7 @@
 import { confirmReplacement } from './open-step.js';
 import { WORKING_ELSEWHERE, workingItem, workingPress } from './working-elsewhere.js';
 import { optionDetail } from './conversations.js';
-import { deletionFor } from './others-here.js';
+import { deletionFor, detachmentFor } from './others-here.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SAID_MS, footerItems } from './footer.js';
 import { useSessionsCore } from './sessions-core.js';
@@ -30,7 +30,7 @@ export function useSessionsPage(props) {
         if (!size.tile)
             setInPlace(false);
     }, [size.tile]);
-    const { views, standings, labels, states, setListing, refusal, blocked, setBlocked, hows, moves, dismissed, setDismissed, notMoved, setNotMoved, log, setLog, installing, setInstalling, setAgain, contexts, readies, commanded, commands, typer, doings, refolded, setRefolded, trying, count, id, here, view, drop, tryAgain, open, copyHere, stood, said, } = useSessionsCore({ at, api, settleMs, hosted, canvasEpic, containers, show, goTo }, extra.onSaid ? { ...parts, onSaid: extra.onSaid } : parts);
+    const { views, standings, labels, states, setListing, recovery, refusal, blocked, setBlocked, hows, moves, dismissed, setDismissed, notMoved, setNotMoved, log, setLog, installing, setInstalling, setAgain, contexts, readies, commanded, commands, typer, doings, refolded, setRefolded, trying, count, id, here, view, drop, tryAgain, open, copyHere, stood, said, } = useSessionsCore({ at, api, settleMs, hosted, canvasEpic, containers, show, goTo }, extra.onSaid ? { ...parts, onSaid: extra.onSaid } : parts);
     const step = here && !view ? parts.decide(here, null) : null;
     const standingNow = view ? standings[view.n] : undefined;
     const ended = standingNow?.at === 'closed' ? standingNow : null;
@@ -249,7 +249,7 @@ export function useSessionsPage(props) {
     };
     const opens = here ? parts.decide(here) : null;
     const others = here && api.deleteOther && (here.attached?.length ?? 0) <= 1
-        ? parts.connected(here).filter(one => one.id !== (opens?.do === 'open' ? opens.session : null)).map(one => ({
+        ? parts.connected(here).filter(one => !here.attached?.includes(one.id) && one.id !== (opens?.do === 'open' ? opens.session : null)).map(one => ({
             id: one.id,
             title: one.label,
             detail: [one.origin, optionDetail(one, Date.now())].filter(Boolean).join(' · '),
@@ -257,6 +257,20 @@ export function useSessionsPage(props) {
         }))
         : [];
     const askDelete = deletionFor(at, api.deleteOther?.bind(api), () => setAgain(n => n + 1));
+    const detach = detachmentFor(at, api.detach.bind(api), session => {
+        if (!at || id === null)
+            return;
+        const remembered = parts.remembered.at(parts.projectOf(at));
+        if (remembered.read(at.key) === session)
+            remembered.keep(at.key, null);
+        if (view?.session === session) {
+            drop(view.n);
+            setFarewell({ place: id, title: worded.find(one => one.id === session)?.label || label });
+        }
+        setBlocked(was => was?.place === id && was.session === session ? null : was);
+        setListing(was => was?.id === id ? null : was);
+        setAgain(n => n + 1);
+    });
     if (hosted) {
         hosted.presses.current = ({ item, value, place, carried }) => {
             if (place === 'footer')
@@ -282,22 +296,9 @@ export function useSessionsPage(props) {
                 open: (one) => open(one),
                 openNew: startNew,
                 disconnect: () => {
-                    if (!session || !at || !view || id === null)
-                        return;
-                    const gone = view.n;
-                    const place = id;
-                    const title = worded.find((one) => one.id === session)?.label || label;
-                    if (parts.remembered.at(parts.projectOf(at)).read(at.key) === session)
-                        parts.remembered.at(parts.projectOf(at)).keep(at.key, null);
-                    /* Taken off the record, then off the screen: the place opens what it opens now — another of its
-                       conversations, or a new one with the bar — from the list read after the record changed. The
-                       conversation itself is not ended; typing the command in it connects it again. */
-                    void api.detach(at.projectPath, at.key, session).finally(() => {
-                        setListing(null);
-                        drop(gone);
-                        setFarewell({ place, title });
-                        setAgain((n) => n + 1);
-                    });
+                    if (session && view && at && id !== null) {
+                        void detach(session).catch(error => window.alert(`Could not detach: ${String(error)}`));
+                    }
                 },
                 set: (key, on) => {
                     if (!at || !api.setSetting)
@@ -319,6 +320,6 @@ export function useSessionsPage(props) {
         setAgain, readies, commanded, commands, typer, doings, trying, count, id, here, view, tryAgain, open, copyHere, stood, said, ended,
         standingNow, stuck, questioning, leftAlone, stuckLabel, wanting, terminal, label, working, movedTo, tiled, doorsLine, restartForDoors,
         foldersLine, restartForFolders, restartHere, notMoved, farewell, setFarewell, farewellHere, unconnected, hostCopies, startedHere,
-        others, askDelete, makeOwn, contextOf, fresh, footState, startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen,
+        others, askDelete, detach, recovery, makeOwn, contextOf, fresh, footState, startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen,
     };
 }

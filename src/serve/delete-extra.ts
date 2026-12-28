@@ -60,9 +60,12 @@ export function lostWords(program: string, title: string, would: Forgotten): str
 
 export async function deleteExtra(port: DeletePort, asked: { projectPath: string; key: string; session: string; confirm?: boolean }): Promise<DeleteAnswer> {
   const { projectPath, key, session } = asked
-  const place = port.place(projectPath, key)
-  if (!place || !place.sessions.includes(session)) return { outcome: 'refused', why: 'This space does not list that conversation.' }
+  const unlisted = { outcome: 'refused', why: 'This space does not list that conversation.' } as const
+  if (!port.place(projectPath, key)?.sessions.includes(session)) return unlisted
   const title = await port.title(projectPath, session)
+  // The conversation may have moved or become the space's own while resolving its title.
+  const place = port.place(projectPath, key)
+  if (!place?.sessions.includes(session)) return unlisted
   if (place.own === session) return { outcome: 'refused', why: `${quoted(title)} is this space’s own conversation: disconnect it instead.` }
   const doing = port.doing(projectPath, session)
   if (doing === 'working') return { outcome: 'refused', why: `${quoted(title)} is working. Delete it once it has finished.` }

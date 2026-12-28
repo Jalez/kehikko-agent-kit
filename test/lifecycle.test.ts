@@ -131,10 +131,10 @@ test('doors issue the reservation once for a fresh launch, never on a resume or 
 
 test('repair refusal stops launch before process checks and unsupported read-only resumes fail closed', async () => {
   const events: string[] = []
-  const open = (repair: boolean) => foregroundLaunch('/p', 'old', { session: 'old' }, {
+  const open = (repair: boolean | null, settled: string | null = 'new') => foregroundLaunch('/p', 'old', { session: 'old' }, {
     program: {
       name: 'tool', find: () => ({ file: 'bin' }),
-      settled: async () => { events.push('settled'); return 'new' },
+      settled: async () => { events.push('settled'); return settled },
       supports: async () => ({ reads: false }),
     },
     runs: {
@@ -144,12 +144,16 @@ test('repair refusal stops launch before process checks and unsupported read-onl
     },
     closed: { missing: 1, refused: 2, elsewhere: 3, failed: 4 },
     checkFolder: () => () => ({ ok: false, why: 'gone' }),
-    log() {}, repair: id => {
+    log() {}, repair: repair === null ? undefined : id => {
       events.push('repair ' + id)
       return repair ? undefined : { code: 2, why: 'conflict' }
     },
     readsOnly: () => false, readOnlyIds: new Set(['new']), missingMode: 'no sandbox',
   })
+  expect(await open(null)).toMatchObject({ code: 2 })
+  expect(events.splice(0)).toEqual(['recover', 'settled'])
+  expect(await open(true, null)).toMatchObject({ code: 2 })
+  expect(events.splice(0)).toEqual(['recover', 'settled'])
   expect(await open(false)).toEqual({ code: 2, why: 'conflict' })
   expect(events).toEqual(['recover', 'settled', 'repair new'])
   expect(await open(true)).toMatchObject({ code: 4 })

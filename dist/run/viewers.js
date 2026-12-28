@@ -19,6 +19,7 @@ import { kill } from './pty.js';
 export const SHOWING_PAGES = 32;
 export class Viewers {
     port;
+    silentTurns = new WeakSet();
     followers;
     activityIs;
     held;
@@ -394,7 +395,7 @@ export class Viewers {
      * the session when it is next opened.
      *
      * This is also where a `working` that has outlived its evidence is taken
-     * back (`stale`).
+     * back (`stale`). Silence can expire the display without ending the turn.
      */
     rest() {
         const put = [];
@@ -404,8 +405,13 @@ export class Viewers {
             /* Not a view of a background session: the program is asked what that one is doing (`watch`). */
             if (run.state === 'working' && !run.joined && this.port.now() - run.printedAt >= this.port.stale) {
                 this.port.log(`${run.settled ?? run.id} was working and has printed nothing for ${Math.round((this.port.now() - run.printedAt) / 60_000)} min — its state is no longer known`);
+                this.silentTurns.add(run);
                 this.port.become(run, null);
             }
+            if (run.state === 'finished')
+                this.silentTurns.delete(run);
+            if (this.silentTurns.has(run))
+                continue;
             if (run.looking.size > 0 || run.state === 'working' || run.state === 'needs-you')
                 continue;
             /* A turn that ended with background work still running (a server, a watcher, a build) is not a

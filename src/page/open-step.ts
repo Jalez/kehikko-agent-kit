@@ -1,29 +1,7 @@
-/**
- * What a place opens: its ONE conversation, and never another. The same in every agent module, moved here from each
- * module's `src/view/places.ts` (`decide`), where the copies were the same to the byte.
- *
- * ## The rule
- *
- *  - the program is missing, or too old → one sentence and one press (`install`);
- *  - the place has its own conversation, and this computer has it → that one, whatever else the place lists and
- *    whatever was on screen before;
- *  - it has none (never had one, or the person disconnected or deleted it) → the most recently active conversation
- *    a person put here — never a run Kehikot started for the space (`task`), which is filed at the space, is never its
- *    own, and leaves it by itself once it ends done and idle (`record/runs`);
- *  - nothing of the kind → a new conversation, which becomes the place's own once spoken to.
- *
- * Before this, the one last open at the place (`current`) came before its own, so a run started for the space, or an
- * extra opened once from the Inbox, became what the place opened from then on. `current` is no longer read here.
- *
- * Choosing another conversation in the chooser, or Go to it from the Inbox, still shows that one: that is the person
- * (or the host on their press) asking for it, not the place opening. `showing` — what this page had on screen for the
- * place — is honoured only when it is the place's own, so a reload never turns an extra into what the place opens.
- *
- * Only sessions that are HERE count — the ones the program has on this computer. One the record lists and this
- * computer does not have (`missing`) cannot be opened.
- */
-
+/** Restore the recorded attachment. A remembered id is evidence of a prior
+ * conversation, never permission to claim one from another place. */
 export type OpenStep =
+  | { do: 'unavailable'; why: string }
   /** The program is missing, or too old: one sentence and one press. */
   | { do: 'install'; update: boolean }
   /** Open this session; null is a new one. */
@@ -41,11 +19,24 @@ export interface OpenListing {
 export function openStep(listing: OpenListing, showing: string | null = null): OpenStep {
   if (!listing.program.found) return { do: 'install', update: false }
   if (listing.program.lacks) return { do: 'install', update: true }
-  // An ambiguous listing goes to the server's conflict response. Never pick by activity.
-  if (listing.attached) return { do: 'open', session: listing.attached.length === 1 ? listing.attached[0]! : null }
+  const unavailable = (id: string): OpenStep => ({
+    do: 'unavailable',
+    why: `Cannot restore conversation ${id} here. Retry or choose a conversation explicitly.`,
+  })
+  // The conflict chooser handles multiple attachments before opening a terminal.
+  if (listing.attached && listing.attached.length > 1) return unavailable(listing.attached.join(', '))
+  const owner = listing.attached?.[0] ?? listing.own
   const here = listing.sessions.filter((one) => !one.missing)
   const has = (id: string | null | undefined): id is string => Boolean(id) && here.some((one) => one.id === id)
-  if (has(listing.own)) return { do: 'open', session: listing.own }
+  if (owner) {
+    if (!has(owner) || listing.attached?.length === 0) return unavailable(owner)
+    return { do: 'open', session: owner }
+  }
+  if (showing && !listing.sessions.some(one => one.id === showing && one.task) && !has(showing)) return unavailable(showing)
+  const prior = listing.sessions.find(one => !one.task)
+  if (listing.attached) return prior ? unavailable(prior.id) : { do: 'open', session: null }
+  const missing = listing.sessions.find(one => !one.task && one.missing)
+  if (missing && !has(showing)) return unavailable(missing.id)
   const persons = here.filter((one) => !one.task)
   if (has(showing) && persons.some((one) => one.id === showing)) return { do: 'open', session: showing }
   if (persons.length === 0) return { do: 'open', session: null }

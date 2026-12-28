@@ -16,7 +16,7 @@ export function chatDecision(record, prompt, at) {
     const [, action, code, rest] = match;
     const pending = pendingDecisions(record);
     const find = (value) => pending.find(one => replyCode(record, one) === value);
-    const question = find(code);
+    const question = (action === 'reply' && pending.find(one => one.id === code)) || find(code);
     if (!question)
         return null;
     const next = action === 'supersede' && find(rest);

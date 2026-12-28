@@ -21,7 +21,11 @@ test('preview never forgets and confirmation rechecks pending decisions and acti
     async forget() { actions.push('forget'); return { removed: [], left: ['file'] } },
   })
   const ask = (confirm = false) => deleteExtra(port, { projectPath: '/', key: 'p', session: 'extra', confirm })
+  entry.stated = { state: 'needs-you', since: 1 }
   expect((await ask()).outcome).toBe('ask')
+  live = { state: 'needs-you', label: 'prompt' }
+  expect((await ask(true)).outcome).toBe('refused')
+  live = undefined
   keepDecision(entry, { id: 'question', at: 1, text: 'Keep?', choices: [] })
   expect((await ask(true)).outcome).toBe('refused')
   chatDecision(entry, 'cancel question', 2)
@@ -59,3 +63,24 @@ test('retained files are resolved again after disconnect', async () => {
   file = 'second'
   expect(await port.forget('/', 'extra')).toEqual({ removed: [], left: ['/extra/second'] })
 })
+
+for (const change of ['moved', 'own', 'decision'] as const) {
+  test(`confirmed deletion refuses a conversation changed during title lookup (${change})`, async () => {
+    const actions: string[] = []
+    let changed = false
+    const result = await deleteExtra({
+      program: 'Test',
+      place: () => changed && change === 'moved' ? null : {
+        sessions: ['extra'], own: changed && change === 'own' ? 'extra' : null,
+      },
+      async title() { changed = true; return 'Extra' },
+      doing: () => null,
+      decisionWaiting: () => changed && change === 'decision',
+      wouldForget: () => ({ removed: [], left: [] }),
+      disconnect() { actions.push('disconnect'); return { ok: true } },
+      async forget() { actions.push('forget'); return { removed: [], left: [] } },
+    }, { projectPath: '/', key: 'p', session: 'extra', confirm: true })
+    expect(result.outcome).toBe('refused')
+    expect(actions).toEqual([])
+  })
+}

@@ -229,6 +229,7 @@ export declare abstract class AttachmentWorld<Listing extends SessionListing, R 
         };
     }): Promise<void>;
     protected legacy(space: string, title: string, task: boolean): void;
+    disconnectStale(space: string): Promise<void>;
     staleDetach(space: string): Promise<void>;
     scopedReplacement(space: string): Promise<void>;
     reopenTogether(space: string): Promise<void>;
@@ -237,6 +238,7 @@ export declare abstract class AttachmentWorld<Listing extends SessionListing, R 
 }
 export declare function attachmentSteps<W extends {
     scopedReplacement(space: string): Promise<void>;
+    disconnectStale(space: string): Promise<void>;
     staleDetach(space: string): Promise<void>;
     failedStart(space: string): Promise<void>;
     reopenTogether(space: string): Promise<void>;

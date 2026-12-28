@@ -466,6 +466,9 @@ export async function foregroundLaunch<A extends Active, T extends Running, B ex
   const settled = await program.settled(project, id, 0)
   if (asked.session) {
     if (!settled) return { code: closed.refused, why: `${program.name} has no session by that id on this computer.` } satisfies Refusal
+    if (settled !== asked.session && !port.repair) {
+      return { code: closed.refused, why: `${program.name} returned a different conversation. Nothing was started.` } satisfies Refusal
+    }
     const refusal = port.repair?.(settled)
     if (refusal) return refusal
   }

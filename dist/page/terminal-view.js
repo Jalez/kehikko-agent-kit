@@ -1,4 +1,4 @@
-import { createElement as h, useEffect, useRef, useState } from 'react';
+import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FitAddon } from '@xterm/addon-fit';
 import { SearchAddon } from '@xterm/addon-search';
 import { Terminal } from '@xterm/xterm';
@@ -81,6 +81,8 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
     start.current = target;
     const holder = useRef(null);
     const term = useRef(null);
+    const replying = useRef(false);
+    const inputVersion = useRef(0);
     const line = useRef(null);
     const looking = useRef(watched);
     looking.current = watched;
@@ -311,6 +313,7 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
         const typing = terminal.onData((data) => {
             /* Everything is sent on: the program's questions have to be answered.
                Only what a person typed says the view holds something. */
+            inputVersion.current++;
             if (!typed && typedByPerson(data)) {
                 typed = true;
                 said.current?.({ typed: true });
@@ -453,18 +456,24 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
         };
     }, [finder]);
     /* The tile's Answer: the words pasted as a person's paste is, and Enter after it, as Compact is typed. */
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (!typer)
             return;
-        const type = (text) => {
+        const type = (text, current, finish) => {
             const live = line.current;
             const emulator = term.current;
-            if (!live || live.readyState !== WebSocket.OPEN || !emulator)
+            if (replying.current || !live || live.readyState !== WebSocket.OPEN || !emulator)
                 return false;
+            replying.current = !!current;
             emulator.paste(text);
+            const version = inputVersion.current;
             setTimeout(() => {
-                if (line.current === live && live.readyState === WebSocket.OPEN)
+                const ok = line.current === live && live.readyState === WebSocket.OPEN &&
+                    (!current || (current() && typer.current === type && version === inputVersion.current));
+                if (ok)
                     live.send(JSON.stringify({ d: '\r' }));
+                replying.current = false;
+                finish?.(ok);
             }, ENTER_AFTER_MS);
             return true;
         };
