@@ -13,7 +13,10 @@ Kind: fix
 
 Agent chats no longer show a “Questions for you” section above the terminal.
 Pending questions stay in the Inbox, where you can choose an option or type
-a reply. Terminal output and permission prompts are unchanged.
+a reply. Open Run → Manage conversations for attachment choices, recovery,
+other conversations and context details. Compact, Clear and copying the
+connection command are in Run when available. Terminal output and permission
+prompts are unchanged.
 
 ## 0.37.1 — 2026-12-28
 

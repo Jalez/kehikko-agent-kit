@@ -1,3 +1,5 @@
+import { headerItemsSchema } from 'kehikot-module-protocol'
+import { chatControls } from '../src/page/footer.ts'
 import { expect, spyOn, test } from 'bun:test'
 import * as pageState from '../src/page/sessions-page-state.ts'
 import { SessionsPage } from '../src/page/sessions-page.ts'
@@ -45,6 +47,51 @@ test('opening a pending Inbox decision leaves the chat terminal alone', () => {
     expect(html).toContain('Terminal output')
     expect(html).not.toMatch(/Questions for you|Which folder|<section/)
     expect(pendingDecisions(entry)).toHaveLength(1)
+  } finally {
+    state.mockRestore()
+  }
+})
+
+
+test('chat commands retain readiness, confirmation and clipboard guards in the Run menu', () => {
+  const { header, footer } = chatControls([
+    { kind: 'text', id: 'session', text: 'Working' },
+    { kind: 'text', id: 'context', text: 'Context' },
+    { kind: 'run', id: 'compact', label: 'Compact', disabled: 'Busy' },
+    { kind: 'run', id: 'clear', label: 'Clear', confirm: true },
+    { kind: 'run', id: 'copy-here', label: 'Copy command', copy: { plain: 'connect' } },
+    { kind: 'run', id: 'resume', label: 'Resume' },
+  ])
+  expect(headerItemsSchema.parse(header)).toMatchObject([
+    { id: 'compact', disabled: 'Busy', agents: false },
+    { id: 'clear', confirm: true, agents: false },
+    { id: 'copy-here', copy: { plain: 'connect' } },
+  ])
+  expect(footer.map(one => one.id)).toEqual(['resume'])
+})
+
+test('recovery and context controls appear only on request, with or without a host footer', () => {
+  const view = { n: 1, session: 's', at: { parts: [], partNames: {} } }
+  const state = spyOn(pageState, 'useSessionsPage')
+  try {
+    for (const drawsFooter of [false, true]) for (const open of [false, true]) {
+      state.mockReturnValue({
+        view, views: [view], terminal: true, drawsFooter, manageable: true, menu: { open },
+        here: { attached: ['s', 'missing'], sessions: [{ id: 's', label: 'Saved' }] },
+        others: [{ id: 'b' }], readies: {}, commanded: {}, extra: {}, contextOf: () => null,
+        standingNow: { at: 'live' },
+      } as unknown as ReturnType<typeof pageState.useSessionsPage>)
+      const props = {
+        at: {}, hosted: {}, api: { assign() {} },
+        parts: { header: {}, words: {}, placeId: () => 'here', components: {
+          TerminalView: () => 'Terminal output', ContextLine: () => 'Context controls', Button: () => null,
+        } },
+      } as unknown as Parameters<typeof SessionsPage>[0]
+      const html = renderToStaticMarkup(<SessionsPage {...props} />)
+      expect(html).toContain('Terminal output')
+      for (const text of ['Detach conversations', 'Keep attached', 'Other conversations here', 'Context controls'])
+        expect(html.includes(text)).toBe(open)
+    }
   } finally {
     state.mockRestore()
   }

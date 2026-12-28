@@ -235,3 +235,18 @@ export declare function commandWords(program: string): {
     COMPACT_MEANS: string;
     CLEAR_MEANS: string;
 };
+/** Keep exceptional recovery notices and transient feedback below the chat. */
+export declare function chatControls(items: FooterItemInput[]): {
+    header: {
+        kind: "run";
+        id: "compact" | "clear" | "copy-here";
+        label: string;
+        disabled: string | null | undefined;
+        confirm: boolean | undefined;
+        copy: {
+            plain: string;
+        } | undefined;
+    }[];
+    footer: FooterItemInput[];
+};
+export declare function isChatCommand(id: string): id is "compact" | "clear" | "copy-here";

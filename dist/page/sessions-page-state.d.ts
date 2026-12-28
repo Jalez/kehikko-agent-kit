@@ -113,6 +113,17 @@ export declare function useSessionsPage<M extends PageTypes, I = unknown>(props:
     unconnected: boolean;
     hostCopies: boolean;
     startedHere: boolean;
+    menu: {
+        item: {
+            readonly kind: "run";
+            readonly id: "manage-conversations";
+            readonly label: "Close conversation controls" | "Manage conversations";
+        };
+        open: boolean;
+        toggle: () => void;
+        close: () => void;
+    };
+    manageable: boolean;
     others: {
         id: string;
         title: string;

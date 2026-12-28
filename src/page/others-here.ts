@@ -185,3 +185,16 @@ export function AttachmentChoices({ listing, keep, place, requestKeep }: {
         h('span', { className: 'block' }, unavailable ? 'Unavailable here' : 'Keep attached'))
     }))
 }
+
+/** A management view belongs only to the selection that opened it. */
+export function useConversationMenu(scope: string, enabled: boolean) {
+  const [selected, setSelected] = useState<string | null>(null)
+  const open = enabled && selected === scope
+  if (selected !== null && !open) setSelected(null)
+  return {
+    item: { kind: 'run', id: 'manage-conversations', label: open ? 'Close conversation controls' : 'Manage conversations' } as const,
+    open,
+    toggle: () => { if (enabled) setSelected(old => old === scope ? null : scope) },
+    close: () => setSelected(null),
+  }
+}
