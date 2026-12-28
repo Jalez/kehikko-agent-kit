@@ -25,10 +25,14 @@ export function lostWords(program, title, would) {
 }
 export async function deleteExtra(port, asked) {
     const { projectPath, key, session } = asked;
-    const place = port.place(projectPath, key);
-    if (!place || !place.sessions.includes(session))
-        return { outcome: 'refused', why: 'This space does not list that conversation.' };
+    const unlisted = { outcome: 'refused', why: 'This space does not list that conversation.' };
+    if (!port.place(projectPath, key)?.sessions.includes(session))
+        return unlisted;
     const title = await port.title(projectPath, session);
+    // The conversation may have moved or become the space's own while resolving its title.
+    const place = port.place(projectPath, key);
+    if (!place?.sessions.includes(session))
+        return unlisted;
     if (place.own === session)
         return { outcome: 'refused', why: `${quoted(title)} is this space’s own conversation: disconnect it instead.` };
     const doing = port.doing(projectPath, session);
