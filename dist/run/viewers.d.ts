@@ -204,6 +204,7 @@ export interface ViewersShared<F extends ViewersFollower<N>, N extends HeldNotic
 }
 export declare class Viewers<R extends ViewedRun, P extends WatchRecord, F extends ViewersFollower<N>, N extends HeldNotice, S extends ShownPlace> {
     private readonly port;
+    private readonly silentTurns;
     private readonly followers;
     private readonly activityIs;
     private readonly held;
@@ -328,7 +329,7 @@ export declare class Viewers<R extends ViewedRun, P extends WatchRecord, F exten
      * the session when it is next opened.
      *
      * This is also where a `working` that has outlived its evidence is taken
-     * back (`stale`).
+     * back (`stale`). Silence can expire the display without ending the turn.
      */
     rest(): R[];
     detach(run: R, viewer: Viewer): void;
