@@ -21,7 +21,22 @@ export interface OtherHere {
   busy: string | null
 }
 
-export type AskDelete = (session: string, confirm: boolean) => Promise<{ outcome: 'ask'; lost: string } | { outcome: 'deleted'; said: string } | { outcome: 'refused'; why: string }>
+export type AskDelete = (session: string, confirm: boolean, reviewed?: string) => Promise<{ outcome: 'ask'; lost: string; reviewed?: string } | { outcome: 'deleted'; said: string } | { outcome: 'refused'; why: string }>
+
+/** A refusal at confirmation can mean the server now has a different question. */
+export function deletionFor(
+  at: { projectPath: string; key: string } | null,
+  remove: ((project: string, key: string, ...args: Parameters<AskDelete>) => ReturnType<AskDelete>) | undefined,
+  refresh: () => void,
+): AskDelete {
+  return async (session, confirm, reviewed) => {
+    if (!at || !remove) return { outcome: 'refused', why: 'No conversation to delete.' }
+    const answer = await remove(at.projectPath, at.key, session, confirm, confirm ? reviewed : undefined)
+    if (confirm || answer.outcome === 'deleted') refresh()
+    return answer
+  }
+}
+
 
 /** The strip's line, word for word. */
 export function othersLine(n: number): string {
@@ -33,13 +48,14 @@ const button = (Button: PageButton, props: Omit<PageButtonProps, 'size' | 'varia
 
 export function OthersHere({ others, Button, ask, onOpen }: { others: readonly OtherHere[]; Button: PageButton; ask: AskDelete; onOpen?: (session: string) => void }) {
   const [open, setOpen] = useState(false)
-  const [asking, setAsking] = useState<{ session: string; lost: string } | null>(null)
+  // The text and its exact review travel together. A late reply cannot replace only the snapshot.
+  const [asking, setAsking] = useState<{ session: string; lost: string; reviewed?: string } | null>(null)
   const [said, setSaid] = useState<string | null>(null)
   if (!others.length && !said) return null
   const press = (session: string, confirm: boolean) =>
-    void ask(session, confirm).then(
+    void ask(session, confirm, confirm && asking?.session === session ? asking.reviewed : undefined).then(
       (answer) => {
-        if (answer.outcome === 'ask') return setAsking({ session, lost: answer.lost })
+        if (answer.outcome === 'ask') return setAsking({ session, lost: answer.lost, reviewed: answer.reviewed })
         setAsking(null)
         setSaid(answer.outcome === 'deleted' ? answer.said : answer.why)
       },

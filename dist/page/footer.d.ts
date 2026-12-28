@@ -225,3 +225,13 @@ export declare function doorsWords(added: readonly string[], removed: readonly s
 export declare function sessionItem(session: NonNullable<FooterState['session']>, marks: FooterWords['marks']): FooterItemInput;
 /** The footer's items for a state, in the module's words; `[]` when there is nothing to show. */
 export declare function footerItems<C extends FooterContext>(state: FooterState<C>, words: FooterWords<C>): FooterItemInput[];
+export declare function sessionFooter<C extends FooterContext>(words: FooterWords<C>): {
+    footerWords: FooterWords<C>;
+    sessionItem: (session: NonNullable<FooterState<C>["session"]>) => FooterItemInput;
+    footerItems: (state: FooterState<C>) => FooterItemInput[];
+};
+/** The common command descriptions for programs using /compact and /clear. */
+export declare function commandWords(program: string): {
+    COMPACT_MEANS: string;
+    CLEAR_MEANS: string;
+};

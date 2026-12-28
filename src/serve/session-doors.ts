@@ -2,7 +2,9 @@ import type { NamedPlace } from '../run/place.js'
 import type { AssignOptions } from '../record/belong.js'
 
 type Written = { ok: true } | { ok: false; error: string }
-interface SessionDoors {
+export interface SessionDoors {
+  validateReplacement?: boolean
+  refreshOnDetach?: boolean
   isId(id: string): boolean
   readPlaceKey(key: string): NamedPlace | null
   projectRoot(path: string | null): { ok: true; value: string } | { ok: false }
@@ -22,7 +24,7 @@ const bad = (error: string, status = 400) => ({ status, body: { ok: false, error
 
 /** Session controls for the page only. The caller must verify the page ticket before dispatch. */
 export async function sessionDoors(method: string, path: string, query: URLSearchParams, body: Record<string, unknown> | null,
-  { isId, readPlaceKey, projectRoot, assign, detach, theRuns }: SessionDoors) {
+  { validateReplacement, refreshOnDetach, isId, readPlaceKey, projectRoot, assign, detach, theRuns }: SessionDoors) {
   /* End a running session, because a person chose that one. Never asked OF a
      person: nothing is refused for want of one being ended (see live.ts). */
   if (path === '/api/end' && method === 'POST') {
@@ -49,6 +51,10 @@ export async function sessionDoors(method: string, path: string, query: URLSearc
     if (!isId(id)) return bad('that is not a session id')
     if (!place) return bad('that is not a place')
     const names = (typeof body?.names === 'object' && body.names !== null ? body.names : {}) as { kehikko?: unknown }
+    const replace = body?.replace
+    if (validateReplacement && replace !== undefined && (!Array.isArray(replace) || body?.own !== true || !replace.every(one => typeof one === 'string' && isId(one)))) {
+      return bad('Invalid conversations to replace.')
+    }
     const written = assign(typeof body?.projectPath === 'string' ? body.projectPath : null, { ...place, ...(typeof names.kehikko === 'string' ? { kehikkoName: names.kehikko.slice(0, 120) } : {}) }, id, { own: body?.own === true, ...(Array.isArray(body?.replace) ? { replace: body.replace } : {}) })
     if (written.ok) theRuns().recorded()
     return written.ok ? ok({ ok: true }) : bad(written.error)
@@ -96,6 +102,7 @@ export async function sessionDoors(method: string, path: string, query: URLSearc
     const key = typeof body?.key === 'string' ? body.key : ''
     if (!isId(id)) return bad('that is not a session id')
     const written = detach(typeof body?.projectPath === 'string' ? body.projectPath : null, key, id)
+    if (refreshOnDetach && written.ok) theRuns().recorded()
     return written.ok ? ok({ ok: true }) : bad(written.error)
   }
 

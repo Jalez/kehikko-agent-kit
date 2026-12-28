@@ -754,3 +754,49 @@ export class Watch<R extends WatchedRun, P extends WatchRecord> {
 
 /** A start that was refused, not a run. */
 const refused = (woke: object): woke is Refusal => 'code' in woke
+
+/** Standard background watch for modules that follow recorded session heads. */
+export function sessionWatch<R extends WatchedRun, P extends WatchRecord, S extends { id: string }>(
+  port: Omit<WatchPort<R, P>, 'schedule' | 'followed' | 'say' | 'heads' | 'located' | 'settled' | 'rows' | 'runs' | 'statedOf'> & {
+    runs: ReadonlyMap<string, R>
+    followers: ReadonlySet<{ state(stated: Stated): void }>
+    toldAdopted: { delete(session: string): void }
+    stated: ReadonlyMap<string, { state: State; since: number }>
+    program: {
+      find(): { file: string | null }
+      settled(project: string, id: string, wait: number): Promise<string | null>
+      sessions(project: string, ids: string[]): Promise<S[]>
+    }
+    headOf(id: string, records: ReadonlyMap<string, S>, live: ReadonlySet<string>): string
+    learnTitles(record: P, project: string): void
+    titles: ReadonlyMap<string, string>
+    recordRows(record: P, project: string, now: number, titles: ReadonlyMap<string, string>): ActivityRow[]
+  },
+): WatchPort<R, P> {
+  const { runs, followers, toldAdopted, stated, program, headOf, learnTitles, titles, recordRows, ...rest } = port
+  return {
+    ...rest,
+    schedule: (run, ms) => {
+      const timer = setTimeout(run, ms)
+      timer.unref?.()
+      return () => clearTimeout(timer)
+    },
+    runs: () => runs.values(),
+    followed: () => followers.size,
+    say: (one) => {
+      if (one.state === 'working') toldAdopted.delete(one.session)
+      for (const follower of followers) follower.state(one)
+    },
+    statedOf: id => stated.get(id),
+    located: () => program.find().file,
+    settled: (project, id) => program.settled(project, id, 0),
+    heads: async (project, ids, live) => {
+      const held = new Map((await program.sessions(project, ids)).map(one => [one.id, one]))
+      return new Map(ids.map(id => [id, headOf(id, held, live)]))
+    },
+    rows: (record, project, now) => {
+      learnTitles(record, project)
+      return recordRows(record, project, now, titles)
+    },
+  }
+}

@@ -1,4 +1,15 @@
 import { createElement as h, useState } from 'react';
+/** A refusal at confirmation can mean the server now has a different question. */
+export function deletionFor(at, remove, refresh) {
+    return async (session, confirm, reviewed) => {
+        if (!at || !remove)
+            return { outcome: 'refused', why: 'No conversation to delete.' };
+        const answer = await remove(at.projectPath, at.key, session, confirm, confirm ? reviewed : undefined);
+        if (confirm || answer.outcome === 'deleted')
+            refresh();
+        return answer;
+    };
+}
 /** The strip's line, word for word. */
 export function othersLine(n) {
     return `This space has ${n} other conversation${n === 1 ? '' : 's'} besides its own. It opens its own; delete the ones you no longer need.`;
@@ -6,13 +17,14 @@ export function othersLine(n) {
 const button = (Button, props, label) => h(Button, { size: 'sm', variant: 'outline', className: `h-6 shrink-0 px-2 text-xs ${props.className ?? ''}`, title: props.title, onClick: props.onClick, ...(props.data ? { [props.data]: true } : {}) }, label);
 export function OthersHere({ others, Button, ask, onOpen }) {
     const [open, setOpen] = useState(false);
+    // The text and its exact review travel together. A late reply cannot replace only the snapshot.
     const [asking, setAsking] = useState(null);
     const [said, setSaid] = useState(null);
     if (!others.length && !said)
         return null;
-    const press = (session, confirm) => void ask(session, confirm).then((answer) => {
+    const press = (session, confirm) => void ask(session, confirm, confirm && asking?.session === session ? asking.reviewed : undefined).then((answer) => {
         if (answer.outcome === 'ask')
-            return setAsking({ session, lost: answer.lost });
+            return setAsking({ session, lost: answer.lost, reviewed: answer.reviewed });
         setAsking(null);
         setSaid(answer.outcome === 'deleted' ? answer.said : answer.why);
     }, (error) => {

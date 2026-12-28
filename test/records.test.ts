@@ -1,0 +1,75 @@
+import { expect, test } from 'bun:test'
+import { placeKeys } from '../src/page/place.ts'
+import { reserveStart } from '../src/record/attachment.ts'
+import { recordModel, type Places, type Result } from '../src/record/model.ts'
+import { writtenPlaces } from '../src/record/places.ts'
+import { sessionRecords } from '../src/record/sessions.ts'
+
+const moduleId = 'kehikot.example'
+const place = { epic: null, parts: [], kehikko: null }
+const key = placeKeys(moduleId).placeKey(place)
+const token = 'a'.repeat(32)
+const { tidy, empty } = recordModel(moduleId, { kinds: ['ended', 'stopped', 'turn', 'failed'] })
+
+test('a failed durable birth leaves the reservation intact until a successful retry', () => {
+  const initial = empty()
+  reserveStart(initial, key, 'launch', token)
+  let disk = JSON.stringify(writtenPlaces(initial))
+  const read = () => tidy(JSON.parse(disk))
+  let fail = true
+  const records = sessionRecords(moduleId, {
+    readPlaces: () => ({ ok: true, value: read() }),
+    change(_, edit, durable): Result<Places> {
+      expect(durable).toBe(true)
+      const value = read()
+      edit(value)
+      if (fail) return { ok: false, error: 'write failed' }
+      disk = JSON.stringify(writtenPlaces(value))
+      return { ok: true, value }
+    },
+  })
+  const start = () => records.born('/project', place, 'real', token, { handle: 'launch', prepare: true })
+  expect(start()).toEqual({ ok: false, error: 'write failed' })
+  expect(read().starting?.[key]?.handle).toBe('launch')
+  expect(records.byToken(read(), token)).toBeNull()
+  fail = false
+  expect(start().ok).toBe(true)
+  expect(read().starting).toBeUndefined()
+  expect(records.byToken(read(), token)).toEqual({ id: 'real', home: key })
+  expect(records.readsOnly('/project', 'real')).toBe(true)
+  fail = true
+  expect(records.detach('/project', key, 'real').ok).toBe(false)
+  expect(records.homeOf(read(), 'real')).toBe(key)
+})
+
+test('restart drops stale launch handles and preserves old listings and restart marks', () => {
+  const legacy = 'epic=-;parts=-;kehikko=3'
+  const saved = tidy({
+    starting: { [key]: { boot: 'previous', handle: 'launch', token } },
+    places: { [legacy]: { sessions: ['one', 'one'], own: 'one' } },
+    sessions: { one: { turned: true, resumeLine: true, working: 'then', token } },
+  })
+  expect(saved.starting).toBeUndefined()
+  expect(saved.filed?.[legacy]?.sessions).toEqual(['one'])
+  const reopened = tidy(JSON.parse(JSON.stringify(writtenPlaces(saved))))
+  expect(reopened).toEqual(saved)
+  expect(reopened.sessions.one).toMatchObject({ turned: true, resumeLine: true, working: 'then', token })
+})
+
+test('after restart a placeless task stays listed without taking ownership of root', () => {
+  let disk = '{}'
+  const read = () => tidy(JSON.parse(disk))
+  const records = sessionRecords(moduleId, {
+    readPlaces: () => ({ ok: true, value: read() }),
+    change(_, edit): Result<Places> {
+      const value = read()
+      edit(value)
+      disk = JSON.stringify(writtenPlaces(value))
+      return { ok: true, value }
+    },
+  })
+  expect(records.born('/project', place, 'task', null, { placeless: true, task: true }).ok).toBe(true)
+  expect(records.sessionsAt(read(), key)).toEqual(['task'])
+  expect(records.homeOf(read(), 'task')).toBeNull()
+  expect(records.ownOf(read(), key)).toBeNull()
+})

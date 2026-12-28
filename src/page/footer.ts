@@ -294,3 +294,19 @@ export function footerItems<C extends FooterContext>(state: FooterState<C>, word
   }
   return items
 }
+
+export function sessionFooter<C extends FooterContext>(words: FooterWords<C>) {
+  return {
+    footerWords: words,
+    sessionItem: (session: NonNullable<FooterState<C>['session']>) => sessionItem(session, words.marks),
+    footerItems: (state: FooterState<C>) => footerItems(state, words),
+  }
+}
+
+/** The common command descriptions for programs using /compact and /clear. */
+export function commandWords(program: string) {
+  return {
+    COMPACT_MEANS: `Compact: ${program}’s own /compact, typed at the prompt — the conversation so far is summarised, and the window holds the summary.`,
+    CLEAR_MEANS: `Clear: ${program}’s own /clear, typed at the prompt — a new conversation starts here. This one is kept and can be reopened.`,
+  }
+}

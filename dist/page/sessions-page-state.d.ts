@@ -1,4 +1,3 @@
-import type { AskDelete } from './others-here.js';
 import type { PressAnswer } from 'kehikot-module-protocol/client';
 import { type FooterState } from './footer.js';
 import type { PageTypes, SessionsPageProps } from './sessions-page-parts.js';
@@ -120,7 +119,7 @@ export declare function useSessionsPage<M extends PageTypes, I = unknown>(props:
         detail: string;
         busy: string | null;
     }[];
-    askDelete: AskDelete;
+    askDelete: import("./others-here.js").AskDelete;
     makeOwn: (session: string) => void;
     contextOf: (session: string) => M["context"] | null;
     fresh: boolean;

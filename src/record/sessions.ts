@@ -1,0 +1,454 @@
+import { isKehikkoKey, placeKeys, type Place, type SpaceStep } from '../page/place.js'
+import type { NamedPlace } from '../run/place.js'
+import { closeDecision, pendingDecisions, readDecisions } from '../run/decisions.js'
+import { ambiguousHome, AttachmentConflict, assertAvailable, attachedIds, belonging, isDetached, type AssignOptions, type BornAbout } from './belong.js'
+import { listedAt } from './reads.js'
+import { restartOf } from './restart.js'
+import { besideOf, PLACE_TOKEN, type CutKind, type Places as ProjectRecord, type SessionEntry as Session, type Result } from './model.js'
+
+export { currentAt, listedAt } from './reads.js'
+export { isDetached } from './belong.js'
+export { isCleared } from './runs.js'
+export type { NamedPlace } from '../run/place.js'
+
+type Project = string | null | undefined
+interface Storage<R> {
+  readPlaces(project: Project): Result<R>
+  change(project: Project, edit: (places: R) => void | boolean, durable?: boolean): Result<R>
+}
+
+interface RecordPolicy {
+  /** Viewing a run normally leaves the current conversation in place. */
+  selectRuns?: boolean
+  durableViews?: boolean
+  explicitHomeOnly?: boolean
+  untitled?: boolean
+  /** A repaired transcript retires its previous id even across delayed hooks. */
+  retireIds?: boolean
+  preserveRunFlags?: boolean
+  disconnectByListing?: boolean
+}
+
+/** Keep all mutations inside the provider's synchronous read-modify-write boundary. */
+export function sessionRecords<K extends CutKind>(module: string, storage: Storage<ProjectRecord<K>>, policy: RecordPolicy = {}) {
+  type Places = ProjectRecord<K>
+  type SessionEntry = Session<K>
+  const { readPlaces, change } = storage
+  const { placeKey, readPlaceKey } = placeKeys(module)
+  const belong = belonging<Places>({ placeKey, describe })
+
+  /** The sessions recorded for one place, in the order they were added. */
+  function sessionsAt(places: Places, key: string): string[] {
+    return Object.hasOwn(places.places, key) ? [...(places.places[key]?.sessions ?? [])] : []
+  }
+
+  /**
+   * Every session id the record names, at any place or in its list of sessions.
+   * What is looked for outside the project's own folder when the project was
+   * renamed (`sessions` in program.ts).
+   */
+  function recordedIds(places: Places): string[] {
+    return [...new Set([...Object.keys(places.sessions), ...Object.values(places.places).flatMap((place) => place?.sessions ?? [])])]
+  }
+
+  function attach(
+    projectPath: string | null | undefined,
+    place: NamedPlace,
+    id: string,
+    about: { label?: string; lastActive?: number } = {},
+    now = Date.now(),
+  ): Result<Places> {
+    return change(projectPath, (places) => {
+      if (isDetached(places, id)) return false
+      /* What was opened here last is what opens here next. Viewing a conversation here does not make it the
+         place's own: that is a person's say (`assign`). */
+      belong.listAt(places, place, id)
+      if (policy.selectRuns) places.places[placeKey(place)]!.current = id
+      describe(places, id, about, now)
+    }, policy.durableViews)
+  }
+
+  /**
+   * Bringing an older file across to a kehikko's key — a step a page asked for once a host sent keys. Since
+   * protocol 2.133.0 a place is filed by its space and an older entry is folded into its space's when the file
+   * is read (`fold`), so it moves nothing and writes nothing; it still refuses what is not a key. `moved` is 0.
+   */
+  function rekey(
+    projectPath: string | null | undefined,
+    kehikko: { key: string; name: string; id?: number },
+  ): Result<{ moved: number }> {
+    if (!isKehikkoKey(kehikko.key)) return { ok: false, error: 'That is not a kehikko’s key.' }
+    /* Looked at first without making a folder: most projects have nothing to move. */
+    const read = readPlaces(projectPath)
+    if (!read.ok) return read
+    /* Since protocol 2.133.0 a place is filed by its space: an entry under a row number is folded into its space's
+       when read (`fold`), so there is nothing left for this step to move. The door stays for pages that still ask. */
+    return { ok: true, value: { moved: 0 } }
+  }
+
+  function follow(projectPath: string | null | undefined, from: string, to: string, about: { label?: string; lastActive?: number } = {}): Result<Places> {
+    if (from === to) return readPlaces(projectPath)
+    const read = readPlaces(projectPath)
+    if (!read.ok) return read
+    if (!Object.values(read.value.places).some((entry) => entry.sessions.includes(from))) {
+      /* Disconnected: listed nowhere, and the conversation goes on disconnected under `to`. */
+      return isDetached(read.value, from) ? stayDetached(projectPath, from, to) : read
+    }
+    return change(projectPath, (places) => {
+      if (isDetached(places, from) || isDetached(places, to) || ambiguousHome(places, from) || ambiguousHome(places, to)) throw new AttachmentConflict()
+      const source = homeOf(places, from)
+      const target = homeOf(places, to)
+      if (target && source !== target) throw new AttachmentConflict()
+      if (source) assertAvailable(places, source, from)
+      let moved = false
+      for (const entry of Object.values(places.places)) {
+        if (!entry.sessions.includes(from)) continue
+        moved = true
+        entry.sessions = [...new Set(entry.sessions.map((one) => (one === from ? to : one)))]
+        if (entry.current === from) entry.current = to
+        if (entry.own === from) entry.own = to
+      }
+      if (!moved) return false
+      const was = Object.hasOwn(places.sessions, from) ? places.sessions[from] : undefined
+      describe(places, to, { label: about.label || was?.label, lastActive: about.lastActive })
+      /* The conversation goes on under `to`: where it belongs and its token go with it. */
+      const now = places.sessions[to]!
+      const home = policy.explicitHomeOnly ? was?.home : source
+      if (home) now.home = home
+      if (was && (!policy.explicitHomeOnly || was.home)) delete was.home
+      if (was?.token && !now.token) now.token = was.token
+      if (was?.step && !now.step) now.step = was.step
+      /* A copy of a conversation that only read still only reads (protocol 2.126.0). */
+      if (was?.prepare) now.prepare = true
+      /* And one started for a space is still that space's run. */
+      if (was?.task) now.task = true
+      if (!policy.untitled && was?.title && !now.title) now.title = was.title
+      /* It goes on in the folder it ran in. */
+      if (was?.folder && !now.folder) now.folder = was.folder
+      /* Its question too: asked by the conversation, not by the step behind it. */
+      if (was && (was.decision || was.decisions)) {
+        const decisions = [...(was.decisions ?? pendingDecisions(was)), ...(now.decisions ?? pendingDecisions(now))]
+        delete now.decision
+        Object.assign(now, readDecisions({ decisions }))
+        delete was.decision
+        delete was.decisions
+      }
+      /* One token, one conversation: the step behind it gives it up. */
+      if (was?.token) delete was.token
+    }, true)
+  }
+
+  function stayDetached(projectPath: string | null | undefined, from: string, to: string): Result<Places> {
+    const read = readPlaces(projectPath)
+    if (!read.ok) return read
+    if (from === to || !isDetached(read.value, from)) return read
+    const had = Object.hasOwn(read.value.sessions, to) ? read.value.sessions[to] : undefined
+    if (policy.explicitHomeOnly && had?.home) return read
+    if (!policy.explicitHomeOnly && (homeOf(read.value, to) || ambiguousHome(read.value, to))) return { ok: false, error: new AttachmentConflict().message }
+    if (had?.detached) return read
+    return change(projectPath, (places) => {
+      const was = places.sessions[from]!
+      describe(places, to, { label: was.label })
+      places.sessions[to]!.detached = was.detached
+      if (was.token && !places.sessions[to]!.token) {
+        places.sessions[to]!.token = was.token
+        delete was.token
+      }
+    }, true)
+  }
+
+  function passToken(projectPath: string | null | undefined, from: string, to: string): Result<Places> {
+    const read = readPlaces(projectPath)
+    if (!read.ok) return read
+    const sessions = read.value.sessions
+    const was = Object.hasOwn(sessions, from) ? sessions[from] : undefined
+    const now = Object.hasOwn(sessions, to) ? sessions[to] : undefined
+    if (from === to || !was?.token || !now || now.token) return read
+    return change(projectPath, (places) => {
+      // A terminal switch alone never authorizes transfer between attached chats.
+      if (homeOf(places, from) || homeOf(places, to) || ambiguousHome(places, from) || ambiguousHome(places, to)) throw new AttachmentConflict()
+      places.sessions[to]!.token = places.sessions[from]!.token
+      delete places.sessions[from]!.token
+    }, true)
+  }
+
+  /**
+   * The place a conversation belongs to, as the record says — or null. A file
+   * written before `home` existed says it too, when it can be read as a fact:
+   * the only place that lists the conversation. Multiple listings without a home
+   * carry no authority, regardless of which was last open.
+   * One a person disconnected (`detached`) and nobody assigned since belongs
+   * nowhere: no listing is read for it.
+   */
+  function homeOf(places: Places, id: string): string | null {
+    const entry = Object.hasOwn(places.sessions, id) ? places.sessions[id] : undefined
+    const said = entry?.home
+    if (said && Object.hasOwn(places.places, said)) return said
+    /* A person took it off its place: it belongs nowhere, whatever an older listing still says. */
+    if (entry?.detached) return null
+    /* A task started with no place is listed, never filed: its listing is not read as its home (Jalez/kehikko#827). */
+    if (isPlaceless(places, id)) return null
+    /* The places that list it, from the record's index (`listedAt`): never a scan of every place for every conversation. */
+    const listing = listedAt(places, id)
+    return listing.length === 1 ? listing[0]! : null
+  }
+
+  /**
+   * The place a key names, with its kehikko: off an older key, else the one written beside the space's entry —
+   * the kehikko it was last on, what a host and an agent are still told (protocol 2.133.0 files by the space).
+   * Null for anything that is not a key.
+   */
+  function placeAt(places: Places | null | undefined, key: string): (Omit<Place, 'space'> & { space: SpaceStep[] }) | null {
+    const place = readPlaceKey(key)
+    if (!place) return null
+    if (place.kehikko !== null) return place
+    const entry = places && Object.hasOwn(places.places, key) ? places.places[key] : undefined
+    return { ...place, kehikko: besideOf(entry?.kehikko) }
+  }
+
+  /** Only an unambiguous attachment can own a space. */
+  function ownOf(places: Places, key: string): string | null {
+    const attached = attachedIds(places, key)
+    return attached.length === 1 ? attached[0]! : null
+  }
+
+  /**
+   * A task Kehikot started with no place (Jalez/kehikko#827): recorded as a task, with no home and not disconnected.
+   * It is listed where it was opened and belongs nowhere until a person says (`assign`). A task started at a place
+   * is born with its home, so only one started with none reads so.
+   */
+  function isPlaceless(places: Places, id: string): boolean {
+    const entry = Object.hasOwn(places.sessions, id) ? places.sessions[id] : undefined
+    return Boolean(entry?.task && !entry.home && !entry.detached)
+  }
+
+  /** The conversation a token was given to, and where it belongs. Null for a token the record does not hold. */
+  function byToken(places: Places, token: string): { id: string; home: string | null } | null {
+    if (!PLACE_TOKEN.test(token)) return null
+    for (const [id, entry] of Object.entries(places.sessions)) if (entry.token === token) return { id, home: homeOf(places, id) }
+    return null
+  }
+
+  /**
+   * The conversations the record has seen and that belong nowhere: started
+   * outside, reported, not yet assigned — and not said to be no Kehikot
+   * conversation at all (`ignore`).
+   */
+  function unassigned(places: Places): string[] {
+    return Object.entries(places.sessions)
+      .filter(([id, entry]) => entry.seen && !entry.ignored && !homeOf(places, id))
+      .map(([id]) => id)
+  }
+
+  /**
+   * A person's say: this conversation is not a Kehikot one. Recorded on its
+   * entry (`ignored`), so it stays out of every list and every Inbox count
+   * through restarts, and a later report of it changes nothing. Refused for one
+   * that belongs to a place: that is undone by taking it off the place.
+   */
+  function ignore(projectPath: string | null | undefined, id: string, now = Date.now()): Result<Places> {
+    const read = readPlaces(projectPath)
+    if (!read.ok) return read
+    const home = homeOf(read.value, id)
+    if (home) return { ok: false, error: 'That conversation belongs to a place already; take it off that place instead.' }
+    if (Object.hasOwn(read.value.sessions, id) && read.value.sessions[id]!.ignored) return read
+    return change(projectPath, (places) => {
+      describe(places, id, {}, now)
+      places.sessions[id]!.ignored = { at: new Date(now).toISOString() }
+    })
+  }
+
+  function born(
+    projectPath: string | null | undefined,
+    place: NamedPlace,
+    id: string,
+    token: string | null,
+    about: BornAbout = {},
+    now = Date.now(),
+  ): Result<Places> {
+    return change(projectPath, places => {
+      if (policy.retireIds && isDetached(places, id)) return false
+      belong.born(places, place, id, token, about, now)
+    }, true)
+  }
+
+  /**
+   * A person's say: this conversation belongs to this place — by assigning one
+   * that belonged nowhere, or by "Make this the kehikko's own". `own: true`
+   * also makes it the place's own conversation. Written as asked; the place it
+   * belonged to before keeps it in its list.
+   */
+  function assign(
+    projectPath: string | null | undefined,
+    place: NamedPlace,
+    id: string,
+    options: AssignOptions = {},
+    now = Date.now(),
+  ): Result<Places> {
+    return change(projectPath, (places) => belong.assign(places, place, id, options, now), true)
+  }
+
+  /** A conversation this module did not start, reported by the program: listed as not yet assigned until somebody says. */
+  function sighted(projectPath: string | null | undefined, id: string, via: 'hook' | 'agents', now = Date.now(), label = ''): Result<Places> {
+    const read = readPlaces(projectPath)
+    if (!read.ok) return read
+    const had = Object.hasOwn(read.value.sessions, id) ? read.value.sessions[id] : undefined
+    if (had?.seen || had?.ignored || homeOf(read.value, id)) return read
+    return change(projectPath, (places) => {
+      describe(places, id, { label }, now)
+      places.sessions[id]!.seen = { via, at: new Date(now).toISOString() }
+    })
+  }
+
+  /** Give a recorded conversation its token, when it has none. The token it has, either way. */
+  function tokenFor(projectPath: string | null | undefined, id: string, fresh: () => string): string | null {
+    const read = readPlaces(projectPath)
+    if (!read.ok) return null
+    const had = Object.hasOwn(read.value.sessions, id) ? read.value.sessions[id]?.token : undefined
+    if (had) return had
+    if (!Object.hasOwn(read.value.sessions, id)) return null
+    const token = fresh()
+    const written = change(projectPath, (places) => {
+      places.sessions[id]!.token = token
+    })
+    return written.ok ? token : null
+  }
+
+  function detach(projectPath: string | null | undefined, key: string, id: string): Result<Places> {
+    if (!readPlaceKey(key)) return { ok: false, error: 'That is not a place this module wrote.' }
+    return disconnect(projectPath, id, Date.now(), key)
+  }
+
+  function disconnect(projectPath: string | null | undefined, id: string, now = Date.now(), expectedHome?: string, reviewed?: string): Result<Places> {
+    return change(projectPath, (places) => {
+      if (policy.disconnectByListing ? expectedHome && !attachedIds(places, expectedHome).includes(id)
+        : expectedHome !== undefined && (homeOf(places, id) !== expectedHome || !attachedIds(places, expectedHome).includes(id))) {
+        throw new AttachmentConflict()
+      }
+      for (const entry of Object.values(places.places)) {
+        entry.sessions = entry.sessions.filter((one) => one !== id)
+        if (entry.current === id) delete entry.current
+        if (entry.own === id) delete entry.own
+      }
+      describe(places, id, {}, now)
+      const session = places.sessions[id]!
+      if (reviewed !== undefined) {
+        const questions = pendingDecisions(session)
+        if (reviewed !== JSON.stringify(questions)) throw new AttachmentConflict()
+        for (const one of questions) closeDecision(session, one.id, { kind: 'cancelled', at: now })
+      }
+      delete session.home
+      session.detached = new Date(now).toISOString()
+    }, true)
+  }
+
+  /**
+   * Bring what is known about a recorded session up to date. Does nothing —
+   * and writes nothing — for a session no place lists, or when nothing differs.
+   */
+  function note(
+    projectPath: string | null | undefined,
+    id: string,
+    about: { label?: string; lastActive?: number },
+  ): Result<Places> {
+    const read = readPlaces(projectPath)
+    if (!read.ok) return read
+    const was = Object.hasOwn(read.value.sessions, id) ? read.value.sessions[id] : undefined
+    if (!was) return read
+    const label = about.label || was.label
+    const lastActive = about.lastActive ? new Date(about.lastActive).toISOString() : was.lastActive
+    if (label === was.label && lastActive === was.lastActive) return read
+    return change(projectPath, (places) => describe(places, id, about))
+  }
+
+  function describe(places: Places, id: string, about: { label?: string; lastActive?: number }, now = Date.now()): void {
+    const was = Object.hasOwn(places.sessions, id) ? places.sessions[id] : undefined
+    places.sessions[id] = {
+      ...(was?.startedBy ? { startedBy: was.startedBy } : {}),
+      added: was?.added ?? new Date(now).toISOString(),
+      label: about.label || was?.label || '',
+      lastActive: about.lastActive ? new Date(about.lastActive).toISOString() : (was?.lastActive ?? null),
+      ...(was?.home ? { home: was.home } : {}),
+      ...(was?.token ? { token: was.token } : {}),
+      ...(was?.seen ? { seen: was.seen } : {}),
+      ...(was?.ignored ? { ignored: was.ignored } : {}),
+      ...(was?.detached ? { detached: was.detached } : {}),
+      ...(was?.background ? { background: was.background } : {}),
+      ...(was?.folders?.length ? { folders: was.folders } : {}),
+      ...(was?.working ? { working: was.working } : {}),
+      ...(was?.looked ? { looked: was.looked } : {}),
+      ...restartOf(was),
+      ...(was?.stated ? { stated: was.stated } : {}),
+      ...(was?.resumed ? { resumed: was.resumed } : {}),
+      ...(was?.cutOff ? { cutOff: was.cutOff } : {}),
+      ...readDecisions(was),
+      ...(was?.step ? { step: was.step } : {}),
+      ...(was?.prepare ? { prepare: true as const } : {}),
+      ...(was?.task ? { task: true as const } : {}),
+      ...(policy.preserveRunFlags && was?.kept ? { kept: true as const } : {}),
+      ...(policy.preserveRunFlags && was?.cleared ? { cleared: was.cleared } : {}),
+      ...(!policy.untitled && was?.title ? { title: was.title } : {}),
+      ...(was?.folder ? { folder: was.folder } : {}),
+    }
+  }
+
+  /**
+   * Change what is kept about one recorded session — its background, working, resumed and cut-off
+   * marks — and write only when `edit` says it changed something. Nothing for a session the record
+   * does not hold.
+   */
+  function markSession(projectPath: string | null | undefined, id: string, edit: (entry: SessionEntry) => boolean): Result<Places> {
+    const read = readPlaces(projectPath)
+    if (!read.ok) return read
+    if (!Object.hasOwn(read.value.sessions, id)) return read
+    /* Asked of a copy first, so that a change of nothing writes nothing. */
+    const trial = structuredClone(read.value.sessions[id]!)
+    if (!edit(trial)) return read
+    return change(projectPath, (places) => {
+      if (!Object.hasOwn(places.sessions, id)) return false
+      return edit(places.sessions[id]!)
+    })
+  }
+
+  /** `markSession` for several sessions at once: one write for all of them. */
+  function markSessions(projectPath: string | null | undefined, edits: ReadonlyMap<string, (entry: SessionEntry) => boolean>): Result<Places> {
+    if (edits.size === 0) return readPlaces(projectPath)
+    return change(projectPath, (places) => {
+      let changed = false
+      for (const [id, edit] of edits) if (Object.hasOwn(places.sessions, id) && edit(places.sessions[id]!)) changed = true
+      return changed
+    })
+  }
+
+  /** Protocol 2.126.0: whether the record says this conversation only reads. False for one it does not hold, or cannot read. */
+  function readsOnly(projectPath: string, id: string | null | undefined): boolean {
+    if (!id) return false
+    const read = readPlaces(projectPath)
+    return read.ok && Object.hasOwn(read.value.sessions, id) && read.value.sessions[id]!.prepare === true
+  }
+
+  /** Whether the record says Kehikot started this conversation for a space (`task`). False for one it does not hold, or cannot read. */
+  function startedForSpace(projectPath: string, id: string | null | undefined): boolean {
+    if (!id) return false
+    const read = readPlaces(projectPath)
+    return read.ok && Object.hasOwn(read.value.sessions, id) && read.value.sessions[id]!.task === true
+  }
+
+  /**
+   * The folder a recorded conversation was started in (`folder`, the kit's `folderOf`), or null: one started in the
+   * project, or before a module took a folder. What the kit's `inFolders` asks of each conversation.
+   */
+  function recordedFolder(projectPath: string | null | undefined, id: string): string | null {
+    const read = readPlaces(projectPath)
+    if (!read.ok || !Object.hasOwn(read.value.sessions, id)) return null
+    return read.value.sessions[id]!.folder ?? null
+  }
+
+  return {
+    sessionsAt, recordedIds, attach, rekey, follow, stayDetached,
+    passToken, homeOf, placeAt, ownOf, isPlaceless, byToken,
+    unassigned, ignore, born, assign, sighted, tokenFor,
+    detach, disconnect, note, describe, markSession, markSessions,
+    readsOnly, startedForSpace, recordedFolder,
+  }
+}

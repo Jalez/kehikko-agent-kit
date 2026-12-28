@@ -1,5 +1,5 @@
 import { PLACE_TOKEN, NOTES_MESSAGES_MOST, agentMessageSchema, agentChangesSchema, hostChangesSchema, LIMITS, everywhereSkillSchema, kehikkoSkillsSchema, placedGuardsSchema, oneLine, noticeBoardSchema } from 'kehikot-module-protocol';
-import { askedHosts, launchHeaders, launchKeyOf, stableDoors, startingHost } from 'kehikot-module-protocol/serve';
+import { doorUrl, loopbackOrigin, askedHosts, launchHeaders, launchKeyOf, stableDoors, startingHost } from 'kehikot-module-protocol/serve';
 /**
  * The doors a session is given: every one on the stable address of the host that started this
  * module (`stableDoors`, protocol 2.95.0), whatever address it was handed with — another host's, a
@@ -120,4 +120,36 @@ function isDoor(raw) {
     catch {
         return false;
     }
+}
+/** Bind each module's own identity once. Read the environment at call time. */
+export function sessionDoors(moduleId, name, environment) {
+    function withOwnDoor(doors, host, token) {
+        if (doors?.some((door) => door.module === moduleId))
+            return [...doors];
+        if (!host || !loopbackOrigin(host) || !PLACE_TOKEN.test(token))
+            return doors ? [...doors] : null;
+        const own = { module: moduleId, name, url: doorUrl(host, moduleId, token), transport: 'http' };
+        return [...(doors ?? []).filter((door) => door.name !== name), own];
+    }
+    const hostOrigins = (env = environment()) => askedHosts(env);
+    const launchKey = (env = environment()) => launchKeyOf(hostOrigins(env)[0], env);
+    const lookup = (asked, options = {}) => hostPlace(moduleId, asked, { ...options, env: options.env ?? environment() });
+    const hostDoors = async (asked, options) => (await lookup(asked, options))?.doors ?? null;
+    return { withOwnDoor, hostOrigins, launchKey, hostPlace: lookup, hostDoors };
+}
+export function serverName(name) {
+    return name.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64) || 'kehikot';
+}
+/** Only the module supplies the file operation and path. */
+export function configRemover(remove) {
+    return (file) => {
+        if (!file)
+            return;
+        try {
+            remove(file, { force: true });
+        }
+        catch {
+            /* Gone already. */
+        }
+    };
 }

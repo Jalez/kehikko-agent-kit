@@ -1,0 +1,373 @@
+import { onStartingHost } from '../serve/host-place.js';
+import { ambiguousHome, attachedIds, AttachmentConflict, releaseStart, reserveStart, SessionStarts } from '../record/attachment.js';
+import { isDetached } from '../record/belong.js';
+import { emptyPrompt } from '../page/input.js';
+import { resumeFolder, startFolder } from '../serve/folder.js';
+import { elsewhereOf } from './project.js';
+const INSTALL = 'install';
+const INSTALL_LOG = 16_000;
+const SETTLE_EVERY = 2_000;
+const LABEL_TRIES = 8;
+const TRACK_EVERY = 10_000;
+function terminalState(pty, screen, now, notices) {
+    return {
+        restarting: false,
+        label: '',
+        asked: 0,
+        touched: false,
+        stirredAt: now(),
+        printedAt: now(),
+        attendedAt: now(),
+        typedAt: 0,
+        state: null,
+        told: null,
+        turnEnd: null,
+        decision: null,
+        agents: new Map(),
+        found: [],
+        stateSince: now(),
+        turned: false,
+        seen: false,
+        notices: { left: notices, at: now() },
+        background: 0,
+        rested: false,
+        trackedAt: now(),
+        idle: null,
+        startedAt: now(),
+        pty,
+        screen,
+        viewers: new Set(),
+        joining: new Map(),
+        looking: new Set(),
+        ended: false,
+        prompt: emptyPrompt(),
+    };
+}
+function installer(pty, screen, now, notices) {
+    return {
+        ...terminalState(pty, screen, now, notices),
+        what: 'install',
+        id: INSTALL,
+        settled: null,
+        projectPath: '',
+        cwd: '',
+        projectId: null,
+        place: null,
+        at: null,
+        key: null,
+        secret: null,
+        joined: null,
+        copyOf: null,
+        unchecked: null,
+        token: null,
+        doors: [],
+        config: null,
+        plugin: null,
+        owned: false,
+        kept: null,
+        status: null,
+        statusAt: 0,
+        idleAt: 0,
+    };
+}
+/** One lifecycle per module. Each PTY has its own decoder and settlement clock. */
+export class RunLifecycle {
+    port;
+    notices;
+    installs = new WeakMap();
+    constructor(port, notices) {
+        this.port = port;
+        this.notices = notices;
+    }
+    session(pty, screen) {
+        return {
+            ...terminalState(pty, screen, () => this.port.now(), this.notices),
+            what: 'session',
+            statusAt: this.port.now(),
+        };
+    }
+    /** Build the environment only after screen setup. The provider owns any
+     * launch reservation and must unwind it together with its temporary files. */
+    async spawnSession(file, args, size, options) {
+        try {
+            const screen = await this.port.screen(size.cols, size.rows);
+            const pty = await this.port.spawn(file, args, {
+                cwd: options.cwd, cols: size.cols, rows: size.rows, env: options.environment(),
+            });
+            return { pty, screen };
+        }
+        catch (error) {
+            options.rollback();
+            const why = error instanceof Error ? error.message : String(error);
+            this.port.log(`could not start ${file} in ${options.projectPath} — ${why}`);
+            return { code: this.port.closed.failed, why: `${options.name} could not be started on this machine.` };
+        }
+    }
+    async install(asked, viewer) {
+        const { runs, closed: CLOSED } = this.port;
+        const running = runs.get(INSTALL);
+        if (running) {
+            this.port.attach(running, viewer, asked.cols, asked.rows, 'install');
+            return running;
+        }
+        const found = await this.port.program().find();
+        if (found.file && (await this.port.program().supports(found.file)).ok) {
+            return { code: CLOSED.installed, why: `installed at ${found.file}` };
+        }
+        const line = this.port.program().install().line;
+        let pty;
+        let screen;
+        try {
+            screen = await this.port.screen(asked.cols, asked.rows);
+            pty = await this.port.spawn('/bin/sh', ['-c', line], {
+                cwd: this.port.home(),
+                cols: asked.cols,
+                rows: asked.rows,
+                env: this.port.environment(),
+            });
+        }
+        catch (error) {
+            this.port.log(`the installer could not be started — ${error instanceof Error ? error.message : String(error)}`);
+            return { code: CLOSED.failed, why: 'the installer could not be started on this machine' };
+        }
+        const run = this.port.create(installer(pty, screen, () => this.port.now(), this.notices));
+        runs.set(INSTALL, run);
+        this.installs.set(run, { line, output: '' });
+        this.port.log(`installing, on a press in the page — ${line}`);
+        run.screen.write(`$ ${line}\r\n`);
+        this.follow(run);
+        this.port.attach(run, viewer, asked.cols, asked.rows, 'install');
+        return run;
+    }
+    follow(run, before, after) {
+        const port = this.port;
+        let asked = 0;
+        let askAgain = null;
+        const unsettled = () => run.what === 'session' && (!run.settled || (!run.label && run.asked < LABEL_TRIES));
+        run.pty.onData((chunk) => {
+            if (port.isolated && (run.ended || port.isolated(run)))
+                return;
+            port.stir?.();
+            run.stirredAt = port.now();
+            run.printedAt = run.stirredAt;
+            before?.(chunk);
+            run.screen.write(chunk);
+            after?.(chunk);
+            if (run.what === 'install') {
+                const kept = this.installs.get(run);
+                if (kept)
+                    kept.output = (kept.output + chunk).slice(-INSTALL_LOG);
+            }
+            for (const viewer of run.viewers)
+                viewer.output(chunk);
+            for (const since of run.joining.values())
+                since.push(chunk);
+            /* A new session exists once the program has written its record, which
+               is when the person first says something. Asked when the program
+               speaks rather than on a clock, and not more often than this. What it
+               says inside that wait is asked about once more when the wait is over:
+               the program writes its record a moment after it starts to answer a
+               first prompt, so the ask that answer brings can come too soon, and a
+               program that then goes quiet would not be known as recorded until it
+               spoke again. */
+            const since = port.now() - asked;
+            if (unsettled() && since >= SETTLE_EVERY) {
+                asked = port.now();
+                void port.settle(run);
+            }
+            else {
+                if (port.retryQuiet && unsettled() && !askAgain) {
+                    askAgain = setTimeout(() => {
+                        askAgain = null;
+                        if (run.ended || !unsettled())
+                            return;
+                        asked = port.now();
+                        void port.settle(run).catch(() => { });
+                    }, Math.min(SETTLE_EVERY, Math.max(0, SETTLE_EVERY - since)));
+                }
+                /* Which conversation is on screen is asked while the program speaks, and not more often than this. */
+                if (run.what === 'session' && run.settled && port.now() - run.trackedAt >= TRACK_EVERY)
+                    void port.track(run).catch(() => { });
+            }
+        });
+        run.pty.onExit(({ exitCode }) => {
+            run.ended = true;
+            port.cleanup(run);
+            run.idle?.();
+            if (askAgain)
+                clearTimeout(askAgain);
+            port.runs.delete(run.id);
+            if (port.discard?.(run))
+                return;
+            /* Gone: no state to show for it, and nothing held about it is still true. */
+            if (run.what === 'session') {
+                port.forget(run.settled ?? run.id);
+                run.state = null;
+                port.tell(run);
+            }
+            void this.finish(run, exitCode);
+        });
+    }
+    async finish(run, exitCode) {
+        const { closed: CLOSED } = this.port;
+        let code = run.restarting ? CLOSED.moved : run.rested ? CLOSED.rested : CLOSED.ended;
+        let why = run.restarting ? 'restarting in the new folder' : run.rested ? 'put away while it was quiet' : `the session ended (${exitCode})`;
+        if (run.what === 'install') {
+            const found = await this.port.program().find();
+            const done = exitCode === 0 && found.file !== null;
+            code = done ? CLOSED.installed : CLOSED.notInstalled;
+            const kept = this.installs.get(run);
+            why = done ? `installed at ${found.file}` : this.port.program().explain(kept?.output ?? '', exitCode, kept?.line ?? '');
+            this.port.log(`the installer exited with ${exitCode}; ${found.file ?? 'no binary found'}`);
+        }
+        else if (run.joined && this.port.background) {
+            /* What ended is the view. Whether the session did is the program's to
+               say, so it is asked rather than assumed either way. */
+            const still = run.rested ? null : await this.port.background(run);
+            if (!run.rested)
+                why = still ? 'this view closed; the session is still running in the background' : `the background session ended (${exitCode})`;
+            this.port.log(`the view of background session ${run.id} closed (${exitCode})${still ? '; the session runs on' : ''}`);
+        }
+        else {
+            await this.port.settle(run).catch(() => { });
+            if (!run.placeless && !run.settled)
+                this.port.release(run);
+            this.port.log(`session ${run.settled ?? run.id} ended (${exitCode})`);
+        }
+        for (const viewer of [...run.viewers, ...run.joining.keys()])
+            viewer.close(code, why);
+        run.viewers.clear();
+        run.joining.clear();
+        run.looking.clear();
+        run.screen.dispose();
+    }
+}
+/** An interactive resume needs fresh consent for a second process. Check the
+ * recorded folder only after consent, never substitute a newly requested one. */
+export async function launchFolder(project, settled, file, asked, port) {
+    let copyOf = null;
+    let unchecked = null;
+    if (settled) {
+        const running = await port.running(file);
+        if (!running.known)
+            unchecked = running.why;
+        const { open } = port.others(running, settled);
+        if (open && asked.copy)
+            copyOf = open;
+        else if (open) {
+            port.log(`${settled} is open in another ${port.name} process (pid ${open.pid ?? '?'}) — nothing was started, and the page asks`);
+            return { code: port.closed.elsewhere, why: 'open in another process; nothing was started', elsewhere: elsewhereOf(open) };
+        }
+    }
+    const where = settled
+        ? resumeFolder(project, port.folderFor(project, settled), port.checkFolder(project))
+        : startFolder(project, asked.folder, port.checkFolder(project));
+    if (!where.ok) {
+        port.log(`${settled ?? 'a new conversation'} was not run — ${where.why}`);
+        return { code: port.closed.refused, why: where.why };
+    }
+    return { where, copyOf, unchecked };
+}
+/** Serialize starts per place. A failed launch gives its reservation back,
+ * including when the provider throws before a terminal exists. */
+export class SessionLaunches {
+    launches = new SessionStarts();
+    start(projectPath, key, id, session, task, launch, port) {
+        const refused = () => ({ code: port.refused, why: new AttachmentConflict().message });
+        return this.launches.start(projectPath, key, session, task, async () => {
+            const read = port.read(projectPath);
+            if (!read.ok)
+                return { code: port.refused, why: read.error };
+            const ids = attachedIds(read.value, key);
+            if (!session && ids.length)
+                return refused();
+            if (session && ambiguousHome(read.value, session))
+                return refused();
+            if (session && ids.length && !ids.includes(session) && !isDetached(read.value, session))
+                return refused();
+            for (const run of port.runs.values()) {
+                if (run.ended || run.what !== 'session' || run.projectPath !== projectPath || run.key !== key || run.placeless)
+                    continue;
+                if (!run.settled)
+                    return task || session ? refused() : run;
+                if (session === run.settled)
+                    return run;
+            }
+            if (session)
+                return launch();
+            const reservedToken = port.freshToken();
+            const saved = port.change(projectPath, (record) => reserveStart(record, key, id, reservedToken), true);
+            if (!saved.ok)
+                return { code: port.refused, why: saved.error };
+            let started = false;
+            try {
+                const run = await launch(reservedToken);
+                started = !('code' in run);
+                return run;
+            }
+            finally {
+                if (!started)
+                    port.change(projectPath, (record) => releaseStart(record, key, id), true);
+            }
+        }, refused);
+    }
+}
+/** Prefer a single host answer. Explicit door sources bypass the place
+ * lookup, except for providers that request separate skills. */
+export async function launchDoors(door, port) {
+    const { options } = port;
+    const said = options.doors ? null : await (options.place ?? port.hostPlace)(door).catch(() => null);
+    const handed = said?.doors ?? await (options.doors ?? port.hostDoors)(door)
+        .then(doors => doors && onStartingHost(doors, port.host(), door.token))
+        .catch(() => null);
+    const doors = port.withOwnDoor(handed, port.host(), door.token);
+    const skills = !said && port.separateSkills && options.place ? await options.place(door).catch(() => null) : said;
+    if (!doors?.length)
+        port.log('no host gave this session its doors; it starts with the agent’s own configuration');
+    return {
+        doors: doors ?? [],
+        present: said?.modules?.map(one => one.module) ?? [],
+        everywhere: said?.everywhere ?? null,
+        kehikkoSkills: skills?.kehikkoSkills ?? null,
+    };
+}
+export { processRuns, openedTurn, foregroundSession, announceSession } from './session.js';
+/** Resumes use their recorded identity. Only a fresh launch may claim its reservation. */
+export async function sessionDoors(enabled, projectPath, projectId, settled, reserved, port) {
+    if (!enabled)
+        return { token: null, doors: [], present: [], everywhere: null, kehikkoSkills: null };
+    const token = (settled ? port.tokenFor(projectPath, settled, port.freshToken) : reserved) ?? port.freshToken();
+    port.issue(token);
+    return { token, ...await launchDoors({ projectPath, projectId, token, kehikko: port.kehikko() }, port) };
+}
+/** One foreground launch gate, inside the caller's reservation. Recovery and
+ * provider lineage repair must finish before checking for another process. */
+export async function foregroundLaunch(project, id, asked, port) {
+    const { program, runs, closed } = port;
+    const { file } = program.find();
+    if (!file)
+        return { code: closed.missing, why: `${program.name} is not installed.` };
+    await runs.recovered(project);
+    const settled = await program.settled(project, id, 0);
+    if (asked.session) {
+        if (!settled)
+            return { code: closed.refused, why: `${program.name} has no session by that id on this computer.` };
+        const refusal = port.repair?.(settled);
+        if (refusal)
+            return refusal;
+    }
+    const launch = await launchFolder(project, settled, file, asked, {
+        name: program.name, closed, checkFolder: port.checkFolder, log: port.log,
+        running: path => runs.running(path),
+        others: (running, session) => runs.others(running, session),
+        folderFor: (root, session) => runs.folderFor(root, session),
+    });
+    if ('code' in launch)
+        return launch;
+    const able = await program.supports(file);
+    const prepare = port.prepare === true || port.readsOnly(project, settled) || (!!settled && port.readOnlyIds.has(settled));
+    if (prepare && (!able.reads || !program.readOnly)) {
+        return { code: closed.failed, why: `This ${program.name} cannot be held to reading (${port.missingMode}), so the conversation that only reads was not run. Update ${program.name}.` };
+    }
+    return { ...launch, file, settled, able, prepare };
+}

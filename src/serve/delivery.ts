@@ -127,3 +127,100 @@ export function deliveriesOf(
     projects: (): string[] => [...each.keys()],
   }
 }
+
+import type { QuestionWakes, JobSaid } from './answer-wake.js'
+import type { DeliveryState } from 'kehikot-module-protocol'
+
+interface DeliveryRun {
+  what: string
+  ended: boolean
+  rested: boolean
+  id: string
+  settled: string | null
+  projectPath: string
+  token: string | null
+  joined: unknown
+  owned: boolean
+}
+
+interface RecordedSession {
+  token?: string
+  ignored?: unknown
+  added: string
+  lastActive?: string | null
+  decision?: { at: number }
+  background?: boolean
+}
+
+/** Reserve every live identity before testing eligibility. A refused run must never
+ * reappear as an asleep conversation under an alias. */
+export function deliverySessions<R extends DeliveryRun, P extends { sessions: Record<string, RecordedSession> }, A>(port: {
+  runs: Iterable<R>
+  held: Set<string>
+  reserve?(run: R, held: Set<string>): void
+  eligible(run: R, key: string): boolean
+  listed?(key: string, project: string): void
+  state(run: R): DeliveryState
+  wakeHeld?(run: R): boolean
+  settings(project: string): { wakeOnMessages: boolean; actOnMessages: boolean }
+  projects: Iterable<string>
+  read(project: string): { ok: true; value: P } | { ok: false }
+  place(record: P, id: string): A | null
+  asleep: { clear(): void }
+  remember(id: string, project: string, at: A, entry: RecordedSession): void
+  answersOnly: Set<string>
+  wakes: QuestionWakes
+  unviewed: ReadonlyMap<string, JobSaid>
+  since(): number
+}): DeliverySession[] {
+  const out: DeliverySession[] = []
+  const held = port.held
+  for (const run of port.runs) {
+    if (run.what !== 'session' || run.ended) continue
+    const key = run.settled ?? run.id
+    held.add(key)
+    held.add(run.id)
+    port.reserve?.(run, held)
+    if (run.rested || !port.eligible(run, key)) continue
+    const settings = port.settings(run.projectPath)
+    port.listed?.(key, run.projectPath)
+    out.push({
+      key,
+      token: run.token,
+      own: run.token !== null && (run.joined === null || run.owned),
+      state: port.state(run),
+      wake: settings.wakeOnMessages && !port.wakeHeld?.(run),
+      act: settings.actOnMessages,
+    })
+  }
+  port.asleep.clear()
+  port.answersOnly.clear()
+  port.wakes.relist()
+  const since = port.since()
+  for (const projectPath of port.projects) {
+    const read = port.read(projectPath)
+    if (!read.ok) continue
+    const settings = port.settings(projectPath)
+    for (const [id, entry] of Object.entries(read.value.sessions)) {
+      if (held.has(id) || !entry.token || entry.ignored) continue
+      const used = Date.parse(entry.lastActive ?? entry.added)
+      /* Used longer ago, and asking the person something: listed for their answer alone (`deliveryOf`). */
+      if (!Number.isFinite(used) || (used < since && !entry.decision)) continue
+      const at = port.place(read.value, id)
+      if (!at) continue
+      if (used < since) port.answersOnly.add(entry.token)
+      port.remember(id, projectPath, at, entry)
+      port.listed?.(id, projectPath)
+      out.push({
+        key: id,
+        token: entry.token,
+        own: true,
+        /* A job waiting at its prompt on the question it asked is typed into once per question (#694, the kit's `answer-wake`). */
+        state: port.wakes.state(id, entry.token, entry.decision?.at ?? null, port.unviewed.get(id)),
+        wake: settings.wakeOnMessages,
+        act: settings.actOnMessages,
+      })
+    }
+  }
+  return out
+}

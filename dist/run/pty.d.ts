@@ -51,3 +51,50 @@ export interface Held {
     heard: (text: string) => void;
     gone: () => void;
 }
+export interface PtyOptions {
+    name: string;
+    cols: number;
+    rows: number;
+    cwd: string;
+    env: Record<string, string | undefined>;
+}
+export interface RuntimePty {
+    readonly pid: number;
+    write(data: string): void;
+    resize(cols: number, rows: number): void;
+    /** Signal the process (default SIGHUP) and let the pty go. */
+    kill(signal?: NodeJS.Signals): void;
+    onData(listener: (chunk: string) => void): void;
+    onExit(listener: (exit: {
+        exitCode: number;
+    }) => void): void;
+}
+/** Whether this process is Bun, which is what decides the pty. */
+export declare const underBun: boolean;
+type TerminalSpawn = (argv: string[], options: {
+    cwd: string;
+    env: Record<string, string>;
+    terminal: {
+        name: string;
+        cols: number;
+        rows: number;
+        data(term: unknown, bytes: Uint8Array): void;
+    };
+}) => {
+    pid: number;
+    terminal?: {
+        closed: boolean;
+        write(text: string): unknown;
+        resize(cols: number, rows: number): void;
+        close(): void;
+    } | null;
+    exited: Promise<number>;
+    kill(signal: NodeJS.Signals): void;
+};
+/** Bun's own pty. Output arrives as bytes and is decoded as a stream, so a character split across two reads is whole. */
+export declare function bunPty(spawn: TerminalSpawn, exposeClosed: boolean, file: string, args: string[], options: PtyOptions, missingTerminal: string): RuntimePty & {
+    readonly closed?: boolean;
+};
+/** Keep native return values and extra exit fields out of the public adapter. */
+export declare function nodePty(pty: RuntimePty): RuntimePty;
+export {};

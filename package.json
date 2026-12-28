@@ -1,6 +1,6 @@
 {
   "name": "kehikot-agent-kit",
-  "version": "0.35.0",
+  "version": "0.36.0",
   "private": true,
   "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
   "license": "MIT",
@@ -310,6 +310,218 @@
     "./run/run-decisions": {
       "types": "./dist/run/run-decisions.d.ts",
       "default": "./dist/run/run-decisions.js"
+    },
+    "./serve/installer-output": {
+      "types": "./dist/serve/installer-output.d.ts",
+      "default": "./dist/serve/installer-output.js"
+    },
+    "./serve/program-hooks": {
+      "types": "./dist/serve/program-hooks.d.ts",
+      "default": "./dist/serve/program-hooks.js"
+    },
+    "./record/session-paths": {
+      "types": "./dist/record/session-paths.d.ts",
+      "default": "./dist/record/session-paths.js"
+    },
+    "./serve/status-stream": {
+      "types": "./dist/serve/status-stream.d.ts",
+      "default": "./dist/serve/status-stream.js"
+    },
+    "./serve/research": {
+      "types": "./dist/serve/research.d.ts",
+      "default": "./dist/serve/research.js"
+    },
+    "./run/live": {
+      "types": "./dist/run/live.d.ts",
+      "default": "./dist/run/live.js"
+    },
+    "./serve/session-server": {
+      "types": "./dist/serve/session-server.d.ts",
+      "default": "./dist/serve/session-server.js"
+    },
+    "./run/session-runs": {
+      "types": "./dist/run/session-runs.d.ts",
+      "default": "./dist/run/session-runs.js"
+    },
+    "./run/opening": {
+      "types": "./dist/run/opening.d.ts",
+      "default": "./dist/run/opening.js"
+    },
+    "./record/live-files": {
+      "types": "./dist/record/live-files.d.ts",
+      "default": "./dist/record/live-files.js"
+    },
+    "./record/meter": {
+      "types": "./dist/record/meter.d.ts",
+      "default": "./dist/record/meter.js"
+    },
+    "./record/gauges": {
+      "types": "./dist/record/gauges.d.ts",
+      "default": "./dist/record/gauges.js"
+    },
+    "./record/context-history": {
+      "types": "./dist/record/context-history.d.ts",
+      "default": "./dist/record/context-history.js"
+    },
+    "./record/context-place": {
+      "types": "./dist/record/context-place.d.ts",
+      "default": "./dist/record/context-place.js"
+    },
+    "./record/skill-files": {
+      "types": "./dist/record/skill-files.d.ts",
+      "default": "./dist/record/skill-files.js"
+    },
+    "./serve/skill-discovery": {
+      "types": "./dist/serve/skill-discovery.d.ts",
+      "default": "./dist/serve/skill-discovery.js"
+    },
+    "./record/program-discovery": {
+      "types": "./dist/record/program-discovery.d.ts",
+      "default": "./dist/record/program-discovery.js"
+    },
+    "./record/model": {
+      "types": "./dist/record/model.d.ts",
+      "default": "./dist/record/model.js"
+    },
+    "./record/sessions": {
+      "types": "./dist/record/sessions.d.ts",
+      "default": "./dist/record/sessions.js"
+    },
+    "./record/storage": {
+      "types": "./dist/record/storage.d.ts",
+      "default": "./dist/record/storage.js"
+    },
+    "./record/activity": {
+      "types": "./dist/record/activity.d.ts",
+      "default": "./dist/record/activity.js"
+    },
+    "./run/program-types": {
+      "types": "./dist/run/program-types.d.ts",
+      "default": "./dist/run/program-types.js"
+    },
+    "./run/lifecycle": {
+      "types": "./dist/run/lifecycle.d.ts",
+      "default": "./dist/run/lifecycle.js"
+    },
+    "./run/session": {
+      "types": "./dist/run/session.d.ts",
+      "default": "./dist/run/session.js"
+    },
+    "./serve/dispatch": {
+      "types": "./dist/serve/dispatch.d.ts",
+      "default": "./dist/serve/dispatch.js"
+    },
+    "./serve/session-listing": {
+      "types": "./dist/serve/session-listing.d.ts",
+      "default": "./dist/serve/session-listing.js"
+    },
+    "./serve/session-tools": {
+      "types": "./dist/serve/session-tools.d.ts",
+      "default": "./dist/serve/session-tools.js"
+    },
+    "./page/session-client": {
+      "types": "./dist/page/session-client.d.ts",
+      "default": "./dist/page/session-client.js"
+    },
+    "./page/context-line": {
+      "types": "./dist/page/context-line.d.ts",
+      "default": "./dist/page/context-line.js"
+    },
+    "./page/session-app": {
+      "types": "./dist/page/session-app.d.ts",
+      "default": "./dist/page/session-app.js"
+    },
+    "./page/button": {
+      "types": "./dist/page/button.d.ts",
+      "default": "./dist/page/button.js"
+    },
+    "./behaviour/module-checks": {
+      "types": "./dist/behaviour/module-checks.d.ts",
+      "default": "./dist/behaviour/module-checks.js"
+    },
+    "./behaviour/scenario": {
+      "types": "./dist/behaviour/scenario.d.ts",
+      "default": "./dist/behaviour/scenario.js"
+    },
+    "./behaviour/stand-in": {
+      "types": "./dist/behaviour/stand-in.d.ts",
+      "default": "./dist/behaviour/stand-in.js"
+    },
+    "./behaviour/place-world": {
+      "types": "./dist/behaviour/place-world.d.ts",
+      "default": "./dist/behaviour/place-world.js"
+    },
+    "./behaviour/program-steps": {
+      "types": "./dist/behaviour/program-steps.d.ts",
+      "default": "./dist/behaviour/program-steps.js"
+    },
+    "./behaviour/security-steps": {
+      "types": "./dist/behaviour/security-steps.d.ts",
+      "default": "./dist/behaviour/security-steps.js"
+    },
+    "./behaviour/conformance": {
+      "types": "./dist/behaviour/conformance.d.ts",
+      "default": "./dist/behaviour/conformance.js"
+    },
+    "./behaviour/test/decision-door": {
+      "types": "./dist/behaviour/test/decision-door.d.ts",
+      "default": "./dist/behaviour/test/decision-door.js"
+    },
+    "./behaviour/decision-steps": {
+      "types": "./dist/behaviour/decision-steps.d.ts",
+      "default": "./dist/behaviour/decision-steps.js"
+    },
+    "./serve/module": {
+      "types": "./dist/serve/module.d.ts",
+      "default": "./dist/serve/module.js"
+    },
+    "./serve/dev-server": {
+      "types": "./dist/serve/dev-server.d.ts",
+      "default": "./dist/serve/dev-server.js"
+    },
+    "./behaviour/rows": {
+      "types": "./dist/behaviour/rows.d.ts",
+      "default": "./dist/behaviour/rows.js"
+    },
+    "./record/restart-marker": {
+      "types": "./dist/record/restart-marker.d.ts",
+      "default": "./dist/record/restart-marker.js"
+    },
+    "./record/cutoff": {
+      "types": "./dist/record/cutoff.d.ts",
+      "default": "./dist/record/cutoff.js"
+    },
+    "./serve/session-deletion": {
+      "types": "./dist/serve/session-deletion.d.ts",
+      "default": "./dist/serve/session-deletion.js"
+    },
+    "./serve/module-start": {
+      "types": "./dist/serve/module-start.d.ts",
+      "default": "./dist/serve/module-start.js"
+    },
+    "./serve/posting-port": {
+      "types": "./dist/serve/posting-port.d.ts",
+      "default": "./dist/serve/posting-port.js"
+    },
+    "./serve/skill-templates": {
+      "types": "./dist/serve/skill-templates.d.ts",
+      "default": "./dist/serve/skill-templates.js"
+    },
+    "./serve/space-words": {
+      "types": "./dist/serve/space-words.d.ts",
+      "default": "./dist/serve/space-words.js"
+    },
+    "./record/branch-name": {
+      "types": "./dist/record/branch-name.d.ts",
+      "default": "./dist/record/branch-name.js"
+    },
+    "./record/workspace": {
+      "types": "./dist/record/workspace.d.ts",
+      "default": "./dist/record/workspace.js"
+    },
+    "./serve/settings-reader": {
+      "types": "./dist/serve/settings-reader.d.ts",
+      "default": "./dist/serve/settings-reader.js"
     }
   },
   "files": [

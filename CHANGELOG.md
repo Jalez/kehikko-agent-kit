@@ -7,6 +7,15 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.36.0 — 2026-12-28
+
+Kind: feature
+
+Agent modules can now share session storage, launch, live viewers, restart and deletion
+checks, context meters, terminal handling and server setup. The kit also provides shared
+skill templates, workspace settings and behaviour fixtures. Modules supply program-specific
+hooks and retain control of filesystem access for skill templates.
+
 ## 0.35.0 — 2026-12-28
 
 Kind: feature

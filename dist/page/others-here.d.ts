@@ -16,9 +16,10 @@ export interface OtherHere {
     /** Working or waiting for the person: Delete is refused, and this says why. */
     busy: string | null;
 }
-export type AskDelete = (session: string, confirm: boolean) => Promise<{
+export type AskDelete = (session: string, confirm: boolean, reviewed?: string) => Promise<{
     outcome: 'ask';
     lost: string;
+    reviewed?: string;
 } | {
     outcome: 'deleted';
     said: string;
@@ -26,6 +27,11 @@ export type AskDelete = (session: string, confirm: boolean) => Promise<{
     outcome: 'refused';
     why: string;
 }>;
+/** A refusal at confirmation can mean the server now has a different question. */
+export declare function deletionFor(at: {
+    projectPath: string;
+    key: string;
+} | null, remove: ((project: string, key: string, ...args: Parameters<AskDelete>) => ReturnType<AskDelete>) | undefined, refresh: () => void): AskDelete;
 /** The strip's line, word for word. */
 export declare function othersLine(n: number): string;
 export declare function OthersHere({ others, Button, ask, onOpen }: {

@@ -224,6 +224,7 @@ export interface SessionsPageParts<M extends PageTypes, I = unknown, N = never> 
 /** What the page is given by the module's `App`, as each agent module's `Sessions` was. */
 export interface SessionsPageProps<M extends PageTypes, I = unknown> {
     parts: SessionsPageParts<M, I, never>;
+    openedItem?: string | null;
     theme: 'light' | 'dark';
     at: M['place'] | null;
     cover?: CoverState | null;

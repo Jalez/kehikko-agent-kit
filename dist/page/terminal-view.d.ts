@@ -1,5 +1,6 @@
 import { type MutableRefObject } from 'react';
 import { type Covered, type FindCount } from 'kehikot-module-protocol/client';
+export { findSlot } from 'kehikot-module-protocol/client/find';
 import { type FindSlot } from 'kehikot-module-protocol/client/find';
 import { type Landed } from './land-on.js';
 import type { Kehikko } from './place.js';
@@ -158,3 +159,63 @@ export interface TerminalViewProps<S extends SaidTyped = SaidTyped, C extends st
 export declare function TerminalView<S extends SaidTyped = SaidTyped, C extends string = string>({ theme, target, shown, watched, onScreen, onStanding, covered, onSaid, commands, typer, lander, finder, onFound, background, onDrawn, }: TerminalViewProps<S, C>): import("react").DetailedReactHTMLElement<{
     className: string;
 }, HTMLElement>;
+export interface SessionMessage<State, Elsewhere, Command, Context, Limits = never> {
+    session?: string | null;
+    label?: string;
+    opened?: string;
+    /** Whether the program has a record of the session yet. */
+    exists?: boolean;
+    typed?: boolean;
+    /** What the session's program says it is doing, when it has said; null takes back what was said. */
+    state?: State | null;
+    since?: number;
+    /**
+     * The session is open in another process that cannot be attached to, and
+     * nothing was started: who has it. Said just before the socket is closed.
+     */
+    elsewhere?: Elsewhere;
+    /** This is a view of a session the program runs in the background: the process that holds it. */
+    background?: Elsewhere;
+    /** This is a copy, opened on purpose beside another process that has the conversation: that process. */
+    copyOf?: Elsewhere;
+    /** The session was resumed without the program having been asked whether it runs elsewhere, and why. */
+    unchecked?: 'too-old' | 'failed';
+    /** Why folders on the project's list were not given to the session when it was started, a sentence each. */
+    leftOut?: string[];
+    /**
+     * The project's folder was renamed while the session ran: where it is now, or null when the
+     * program runs in its project's folder. Said on opening and when the server follows a rename.
+     */
+    moved?: string | null;
+    /** The folder the program was started in, and still has as its project root. */
+    cwd?: string;
+    /**
+     * The project's "Other folders sessions may work in" are not the ones the session was started
+     * with (`changed`), or are again (`same`): they apply when it restarts. Said on opening and on a save.
+     */
+    folders?: 'changed' | 'same';
+    /** The session's context (meter.ts), and why Compact and Clear cannot be pressed now — null when they can. */
+    meter?: {
+        session: string;
+        context: Context | null;
+        ready: string | null;
+        limits?: Limits | null;
+    };
+    /** The server's answer to Compact or Clear: typed, or why not. */
+    commanded?: {
+        which: Command;
+        ok: boolean;
+        why?: string;
+    };
+}
+/** A task lookup can lack the optional project identity and kehikko name. */
+export declare function taskTarget(at: {
+    projectPath: string;
+    projectId?: string | null;
+    place: {
+        epic: string | null;
+        parts: string[];
+        kehikko: Kehikko | null;
+        kehikkoName?: string | null;
+    };
+}, session: string): Target;

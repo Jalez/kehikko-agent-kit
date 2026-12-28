@@ -1,3 +1,4 @@
+import { issuePlaceToken } from 'kehikot-module-protocol/serve';
 import { placeTokenLine } from 'kehikot-module-protocol';
 import { isKehikkoKey } from '../page/place.js';
 /**
@@ -164,4 +165,56 @@ export async function answerHere(id, say, port) {
                 ? `${SAID} Assigned to ${said}, as this kehikko’s own: it replaced ${titleOf(before, hadOwn)}.`
                 : `${SAID} Assigned to ${said}. ${titleOf(before, hadOwn)} stays this kehikko’s own conversation; type ${command} own to make this one its own instead.`;
     return keyed(done, project, place);
+}
+/** Undefined means the list was unavailable. A known list without this session is a refusal. */
+export async function runningFolder(id, found, needs) {
+    if (!found.file || !(await needs.program.supports(found.file)).lists)
+        return undefined;
+    const running = await needs.program.active(found.file, needs.env);
+    if (!running.known)
+        return undefined;
+    const folder = running.active.find((one) => one.session === id)?.cwd;
+    return folder ? { folder, via: 'running' } : null;
+}
+export async function recordedFolder(id, needs, folderOfRecord) {
+    const running = await runningFolder(id, needs.program.find(needs.env), needs);
+    if (running !== undefined)
+        return running;
+    const folder = await folderOfRecord(id, needs.env);
+    if (!folder || needs.knownProjects().filter((project) => project === folder).length !== 1)
+        return null;
+    return { folder, via: 'record' };
+}
+/** Bind the command to the calling module's own record and place key. */
+export function moduleHere(id, say, needs, port) {
+    const { record } = port;
+    return answerHere(id, say, {
+        words: port.words, where: port.where, placeOf: port.placeOf, placeKey: port.placeKey, placeSpace: port.placeSpace,
+        isId: (one) => needs.program.isId(one),
+        hostHas: (folder) => needs.hostHas(folder),
+        showingIn: (project) => needs.showingIn(project),
+        told: (project, assigned) => needs.told(project, assigned),
+        projectRoot: record.projectRoot, readPlaces: record.readPlaces,
+        homeOf: record.homeOf, ownOf: record.ownOf, isDetached: record.isDetached,
+        assign: (project, place, one, options) => record.assign(project, place, one, options),
+        disconnect: (project, one) => record.disconnect(project, one),
+        issueKey: async (project, one, kehikko) => {
+            const token = record.tokenFor(project, one, port.freshToken);
+            if (!token)
+                return null;
+            const issued = await issuePlaceToken({ module: port.module, token, project, projectId: await port.projectIdAt(project), kehikko });
+            if (issued)
+                port.rememberPlaced(token, project);
+            return issued ? token : null;
+        },
+    });
+}
+/** Standard wording for programs that can list running conversations. */
+export function hereWords(command, program, article, container = program) {
+    return {
+        command,
+        aConversation: `${article} ${program} conversation`,
+        aContainer: `${article} ${container} container`,
+        notFound: `${program} does not list this conversation as running, and no Kehikot project has its record`,
+    };
 }

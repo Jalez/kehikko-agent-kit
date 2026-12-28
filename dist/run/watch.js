@@ -602,3 +602,34 @@ export class Watch {
 }
 /** A start that was refused, not a run. */
 const refused = (woke) => 'code' in woke;
+/** Standard background watch for modules that follow recorded session heads. */
+export function sessionWatch(port) {
+    const { runs, followers, toldAdopted, stated, program, headOf, learnTitles, titles, recordRows, ...rest } = port;
+    return {
+        ...rest,
+        schedule: (run, ms) => {
+            const timer = setTimeout(run, ms);
+            timer.unref?.();
+            return () => clearTimeout(timer);
+        },
+        runs: () => runs.values(),
+        followed: () => followers.size,
+        say: (one) => {
+            if (one.state === 'working')
+                toldAdopted.delete(one.session);
+            for (const follower of followers)
+                follower.state(one);
+        },
+        statedOf: id => stated.get(id),
+        located: () => program.find().file,
+        settled: (project, id) => program.settled(project, id, 0),
+        heads: async (project, ids, live) => {
+            const held = new Map((await program.sessions(project, ids)).map(one => [one.id, one]));
+            return new Map(ids.map(id => [id, headOf(id, held, live)]));
+        },
+        rows: (record, project, now) => {
+            learnTitles(record, project);
+            return recordRows(record, project, now, titles);
+        },
+    };
+}

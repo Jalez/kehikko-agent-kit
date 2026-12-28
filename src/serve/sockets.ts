@@ -217,3 +217,72 @@ function handleFrame<R extends object, O extends object>(text: string, runs: Soc
     runs.resize(run, size(asked.cols, 20, 500, 80), size(asked.rows, 5, 200, 24))
   }
 }
+
+import type { RunSockets } from 'kehikot-module-protocol/run'
+
+/** Bun's built server uses the same admission and frame handling as the dev server. */
+function builtSockets(name: string, path: string, connect: (socket: HeldSocket) => Holder, log: (line: string) => void): {
+  sockets: RunSockets<{ held: Holder | null }>
+  listening: (port: number) => void
+} {
+  return {
+    sockets: {
+      paths: [path],
+      data: () => ({ held: null }),
+      open: (ws) => {
+        ws.data.held = connect(
+          {
+            open: () => ws.readyState === 1,
+            sendBytes: (data) => {
+              ws.send(data)
+            },
+            sendText: (text) => {
+              ws.send(text)
+            },
+            close: (code, reason) => ws.close(code, reason),
+            terminate: () => ws.terminate(),
+          },
+        )
+      },
+      message: (ws, message) => {
+        if (typeof message === 'string') ws.data.held?.heard(message)
+      },
+      close: (ws) => ws.data.held?.gone(),
+      refused: (why) => log(`${name}: refused an upgrade — ${why}`),
+    },
+    listening: (bound) => log(`${name}: ready on ws://127.0.0.1:${bound}${path}`),
+  }
+}
+
+type SocketLog = (line: string) => void
+
+/** Both servers resolve the process's runs at startup. Each connection keeps its
+ * own admission state and uses the module's opening callback. */
+export function sessionServers<R extends object, O extends object, T extends
+  Pick<SocketRuns<R, O>, 'detach' | 'type' | 'look' | 'command' | 'resize'> & { port: () => number | null }>(
+  name: string, path: string, gate: SocketOptions['gate'], runsFor: (log: SocketLog) => T,
+  opening: SocketRuns<R, O>['opening'],
+  open: (runs: T, said: O, viewer: Viewer) => ReturnType<SocketRuns<R, O>['open']>,
+) {
+  function connect(port: () => number, log: SocketLog) {
+    const runs = runsFor(log)
+    runs.port = port
+    return (socket: HeldSocket) => hold<R, O>(socket, {
+      name, opening,
+      open: (said, viewer) => open(runs, said, viewer),
+      detach: runs.detach.bind(runs),
+      type: runs.type.bind(runs),
+      look: runs.look.bind(runs),
+      command: runs.command.bind(runs),
+      resize: runs.resize.bind(runs),
+    }, log)
+  }
+  return {
+    serveSessions(server: Upgradable, port: number, log: SocketLog) {
+      serveSockets(server, port, log, { name, path, gate, hold: connect(() => port, log) })
+    },
+    sessionSockets(port: () => number, log: SocketLog) {
+      return builtSockets(name, path, connect(port, log), log)
+    },
+  }
+}

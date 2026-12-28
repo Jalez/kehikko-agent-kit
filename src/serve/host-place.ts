@@ -1,5 +1,5 @@
 import { PLACE_TOKEN, NOTES_MESSAGES_MOST, agentMessageSchema, agentChangesSchema, hostChangesSchema, type HostChanges, type AgentMessage, LIMITS, everywhereSkillSchema, type EverywhereSkill, kehikkoSkillsSchema, type KehikkoSkill, placedGuardsSchema, type PlacedGuard, oneLine, type AbsentModule, type SessionModule, noticeBoardSchema, type NoticeBoard } from 'kehikot-module-protocol'
-import { askedHosts, launchHeaders, launchKeyOf, stableDoors, startingHost } from 'kehikot-module-protocol/serve'
+import { doorUrl, loopbackOrigin, askedHosts, launchHeaders, launchKeyOf, stableDoors, startingHost } from 'kehikot-module-protocol/serve'
 
 export interface SessionDoor {
   module: string
@@ -202,5 +202,38 @@ function isDoor(raw: unknown): raw is SessionDoor {
     return (url.protocol === 'http:' || url.protocol === 'https:') && ['127.0.0.1', 'localhost'].includes(url.hostname)
   } catch {
     return false
+  }
+}
+
+/** Bind each module's own identity once. Read the environment at call time. */
+export function sessionDoors(moduleId: string, name: string, environment: () => HostOptions['env']) {
+  function withOwnDoor(doors: readonly SessionDoor[] | null, host: string | null, token: string): SessionDoor[] | null {
+    if (doors?.some((door) => door.module === moduleId)) return [...doors]
+    if (!host || !loopbackOrigin(host) || !PLACE_TOKEN.test(token)) return doors ? [...doors] : null
+    const own: SessionDoor = { module: moduleId, name, url: doorUrl(host, moduleId, token), transport: 'http' }
+    return [...(doors ?? []).filter((door) => door.name !== name), own]
+  }
+
+  const hostOrigins = (env = environment()) => askedHosts(env)
+  const launchKey = (env = environment()) => launchKeyOf(hostOrigins(env)[0], env)
+  const lookup = (asked: DoorsAsked, options: Partial<HostOptions> = {}) =>
+    hostPlace(moduleId, asked, { ...options, env: options.env ?? environment() })
+  const hostDoors = async (asked: DoorsAsked, options?: Partial<HostOptions>) => (await lookup(asked, options))?.doors ?? null
+  return { withOwnDoor, hostOrigins, launchKey, hostPlace: lookup, hostDoors }
+}
+
+export function serverName(name: string): string {
+  return name.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64) || 'kehikot'
+}
+
+/** Only the module supplies the file operation and path. */
+export function configRemover(remove: (file: string, options: { force: true }) => void) {
+  return (file: string | null): void => {
+    if (!file) return
+    try {
+      remove(file, { force: true })
+    } catch {
+      /* Gone already. */
+    }
   }
 }

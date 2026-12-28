@@ -1,6 +1,7 @@
 import { confirmReplacement } from './open-step.js';
 import { WORKING_ELSEWHERE, workingItem, workingPress } from './working-elsewhere.js';
 import { optionDetail } from './conversations.js';
+import { deletionFor } from './others-here.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SAID_MS, footerItems } from './footer.js';
 import { useSessionsCore } from './sessions-core.js';
@@ -255,17 +256,7 @@ export function useSessionsPage(props) {
             busy: parts.header.reviewOthers ? null : one.state === 'working' ? 'Working — delete it once it has finished' : one.state === 'needs-you' ? 'Waiting for you — answer it first' : null,
         }))
         : [];
-    const review = useRef(null);
-    const askDelete = async (session, confirm) => {
-        if (!at || !api.deleteOther)
-            return { outcome: 'refused', why: 'No conversation to delete.' };
-        const snapshot = confirm && review.current?.place === id && review.current.session === session ? review.current.snapshot : undefined;
-        const answer = await api.deleteOther(at.projectPath, at.key, session, confirm, snapshot);
-        review.current = answer.outcome === 'ask' ? { place: id, session, snapshot: answer.reviewed } : null;
-        if (answer.outcome === 'deleted' || (confirm && !parts.header.reviewOthers))
-            setAgain(n => n + 1);
-        return answer;
-    };
+    const askDelete = deletionFor(at, api.deleteOther?.bind(api), () => setAgain(n => n + 1));
     if (hosted) {
         hosted.presses.current = ({ item, value, place, carried }) => {
             if (place === 'footer')
