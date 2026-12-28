@@ -41,7 +41,9 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/serve/settings` | `agentSettingFields`, `agentSettingsOf`, `agentSettingIssue`: one settings shape and order |
 | `kehikot-agent-kit/serve/folder` | `startFolder`, `resumeFolder`, `folderOf`, `inFolders`: a conversation runs in the folder the host sent, and resumes there or is refused in words |
 | `kehikot-agent-kit/serve/here` | `answerHere(id, say, port)`, `readSay`, `SAID`: the "here" command — a conversation assigned to the kehikko on screen — with the program's words, where it runs and the record passed in |
-| `kehikot-agent-kit/serve/sockets` | `serveSockets(server, port, log, options)`: the module's session socket on its own server's upgrade event, behind its gate, held by what the module passes in (needs `ws`) |
+| `kehikot-agent-kit/serve/delivery` | `deliveriesOf` groups loops by project. For `deliveryOf` with `durable: true`, return false only before attempting a write. Every accepted write must report submitted or unknown, including on disconnect. |
+| `kehikot-agent-kit/run/run-decisions` | `RunDecisions` files questions on settlement. Supply a verified owner for Inbox replies and check session ownership before forwarding chat commands. |
+| `kehikot-agent-kit/serve/sockets` | `serveSockets(server, port, log, options)`: the module's session socket on its own server's upgrade event, behind its gate, use `hold` for opening, buffered frames and detach (needs `ws`) |
 | `kehikot-agent-kit/serve/host-place` | Ask for a session’s doors and place details with the module id and launch environment. |
 | `kehikot-agent-kit/serve/live` | `liveState`: the one live state, from what the program says and what the person did |
 | `kehikot-agent-kit/serve/names` | `saidName`, `placeName`, `sessionName`, `inboxLabel`: one conversation name |

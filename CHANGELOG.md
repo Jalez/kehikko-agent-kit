@@ -7,6 +7,13 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.33.0 — 2026-12-28
+
+Kind: breaking
+
+Requires protocol 2.215.0 for durable delivery. Share project delivery loops, session socket frames
+and the handling of questions before and after a run gets its session id.
+
 ## 0.32.0 — 2026-12-22
 Kind: feature
 

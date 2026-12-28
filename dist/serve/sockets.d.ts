@@ -1,3 +1,4 @@
+import type { Viewer } from '../run/pty.js';
 /**
  * A module's session socket on its own HTTP server: one path answered on the server's upgrade event, every
  * other upgrade (the dev server's own reload socket) left alone. `noServer`, because the port is the dev
@@ -55,3 +56,18 @@ export interface SocketOptions {
 }
 /** Attach the socket to a server's upgrade event, on the port it really bound. */
 export declare function serveSockets(server: Upgradable, port: number, log: (line: string) => void, options: SocketOptions): void;
+export interface SocketRuns<R extends object, O extends object> {
+    name: string;
+    opening(text: string): O | string;
+    open(said: O, viewer: Viewer): Promise<R | {
+        code: number;
+        why: string;
+    }>;
+    detach(run: R, viewer: Viewer): void;
+    type(run: R, data: string): void;
+    look(run: R, viewer: Viewer, visible: boolean): void;
+    command(run: R, command: 'compact' | 'clear'): true | string;
+    resize(run: R, cols: number, rows: number): void;
+}
+/** The adapter checks tickets and chooses installation or launch. */
+export declare function hold<R extends object, O extends object>(ws: HeldSocket, runs: SocketRuns<R, O>, log: (line: string) => void): Holder;

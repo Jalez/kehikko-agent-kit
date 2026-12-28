@@ -1,10 +1,5 @@
-/**
- * A module's session socket on its own HTTP server: one path answered on the server's upgrade event, every
- * other upgrade (the dev server's own reload socket) left alone. `noServer`, because the port is the dev
- * server's and a module is one origin: a second listener would make the module's own socket cross-origin to
- * its own page. What is the module's is passed in: its name in the log, the path, the gate an upgrade passes
- * (origin and host), and what holds a socket once it is open.
- */
+import { sayable } from '../run/fence.js';
+import { size } from '../run/place.js';
 /** Attach the socket to a server's upgrade event, on the port it really bound. */
 export function serveSockets(server, port, log, options) {
     const { name, path } = options;
@@ -45,4 +40,126 @@ export function serveSockets(server, port, log, options) {
     })().catch((error) => {
         log(`${name}: could not start — ${error instanceof Error ? error.message : String(error)}`);
     });
+}
+/** The adapter checks tickets and chooses installation or launch. */
+export function hold(ws, runs, log) {
+    let run = null;
+    let ended = false;
+    let closing = false;
+    const CLOSED = { refused: 4403, silent: 4408, failed: 4500 };
+    const MUST_SPEAK_WITHIN = 5000;
+    let admitted = false;
+    /* What arrives between admission and the run existing: the page sends its
+       first resize a millisecond behind the opening frame. Read as a second
+       opening frame it would be refused in the words for a wrong ticket — the
+       race Terminal had and fixed. */
+    const early = [];
+    const shut = (code, reason) => {
+        if (closing || ended)
+            return;
+        closing = true;
+        try {
+            ws.close(code, sayable(reason));
+        }
+        catch {
+            try {
+                ws.terminate();
+            }
+            catch {
+                /* Gone. */
+            }
+        }
+    };
+    const viewer = {
+        output: (data) => {
+            if (ws.open())
+                ws.sendBytes(Buffer.from(data, 'utf8'));
+        },
+        say: (message) => {
+            if (ws.open())
+                ws.sendText(JSON.stringify(message));
+        },
+        close: shut,
+    };
+    const silent = setTimeout(() => {
+        if (!admitted)
+            shut(CLOSED.silent, 'nothing was said');
+    }, MUST_SPEAK_WITHIN);
+    const heard = (text) => {
+        if (closing || ended)
+            return;
+        if (!admitted) {
+            clearTimeout(silent);
+            const said = runs.opening(text);
+            if (typeof said === 'string') {
+                log(`${runs.name}: ${said}`);
+                shut(CLOSED.refused, said);
+                return;
+            }
+            admitted = true;
+            void runs.open(said, viewer)
+                .then((opened) => {
+                if ('code' in opened)
+                    return shut(opened.code, opened.why);
+                /* The socket ended while the run was starting. The run is not ended
+                   with it: it belongs to this process, and the page that comes back
+                   finds it. */
+                if (closing || ended || !ws.open())
+                    return runs.detach(opened, viewer);
+                run = opened;
+                for (const waiting of early.splice(0))
+                    heard(waiting);
+            })
+                .catch((error) => {
+                log(`${runs.name}: ${error instanceof Error ? error.message : String(error)}`);
+                shut(CLOSED.failed, 'that could not be opened');
+            });
+            return;
+        }
+        if (!run) {
+            if (early.length < 64)
+                early.push(text);
+            return;
+        }
+        return handleFrame(text, runs, run, viewer);
+    };
+    const gone = () => {
+        if (ended)
+            return;
+        ended = true;
+        clearTimeout(silent);
+        /* The viewer leaves. The run stays. */
+        if (run)
+            runs.detach(run, viewer);
+    };
+    return { heard, gone };
+}
+function handleFrame(text, runs, run, viewer) {
+    /* Every frame after the first is an envelope: `d` is what the emulator
+       sent (typing, and its own replies), `r` a resize, `w` whether the view
+       is the one on screen, `c` a person's press of Compact or Clear (one of
+       two words, typed only when the session is at its prompt), and anything
+       else is dropped rather than typed into somebody's session. */
+    let said;
+    try {
+        said = JSON.parse(text);
+    }
+    catch {
+        return;
+    }
+    if (typeof said !== 'object' || said === null)
+        return;
+    const frame = said;
+    if (typeof frame.d === 'string')
+        return runs.type(run, frame.d);
+    if (typeof frame.w === 'boolean')
+        return runs.look(run, viewer, frame.w);
+    if (frame.c === 'compact' || frame.c === 'clear') {
+        const done = runs.command(run, frame.c);
+        return viewer.say({ commanded: { which: frame.c, ok: done === true, ...(done === true ? {} : { why: done }) } });
+    }
+    if (typeof frame.r === 'object' && frame.r !== null) {
+        const asked = frame.r;
+        runs.resize(run, size(asked.cols, 20, 500, 80), size(asked.rows, 5, 200, 24));
+    }
 }
