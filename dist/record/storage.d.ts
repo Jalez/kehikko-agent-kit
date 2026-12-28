@@ -29,3 +29,10 @@ export declare function recordStorage<Places extends ProjectPlaces, Settings ext
 };
 /** The default project-local ignore file. Keep the module's explanation and line breaks verbatim. */
 export declare function recordIgnore(program: string, description: string): string;
+/** Fail closed when the attachment record cannot be read or saved. */
+export declare function strictRecord(program: string): {
+    blocked: string;
+    check: string;
+    create: string;
+    save: string;
+};

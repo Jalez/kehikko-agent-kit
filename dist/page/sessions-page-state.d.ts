@@ -120,6 +120,14 @@ export declare function useSessionsPage<M extends PageTypes, I = unknown>(props:
         busy: string | null;
     }[];
     askDelete: import("./others-here.js").AskDelete;
+    detach: (session: string) => Promise<void>;
+    recovery: {
+        live: string | null;
+        stale: {
+            id: string;
+            clear: () => void;
+        } | null;
+    };
     makeOwn: (session: string) => void;
     contextOf: (session: string) => M["context"] | null;
     fresh: boolean;

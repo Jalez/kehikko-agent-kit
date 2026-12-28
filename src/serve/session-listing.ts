@@ -408,6 +408,7 @@ export function sessionListing<Run extends SessionRun, Recorded extends Transcri
       if (ours(run) && keyNow(run) === key && !here.includes(id) && !isDetached(read.value, id) && !isCleared(read.value, id)) here.push(id)
     }
 
+    const attached = attachedIds(read.value, key)
     const install = program.install()
     return {
       ok: true,
@@ -434,8 +435,14 @@ export function sessionListing<Run extends SessionRun, Recorded extends Transcri
         const entry = Object.hasOwn(read.value.places, key) ? read.value.places[key] : undefined
         return entry?.current && here.includes(entry.current) ? entry.current : null
       })(),
-      attached: attachedIds(read.value, key),
+      attached,
       own: (() => {
+        // During a conflict the recorded owner is only a clue for the chooser.
+        // Routing still requires ownOf, and restore considers all attachments.
+        if (attached.length > 1) {
+          const saved = read.value.places[key]?.own
+          return saved && attached.includes(saved) ? saved : null
+        }
         const own = ownOf(read.value, key)
         return own && here.includes(own) ? own : null
       })(),

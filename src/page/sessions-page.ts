@@ -1,4 +1,4 @@
-import { OthersHere } from './others-here.js'
+import { AttachmentChoices, DetachRows, OthersHere } from './others-here.js'
 import { createElement as h } from 'react'
 import { NOT_COVERED } from 'kehikot-module-protocol/client'
 
@@ -22,7 +22,7 @@ export function SessionsPage<M extends PageTypes, I = unknown>(props: SessionsPa
   const { words, components: c, closed, name } = parts
   const { Button, Cover } = c
   const {
-    others, askDelete, makeOwn, drawsFooter, extra, size, setInPlace, views, refusal, setBlocked, log, setLog, installing, setInstalling, setAgain, readies, commanded,
+    others, askDelete, detach, recovery, makeOwn, drawsFooter, extra, size, setInPlace, views, refusal, setBlocked, log, setLog, installing, setInstalling, setAgain, readies, commanded,
     commands, typer, doings, trying, count, here, view, tryAgain, open, copyHere, stood, said, ended, standingNow, stuck, questioning,
     leftAlone, stuckLabel, wanting, terminal, label, working, movedTo, tiled, doorsLine, restartForDoors, foldersLine, restartForFolders,
     restartHere, notMoved, farewell, setFarewell, farewellHere, unconnected, hostCopies, startedHere, contextOf, fresh, footState,
@@ -39,15 +39,12 @@ export function SessionsPage<M extends PageTypes, I = unknown>(props: SessionsPa
        screen stays there when this module's server stops, and the words go in the strip below. */
     cover && cover !== 'waiting' && !(view || installing) && h(Cover, { state: cover, name, onRetry: parts.knock }),
     toldOpen && toldOpen.session === (view?.session ?? null) && h(ToldPanel, { told: toldOpen.told, error: toldOpen.error, onClose: () => setToldOpen(null), Button }),
-    !cover && at && refusal && !view && (trying ? h(Cover, { state: 'loading', name, detail: refusal }, parts.trying) : h(Cover, { state: 'refused', name, detail: refusal, onRetry: tryAgain })),
-    /* No conversation is connected to this kehikko yet: one slim line above the program. Gone once the record lists one. */
+    !cover && at && here && h(DetachRows, { key: `detach:${parts.placeId(at)}`, listing: here, Button, detach, recovery }),
+    !cover && at && refusal && !view && h('div', { className: 'relative min-h-0 flex-1 overflow-auto' },
+      trying ? h(Cover, { state: 'loading', name, detail: refusal }, parts.trying) : h(Cover, { state: 'refused', name, detail: refusal, onRetry: tryAgain })),
     !drawsFooter && farewellHere && farewell && h(DisconnectedRow, { Button, said: words.disconnected(farewell.title), onDismiss: () => setFarewell(null) }),
     unconnected && !(drawsFooter && hostCopies) && h(NoConversationBar, { words: words.bar, Button, started: startedHere }),
-    at && here?.attached && here.attached.length > 1 && api.assign &&
-      h('div', { role: 'group', 'aria-label': 'Choose the attached conversation', className: 'flex flex-col gap-2 overflow-auto p-3' },
-        'Several conversations are attached. Choose one to keep. All histories will remain available.',
-        ...here.attached.map(session => h('button', { type: 'button', className: 'border p-2 text-left', key: session, onClick: () => makeOwn(session) },
-          here.sessions.find(one => one.id === session)?.label, ' ', session))),
+    !cover && at && here && api.assign && h(AttachmentChoices, { listing: here, keep: makeOwn }),
     at && others.length > 0 && h(OthersHere, { key: parts.placeId(at), others, Button, ask: askDelete, onOpen: parts.header.reviewOthers ? session => open(session) : undefined }),
     wanting &&
       here &&

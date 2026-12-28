@@ -264,14 +264,30 @@ export function useSessionsCore(input, parts) {
      */
     const opened = useRef(open);
     opened.current = open;
+    const selection = at && here && !view ? remembered.at(projectOf(at)).read(at.key) : null;
+    const restore = at && here && !view && !installing && (here.attached?.length ?? 0) <= 1
+        ? decide(here, selection) : null;
+    const recovery = {
+        live: view && standings[view.n]?.at === 'live' ? view.session : null,
+        // A browser preference alone grants no permission to touch a server record.
+        stale: at && here && selection && !here.attached?.length && !here.sessions.some(one => one.id === selection)
+            ? { id: selection, clear: () => {
+                    const saved = remembered.at(projectOf(at));
+                    if (saved.read(at.key) === selection)
+                        saved.keep(at.key, null);
+                    setListing(was => was?.id === id ? null : was);
+                    setAgain(n => n + 1);
+                } }
+            : null,
+    };
     useEffect(() => {
         if (!at || !here || view || installing || (here.attached?.length ?? 0) > 1)
             return;
         /* Asked about, and not answered with "open it": nothing opens here by itself. */
         if (blocked && blocked.place === id)
             return;
-        const step = decide(here, remembered.at(projectOf(at)).read(at.key));
-        if (step.do !== 'open')
+        const step = restore;
+        if (step?.do !== 'open')
             return;
         if (step.session) {
             /* Answered before, about the process that has it now: the answer stands, and nothing is asked
@@ -510,7 +526,8 @@ export function useSessionsCore(input, parts) {
         tellShowing.current();
     }, [api, pageId, showingNow]);
     return {
-        views, setViews, shownBy, standings, labels, states, listing, setListing, refusal, blocked, setBlocked, hows, moves, dismissed, setDismissed,
+        views, setViews, shownBy, standings, labels, states, listing, setListing,
+        recovery, refusal: refusal ?? (restore?.do === 'unavailable' ? restore.why : null), blocked, setBlocked, hows, moves, dismissed, setDismissed,
         notMoved, setNotMoved, log, setLog, installing, setInstalling, setAgain, contexts, readies, commanded, commands, typer, doings,
         refolded, setRefolded, trying, count, id, read, here, view, drop, tryAgain, open, copyHere, stood, said, framed,
     };

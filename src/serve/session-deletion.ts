@@ -34,10 +34,11 @@ export function sessionDeletion<P extends Pick<Places, 'sessions'>>(options: {
       return (await options.sessions(path, [id])).find(said => said.id === id)?.label ?? ''
     },
     doing: options.doing ?? ((path, id) => {
-      const state = options.find(id)?.state ?? null
+      const run = options.find(id)
+      const state = run?.state ?? null
       const one = entryOf(path, id)
-      if (state === 'working' || (state === null && (one?.working || one?.stated?.state === 'working'))) return 'working'
-      if (state === 'needs-you' || (state === null && one?.stated?.state === 'needs-you')) return 'needs-you'
+      if (state === 'working' || (state === null && (one?.working || run && one?.stated?.state === 'working'))) return 'working'
+      if (state === 'needs-you' || (state === null && run && one?.stated?.state === 'needs-you')) return 'needs-you'
       return null
     }),
     decisionWaiting(path, id) {

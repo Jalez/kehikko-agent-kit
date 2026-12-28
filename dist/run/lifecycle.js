@@ -352,6 +352,9 @@ export async function foregroundLaunch(project, id, asked, port) {
     if (asked.session) {
         if (!settled)
             return { code: closed.refused, why: `${program.name} has no session by that id on this computer.` };
+        if (settled !== asked.session && !port.repair) {
+            return { code: closed.refused, why: `${program.name} returned a different conversation. Nothing was started.` };
+        }
         const refusal = port.repair?.(settled);
         if (refusal)
             return refusal;

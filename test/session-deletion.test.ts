@@ -21,7 +21,11 @@ test('preview never forgets and confirmation rechecks pending decisions and acti
     async forget() { actions.push('forget'); return { removed: [], left: ['file'] } },
   })
   const ask = (confirm = false) => deleteExtra(port, { projectPath: '/', key: 'p', session: 'extra', confirm })
+  entry.stated = { state: 'needs-you', since: 1 }
   expect((await ask()).outcome).toBe('ask')
+  live = { state: 'needs-you', label: 'prompt' }
+  expect((await ask(true)).outcome).toBe('refused')
+  live = undefined
   keepDecision(entry, { id: 'question', at: 1, text: 'Keep?', choices: [] })
   expect((await ask(true)).outcome).toBe('refused')
   chatDecision(entry, 'cancel question', 2)

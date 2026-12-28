@@ -45,3 +45,46 @@ export declare function OthersHere({ others, Button, ask, onOpen }: {
     'aria-label': string;
     'data-others-here': boolean;
 }, HTMLElement> | null;
+/** Only a successful detach may change the remembered session or the view. */
+export declare function detachmentFor(at: {
+    projectPath: string;
+    key: string;
+} | null, detach: (project: string, key: string, session: string) => Promise<unknown>, detached: (session: string) => void): (session: string) => Promise<void>;
+interface DetachListing {
+    attached?: readonly string[];
+    own?: string | null;
+    sessions: readonly {
+        id: string;
+        label: string;
+        missing?: boolean;
+        task?: boolean;
+    }[];
+}
+/** Even an attachment with no local row must be removable without opening a terminal. */
+export declare function DetachRows({ listing, Button, detach, recovery }: {
+    listing: DetachListing;
+    recovery?: {
+        live: string | null;
+        stale: {
+            id: string;
+            clear(): void;
+        } | null;
+    };
+    Button: PageButton;
+    detach: (session: string) => Promise<void>;
+}): import("react").DetailedReactHTMLElement<{
+    role: "group";
+    'aria-label': string;
+    className: string;
+}, HTMLElement> | null;
+export declare function AttachmentChoices({ listing, keep }: {
+    listing: DetachListing & {
+        current?: string | null;
+    };
+    keep: (session: string) => void;
+}): import("react").DetailedReactHTMLElement<{
+    role: "group";
+    'aria-label': string;
+    className: string;
+}, HTMLElement> | null;
+export {};

@@ -1,3 +1,4 @@
+import type { OpenStep } from './open-step.js';
 import { type MutableRefObject } from 'react';
 import type { Answers, Holder, answerFor, stillAnswered } from './answers.js';
 import type { Kehikko } from './place.js';
@@ -125,13 +126,7 @@ export interface Shown {
     at?: string;
 }
 /** What opens for a place: the module's `decide`. */
-export type OpenStep = {
-    do: 'install';
-    update: boolean;
-} | {
-    do: 'open';
-    session: string | null;
-};
+export type { OpenStep } from './open-step.js';
 /** The module's rules for a place and its words for a notice, as the core uses them. */
 export interface SessionsParts<M extends SessionsTypes, N = never> {
     /** The module's id, as the host's containers name it. */
@@ -215,6 +210,13 @@ export declare function useSessionsCore<M extends SessionsTypes, I = unknown, N 
         id: string;
         value: M["listing"];
     } | null>>;
+    recovery: {
+        live: string | null;
+        stale: {
+            id: string;
+            clear: () => void;
+        } | null;
+    };
     refusal: string | null;
     blocked: {
         place: string;

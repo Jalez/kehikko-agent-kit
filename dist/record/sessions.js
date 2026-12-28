@@ -1,3 +1,4 @@
+import { letGoOf } from './places.js';
 import { isKehikkoKey, placeKeys } from '../page/place.js';
 import { closeDecision, pendingDecisions, readDecisions } from '../run/decisions.js';
 import { ambiguousHome, AttachmentConflict, assertAvailable, attachedIds, belonging, isDetached } from './belong.js';
@@ -303,6 +304,15 @@ export function sessionRecords(module, storage, policy = {}) {
     }
     function disconnect(projectPath, id, now = Date.now(), expectedHome, reviewed) {
         return change(projectPath, (places) => {
+            // A stale row can outlive an earlier detach or dismissal. Remove only
+            // that listing, without rewriting the transcript metadata or another home.
+            if (expectedHome !== undefined && reviewed === undefined && Object.hasOwn(places.sessions, id)) {
+                const saved = places.sessions[id];
+                if (!saved.home && (saved.detached || saved.ignored) && sessionsAt(places, expectedHome).includes(id)) {
+                    letGoOf(places, id, expectedHome);
+                    return;
+                }
+            }
             if (policy.disconnectByListing ? expectedHome && !attachedIds(places, expectedHome).includes(id)
                 : expectedHome !== undefined && (homeOf(places, id) !== expectedHome || !attachedIds(places, expectedHome).includes(id))) {
                 throw new AttachmentConflict();

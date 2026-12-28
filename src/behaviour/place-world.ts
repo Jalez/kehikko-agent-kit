@@ -124,7 +124,7 @@ export abstract class PlaceWorld<Listing extends SessionListing> extends Scenari
   async opens(space: string): Promise<string> {
     const listing = await this.listing(space)
     const step = this.adapter.decide(listing)
-    if (listing.attached && listing.attached.length > 1 && step.do === 'open' && !step.session) return 'Choose a conversation'
+    if (listing.attached && listing.attached.length > 1) return 'Choose a conversation'
     if (step.do !== 'open') throw new Error(`the place would ${step.do} the program, not open a conversation`)
     return this.title(step.session)
   }
@@ -294,6 +294,22 @@ export abstract class AttachmentWorld<Listing extends SessionListing, R extends 
     }))
   }
 
+  async disconnectStale(space: string): Promise<void> {
+    const id = this.listedNow(space)[0]!
+    this.must(this.adapter.markSession(this.project, id, entry => {
+      entry.stated = { state: 'needs-you', since: 1 }
+      return true
+    }))
+    await this.reopenTogether(space)
+    const key = this.key(space)
+    const result = await this.adapter.answer('POST', '/api/detach', new URLSearchParams(), { projectPath: this.project, key, session: id }, this.adapter.ticket)
+    const read = this.attachment.readPlaces(this.project)
+    if (!(result?.body as { ok?: boolean } | undefined)?.ok || !read.ok || !read.value.sessions[id]?.detached ||
+        this.attachment.homeOf(read.value, id) || this.listedNow(space).includes(id) || (await this.listing(space)).attached?.length) {
+      throw new Error('Stale conversation was not disconnected with its record retained')
+    }
+  }
+
   async staleDetach(space: string): Promise<void> {
     const id = this.listedNow(space)[0]!
     this.must(this.attachment.assign(this.project, this.place('Elsewhere'), id, { own: true }))
@@ -371,6 +387,7 @@ export abstract class AttachmentWorld<Listing extends SessionListing, R extends 
 
 export function attachmentSteps<W extends {
   scopedReplacement(space: string): Promise<void>
+  disconnectStale(space: string): Promise<void>
   staleDetach(space: string): Promise<void>
   failedStart(space: string): Promise<void>
   reopenTogether(space: string): Promise<void>
@@ -378,6 +395,7 @@ export function attachmentSteps<W extends {
 }>() {
   return defineSteps<W>(define => {
     define('the person replaces the owner of {string} beside a multi-space history', (w, space) => w.scopedReplacement(String(space)))
+    define('the person disconnects the stale conversation in {string}', (w, space) => w.disconnectStale(String(space)))
     define('an old window tries to disconnect the moved chat from {string}', (w, space) => w.staleDetach(String(space)))
     define('two windows retry {string} after a storage failure and a failed launch', (w, space) => w.failedStart(String(space)))
     define('two windows reopen {string} together after a restart', (w, space) => w.reopenTogether(String(space)))

@@ -282,3 +282,12 @@ ${FILE}.json
 ${FILE}.json.*.tmp
 `;
 }
+/** Fail closed when the attachment record cannot be read or saved. */
+export function strictRecord(program) {
+    return {
+        blocked: `The ${program} record path is blocked by a file.`,
+        check: `Could not read the ${program} record folder.`,
+        create: `Could not create the ${program} record folder.`,
+        save: `Could not save the ${program} attachment. Check the project folder and try again.`,
+    };
+}
