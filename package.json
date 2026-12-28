@@ -463,6 +463,10 @@
       "types": "./dist/behaviour/conformance.d.ts",
       "default": "./dist/behaviour/conformance.js"
     },
+    "./behaviour/test/decision-door": {
+      "types": "./dist/behaviour/test/decision-door.d.ts",
+      "default": "./dist/behaviour/test/decision-door.js"
+    },
     "./behaviour/decision-steps": {
       "types": "./dist/behaviour/decision-steps.d.ts",
       "default": "./dist/behaviour/decision-steps.js"

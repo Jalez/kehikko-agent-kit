@@ -61,25 +61,7 @@ export async function askForBranch(token, project, remember, answer) {
         params: { name: 'tell_finished', arguments: { event: 'needs-decision', label: 'Which branch?', choices: ['Main', 'Release'] } },
     }, null);
 }
-/** Record what the real context hook allowed to leave the shell, including empty requests. */
-export function decisionDoor(answer, serve) {
-    const bodies = [];
-    const replies = [];
-    const server = serve({
-        hostname: '127.0.0.1', port: 0,
-        async fetch(request) {
-            const url = new URL(request.url);
-            const body = await request.text();
-            bodies.push(body);
-            const reply = await answer(request.method, url.pathname, url.searchParams, body ? JSON.parse(body) : null, request.headers.get('x-module-ticket'));
-            const text = reply?.raw ? String(reply.raw.bytes) : null;
-            if (text)
-                replies.push(text);
-            return new Response(text, { status: reply?.status ?? 404 });
-        },
-    });
-    return { server, bodies, replies };
-}
+export { decisionDoor } from './test/decision-door.js';
 export async function checkContextHook(expect, door, options) {
     const { server, bodies, replies } = door;
     try {
