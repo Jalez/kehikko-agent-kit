@@ -68,6 +68,7 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/run/tokens` | `Tokens`, `TokensPort`, `Guards`, `GuardsPort`, `Started`: where the session behind a token was started, its doors and folder, what it was last told, what a host is answered about it (its place, closed, facts), and its guards kept in memory and on disk |
 | `kehikot-agent-kit/run/decision-commands` | Address a question by chat code or a host-stamped Inbox reply and list its activity rows. Pass the module id to inboxDecisions and decisionRows. |
 | `kehikot-agent-kit/run/decisions` | Read, keep and close a session’s questions by id, with the evidence of each closure |
+| `kehikot-agent-kit/run/usage-limits` | `UsageLimits`, `OUT_OF_USAGE_EVENT`: the conversations out of usage and until when, as Inbox rows. Call `met` only on the program's named evidence of a limit; add the event to the manifest, and pass the uncut activity rows through `list`, which keeps limits when the list is full. |
 | `kehikot-agent-kit/run/viewers` | `Viewers`, `ViewersPort`, `ViewedRun`, `SHOWING_PAGES`: who has a run on screen, the pages following along and what they show, what a person types and looks at, and putting away the runs that are done, on the module's schedule and record |
 | `kehikot-agent-kit/run/watch` | `Watch`, `WatchPort`, `Unviewed`, `Stated`, `ENGAGED_GRACE`: the background watch of what the program has running and what a restart cut off, on the module's schedule, record and transcripts |
 

@@ -7,6 +7,13 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.35.0 — 2026-12-28
+
+Kind: feature
+
+Share how a conversation that met its agent's usage limit is said in the Inbox, and
+until when. Each module decides what counts as a limit and supplies the words.
+
 ## 0.34.0 — 2026-12-28
 
 Kind: breaking
