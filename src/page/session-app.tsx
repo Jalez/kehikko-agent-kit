@@ -154,7 +154,7 @@ export function sessionApp<M extends PageTypes & { place: Standing }, N>(module:
     const pageApi = useMemo(() => api.setResume && !api.setSetting ? {
       ...api, setSetting: (project: string, change: Record<string, boolean>) => api.setResume!(project, change.resumeCutOff!),
     } : api, [api])
-    return <SessionsPage {...props} openedItem={decisions ? props.openedItem ?? null : undefined} parts={parts} api={pageApi} settleMs={settleMs} />
+    return <SessionsPage {...props} parts={parts} api={pageApi} settleMs={settleMs} />
   }
 
   function App() {
@@ -171,7 +171,6 @@ export function sessionApp<M extends PageTypes & { place: Standing }, N>(module:
     const { lander, view: viewNow, doings: doingsNow } = goTo
     const landingTimer = useRef<ReturnType<typeof setInterval> | null>(null)
     /* One conversation on its own, for one of Kehikot's tasks or the host's Spaces Map (`agent.tasks`' view): no greeting needed. */
-    const [openedItem, setOpenedItem] = useState<string | null>(null)
     useEffect(() => () => { if (landingTimer.current) clearInterval(landingTimer.current) }, [])
     const stopTaskLanding = useRef<(() => void) | null>(null)
     useEffect(() => () => stopTaskLanding.current?.(), [])
@@ -202,7 +201,6 @@ export function sessionApp<M extends PageTypes & { place: Standing }, N>(module:
           stopTaskLanding.current = onOpenedLand(opened, () => lander.current?.(null, live) ?? null, { gate: keyGate, notOpened: NOT_OPENED, within: LAND_WITHIN_MS })
           return
         }
-        if (decisions) setOpenedItem(item)
         const session = itemSession(item)
         if (session) setShown({ subject: 'agent-session', id: session, at: `opened-${Date.now()}-${++openedSeq.current}` })
         /* Go to it (protocol 2.120.0): once that conversation is on screen, the question is landed on where
@@ -277,7 +275,7 @@ export function sessionApp<M extends PageTypes & { place: Standing }, N>(module:
     /* The modules on this kehikko, as one steady string: a change is what offers "Restart to load …". */
     const containers = host.containers.map((one) => one.module).sort().join(',')
     if (task && module.task) return <module.task.View session={task} theme={host.theme} onDrawn={host.ready} projectPath={projectPath ?? null} lander={lander} />
-    return <Sessions openedItem={openedItem} theme={host.theme} at={at} cover={cover} hosted={hosted} canvasEpic={epic} containers={containers} show={shown} covered={host.covered} visible={host.visible} finder={finder} onFound={host.findResult} onDrawn={host.ready} goTo={goTo} />
+    return <Sessions theme={host.theme} at={at} cover={cover} hosted={hosted} canvasEpic={epic} containers={containers} show={shown} covered={host.covered} visible={host.visible} finder={finder} onFound={host.findResult} onDrawn={host.ready} goTo={goTo} />
   }
 
   return { App, Sessions }

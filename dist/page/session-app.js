@@ -46,7 +46,7 @@ export function sessionApp(module) {
         const pageApi = useMemo(() => api.setResume && !api.setSetting ? {
             ...api, setSetting: (project, change) => api.setResume(project, change.resumeCutOff),
         } : api, [api]);
-        return React.createElement(SessionsPage, { ...props, openedItem: decisions ? props.openedItem ?? null : undefined, parts: parts, api: pageApi, settleMs: settleMs });
+        return React.createElement(SessionsPage, { ...props, parts: parts, api: pageApi, settleMs: settleMs });
     }
     function App() {
         const task = useMemo(() => module.task?.session(window.location.search), []);
@@ -62,7 +62,6 @@ export function sessionApp(module) {
         const { lander, view: viewNow, doings: doingsNow } = goTo;
         const landingTimer = useRef(null);
         /* One conversation on its own, for one of Kehikot's tasks or the host's Spaces Map (`agent.tasks`' view): no greeting needed. */
-        const [openedItem, setOpenedItem] = useState(null);
         useEffect(() => () => { if (landingTimer.current)
             clearInterval(landingTimer.current); }, []);
         const stopTaskLanding = useRef(null);
@@ -95,8 +94,6 @@ export function sessionApp(module) {
                     stopTaskLanding.current = onOpenedLand(opened, () => lander.current?.(null, live) ?? null, { gate: keyGate, notOpened: NOT_OPENED, within: LAND_WITHIN_MS });
                     return;
                 }
-                if (decisions)
-                    setOpenedItem(item);
                 const session = itemSession(item);
                 if (session)
                     setShown({ subject: 'agent-session', id: session, at: `opened-${Date.now()}-${++openedSeq.current}` });
@@ -172,7 +169,7 @@ export function sessionApp(module) {
         const containers = host.containers.map((one) => one.module).sort().join(',');
         if (task && module.task)
             return React.createElement(module.task.View, { session: task, theme: host.theme, onDrawn: host.ready, projectPath: projectPath ?? null, lander: lander });
-        return React.createElement(Sessions, { openedItem: openedItem, theme: host.theme, at: at, cover: cover, hosted: hosted, canvasEpic: epic, containers: containers, show: shown, covered: host.covered, visible: host.visible, finder: finder, onFound: host.findResult, onDrawn: host.ready, goTo: goTo });
+        return React.createElement(Sessions, { theme: host.theme, at: at, cover: cover, hosted: hosted, canvasEpic: epic, containers: containers, show: shown, covered: host.covered, visible: host.visible, finder: finder, onFound: host.findResult, onDrawn: host.ready, goTo: goTo });
     }
     return { App, Sessions };
 }

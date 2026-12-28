@@ -1,4 +1,3 @@
-import { Questions } from './questions.js';
 import { AttachmentChoices, DetachRows, OthersHere } from './others-here.js';
 import { createElement as h } from 'react';
 import { NOT_COVERED } from 'kehikot-module-protocol/client';
@@ -93,13 +92,7 @@ export function SessionsPage(props) {
             expandWord: hosted?.expand ? undefined : 'Show here',
             onAnswer: (text) => typer.current?.(text) ?? false,
             ...(footState.line ? { onCompact: () => void pressFooter(FOOT.COMPACT), onClear: () => void pressFooter(FOOT.CLEAR) } : {}),
-        })), terminal && !tiled && view?.session && props.openedItem !== undefined && h(Questions, {
-        key: view.n, session: view.session, opened: props.openedItem,
-        items: doings,
-        ready: readies[view.n] === null,
-        send: visible && !cover && standingNow?.at === 'live'
-            ? (text, current, finish) => typer.current?.(text, current, finish) ?? false : undefined,
-    }), h('div', { className: 'flex min-h-0 flex-1', hidden: !terminal || tiled }, h('div', { className: 'relative h-full min-w-0 flex-1' }, views.map((one) => {
+        })), h('div', { className: 'flex min-h-0 flex-1', hidden: !terminal || tiled }, h('div', { className: 'relative h-full min-w-0 flex-1' }, views.map((one) => {
         const shown = terminal && one.n === view?.n;
         /* `hidden` rather than unmounted: the wrapper carries the attribute so the view's own holder keeps its size the moment it is shown. */
         return h('div', { key: one.n, hidden: !shown, className: 'h-full w-full', 'data-view': one.session ?? 'new', 'data-place': one.at.key }, h(c.TerminalView, {

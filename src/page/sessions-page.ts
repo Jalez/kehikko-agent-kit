@@ -1,4 +1,3 @@
-import { Questions } from './questions.js'
 import { AttachmentChoices, DetachRows, OthersHere } from './others-here.js'
 import { createElement as h } from 'react'
 import { NOT_COVERED } from 'kehikot-module-protocol/client'
@@ -124,13 +123,6 @@ export function SessionsPage<M extends PageTypes, I = unknown>(props: SessionsPa
           ...(footState.line ? { onCompact: () => void pressFooter(FOOT.COMPACT), onClear: () => void pressFooter(FOOT.CLEAR) } : {}),
         }),
       ),
-    terminal && !tiled && view?.session && props.openedItem !== undefined && h(Questions, {
-      key: view.n, session: view.session, opened: props.openedItem,
-      items: doings as Parameters<typeof Questions>[0]['items'],
-      ready: readies[view.n] === null,
-      send: visible && !cover && standingNow?.at === 'live'
-        ? (text, current, finish) => typer.current?.(text, current, finish) ?? false : undefined,
-    }),
     h(
       'div',
       { className: 'flex min-h-0 flex-1', hidden: !terminal || tiled },
