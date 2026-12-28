@@ -57,6 +57,7 @@ export interface PagePlace extends CorePlace {
 }
 /** One of the place's conversations, as far as the page reads it. */
 export interface PageRow extends ConversationRow {
+    task?: boolean;
     origin?: string;
     context?: unknown;
 }

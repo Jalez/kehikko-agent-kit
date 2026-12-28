@@ -1,6 +1,6 @@
 {
   "name": "kehikot-agent-kit",
-  "version": "0.37.0",
+  "version": "0.37.1",
   "private": true,
   "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
   "license": "MIT",
@@ -278,6 +278,10 @@
     "./page/open-step": {
       "types": "./dist/page/open-step.d.ts",
       "default": "./dist/page/open-step.js"
+    },
+    "./page/recovery": {
+      "types": "./dist/page/recovery.d.ts",
+      "default": "./dist/page/recovery.js"
     },
     "./page/others-here": {
       "types": "./dist/page/others-here.d.ts",

@@ -1,7 +1,12 @@
 import type { BelongRecord } from './belong.js';
-type AttachmentRecord = Pick<BelongRecord, 'sessions'> & {
+type AttachmentRecord = {
+    sessions: Record<string, BelongRecord['sessions'][string] & {
+        kept?: true;
+    }>;
     places: Record<string, {
         sessions: string[];
+        own?: string;
+        current?: string;
     }>;
 };
 export declare function ambiguousHome(record: AttachmentRecord, id: string): boolean;

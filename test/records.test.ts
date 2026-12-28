@@ -97,11 +97,11 @@ test('removing a stale detached listing preserves history and cannot disconnect 
   expect(records.ownOf(value, other)).toBe('moved')
 })
 
-test('Root waits for a choice even with a current owner, then keeps the other task history and rejects stale choices', () => {
+test.each([true, false])('Root restores its sole personal owner and rejects stale choices (A is a task: %s)', task => {
   const value = tidy({
     places: { [key]: { sessions: ['A', 'B'], own: 'B', current: 'B' } },
     sessions: {
-      A: { home: key, task: true, label: 'Root', token, stated: { state: 'needs-you', since: 1 } },
+      A: { home: key, ...(task ? { task: true } : {}), label: 'Root', token, stated: { state: 'needs-you', since: 1 } },
       B: { home: key, label: 'Root' },
     },
   })
@@ -113,16 +113,16 @@ test('Root waits for a choice even with a current owner, then keeps the other ta
       return { ok: true, value }
     },
   })
-  expect(records.ownOf(value, key)).toBeNull()
+  expect(records.ownOf(value, key)).toBe(task ? 'B' : null)
   const choose = (id: string) => records.assign('/project', place, id, { own: true, replace: ['A', 'B'] })
-  expect(choose('B').ok).toBe(true)
+  if (!task) expect(choose('B').ok).toBe(true)
   const saved = JSON.stringify(writtenPlaces(value))
   expect(() => choose('A')).toThrow('attached conversation')
   expect(JSON.stringify(writtenPlaces(value))).toBe(saved)
   const reopened = tidy(JSON.parse(saved))
   expect(records.ownOf(reopened, key)).toBe('B')
-  expect(records.sessionsAt(reopened, key)).toEqual(['B'])
-  expect(reopened.sessions.A).toMatchObject({ task: true, label: 'Root', token, stated: { state: 'needs-you', since: 1 } })
-  expect(reopened.sessions.A?.detached).toBeTruthy()
-  expect(records.homeOf(reopened, 'A')).toBeNull()
+  expect(records.sessionsAt(reopened, key)).toEqual(task ? ['A', 'B'] : ['B'])
+  expect(reopened.sessions.A).toMatchObject({ ...(task ? { task: true } : {}), label: 'Root', token, stated: { state: 'needs-you', since: 1 } })
+  expect(Boolean(reopened.sessions.A?.detached)).toBe(!task)
+  expect(records.homeOf(reopened, 'A')).toBe(task ? key : null)
 })

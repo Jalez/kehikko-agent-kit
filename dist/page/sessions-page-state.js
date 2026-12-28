@@ -1,4 +1,4 @@
-import { confirmReplacement } from './open-step.js';
+import { useRecovery } from './recovery.js';
 import { WORKING_ELSEWHERE, workingItem, workingPress } from './working-elsewhere.js';
 import { optionDetail } from './conversations.js';
 import { deletionFor, detachmentFor } from './others-here.js';
@@ -241,15 +241,9 @@ export function useSessionsPage(props) {
             .then((told) => setToldOpen((was) => (was?.session === session ? { session, told, error: null } : was)))
             .catch((error) => setToldOpen((was) => (was?.session === session ? { session, told: null, error: error instanceof Error ? error.message : String(error) } : was)));
     };
-    const makeOwn = (session) => {
-        if (!at || !api.assign || !confirmReplacement(here?.attached ?? [], session))
-            return;
-        void api.assign(at.projectPath, at.key, session, true, at.kehikkoName, here?.attached)
-            .catch((error) => window.alert(String(error))).finally(() => setAgain((n) => n + 1));
-    };
     const opens = here ? parts.decide(here) : null;
     const others = here && api.deleteOther && (here.attached?.length ?? 0) <= 1
-        ? parts.connected(here).filter(one => !here.attached?.includes(one.id) && one.id !== (opens?.do === 'open' ? opens.session : null)).map(one => ({
+        ? parts.connected(here).filter(one => !one.task && !here.attached?.includes(one.id) && one.id !== (opens?.do === 'open' ? opens.session : null)).map(one => ({
             id: one.id,
             title: one.label,
             detail: [one.origin, optionDetail(one, Date.now())].filter(Boolean).join(' · '),
@@ -271,6 +265,24 @@ export function useSessionsPage(props) {
         setListing(was => was?.id === id ? null : was);
         setAgain(n => n + 1);
     });
+    const scope = JSON.stringify([at?.projectPath, at?.key, id, cover, view?.session, here?.attached, here?.own,
+        here?.sessions.map(one => [one.id, one.missing, one.task])]);
+    const { ask, prompt } = useRecovery(scope, here?.attached ?? (here?.own ? [here.own] : []), async (action, session) => {
+        if (!at || !here)
+            throw new Error('Refresh the conversation list.');
+        if (action === 'Detach')
+            return detach(session);
+        if (!api.assign)
+            throw new Error('Assignment unavailable.');
+        try {
+            await api.assign(at.projectPath, at.key, session, true, at.kehikkoName, here.attached);
+        }
+        finally {
+            setAgain(n => n + 1);
+        }
+    });
+    const makeOwn = (session) => ask('Keep', session);
+    const requestDetach = (session) => ask('Detach', session);
     if (hosted) {
         hosted.presses.current = ({ item, value, place, carried }) => {
             if (place === 'footer')
@@ -297,7 +309,7 @@ export function useSessionsPage(props) {
                 openNew: startNew,
                 disconnect: () => {
                     if (session && view && at && id !== null) {
-                        void detach(session).catch(error => window.alert(`Could not detach: ${String(error)}`));
+                        requestDetach(session);
                     }
                 },
                 set: (key, on) => {
@@ -320,6 +332,6 @@ export function useSessionsPage(props) {
         setAgain, readies, commanded, commands, typer, doings, trying, count, id, here, view, tryAgain, open, copyHere, stood, said, ended,
         standingNow, stuck, questioning, leftAlone, stuckLabel, wanting, terminal, label, working, movedTo, tiled, doorsLine, restartForDoors,
         foldersLine, restartForFolders, restartHere, notMoved, farewell, setFarewell, farewellHere, unconnected, hostCopies, startedHere,
-        others, askDelete, detach, recovery, makeOwn, contextOf, fresh, footState, startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen,
+        others, askDelete, detach, recovery, makeOwn, requestDetach, prompt, contextOf, fresh, footState, startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen,
     };
 }

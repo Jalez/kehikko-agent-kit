@@ -61,8 +61,10 @@ interface DetachListing {
     }[];
 }
 /** Even an attachment with no local row must be removable without opening a terminal. */
-export declare function DetachRows({ listing, Button, detach, recovery }: {
+export declare function DetachRows({ listing, Button, detach, recovery, requestDetach, place }: {
     listing: DetachListing;
+    requestDetach?: (id: string) => void;
+    place?: string;
     recovery?: {
         live: string | null;
         stale: {
@@ -77,10 +79,12 @@ export declare function DetachRows({ listing, Button, detach, recovery }: {
     'aria-label': string;
     className: string;
 }, HTMLElement> | null;
-export declare function AttachmentChoices({ listing, keep }: {
+export declare function AttachmentChoices({ listing, keep, place, requestKeep }: {
     listing: DetachListing & {
         current?: string | null;
     };
+    place?: string;
+    requestKeep?: (id: string) => void;
     keep: (session: string) => void;
 }): import("react").DetailedReactHTMLElement<{
     role: "group";
