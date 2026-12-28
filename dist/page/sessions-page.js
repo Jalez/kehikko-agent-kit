@@ -1,4 +1,3 @@
-import { Questions } from './questions.js';
 import { AttachmentChoices, DetachRows, OthersHere } from './others-here.js';
 import { createElement as h } from 'react';
 import { NOT_COVERED } from 'kehikot-module-protocol/client';
@@ -19,12 +18,25 @@ export function SessionsPage(props) {
     const { parts, theme, at, cover = null, api, hosted = null, covered = NOT_COVERED, visible = true, finder, onFound, onDrawn, goTo } = props;
     const { words, components: c, closed, name } = parts;
     const { Button, Cover } = c;
-    const { others, askDelete, detach, recovery, makeOwn, requestDetach, prompt, drawsFooter, extra, size, setInPlace, views, refusal, setBlocked, log, setLog, installing, setInstalling, setAgain, readies, commanded, commands, typer, doings, trying, count, here, view, tryAgain, open, copyHere, stood, said, ended, standingNow, stuck, questioning, leftAlone, stuckLabel, wanting, terminal, label, working, movedTo, tiled, doorsLine, restartForDoors, foldersLine, restartForFolders, restartHere, notMoved, farewell, setFarewell, farewellHere, unconnected, hostCopies, startedHere, contextOf, fresh, footState, startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen, } = useSessionsPage(props);
+    const { menu, manageable, others, askDelete, detach, recovery, makeOwn, requestDetach, prompt, drawsFooter, extra, size, setInPlace, views, refusal, setBlocked, log, setLog, installing, setInstalling, setAgain, readies, commanded, commands, typer, doings, trying, count, here, view, tryAgain, open, copyHere, stood, said, ended, standingNow, stuck, questioning, leftAlone, stuckLabel, wanting, terminal, label, working, movedTo, tiled, doorsLine, restartForDoors, foldersLine, restartForFolders, restartHere, notMoved, farewell, setFarewell, farewellHere, unconnected, startedHere, contextOf, fresh, footState, startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen, } = useSessionsPage(props);
     const bottom = !drawsFooter && terminal && view && !cover;
     return h('div', { 'data-kehikot-page': true, className: 'text-foreground relative flex h-dvh min-h-0 flex-col' }, 
     /* The shared cover, whole, only while there is no session to look at. Once one has been on screen its last
        screen stays there when this module's server stops, and the words go in the strip below. */
-    cover && cover !== 'waiting' && !(view || installing) && h(Cover, { state: cover, name, onRetry: parts.knock }), toldOpen && toldOpen.session === (view?.session ?? null) && h(ToldPanel, { told: toldOpen.told, error: toldOpen.error, onClose: () => setToldOpen(null), Button }), !cover && at && prompt, !cover && at && here && h(DetachRows, { key: `detach:${parts.placeId(at)}`, listing: here, Button, detach, recovery, requestDetach }), !cover && at && refusal && !view && h('div', { className: 'relative min-h-0 flex-1 overflow-auto' }, trying ? h(Cover, { state: 'loading', name, detail: refusal }, parts.trying) : h(Cover, { state: 'refused', name, detail: refusal, onRetry: tryAgain })), !drawsFooter && farewellHere && farewell && h(DisconnectedRow, { Button, said: words.disconnected(farewell.title), onDismiss: () => setFarewell(null) }), unconnected && !(drawsFooter && hostCopies) && h(NoConversationBar, { words: words.bar, Button, started: startedHere }), !cover && at && here && api.assign && h(AttachmentChoices, { listing: here, keep: makeOwn, requestKeep: makeOwn }), at && others.length > 0 && h(OthersHere, { key: parts.placeId(at), others, Button, ask: askDelete, onOpen: parts.header.reviewOthers ? session => open(session) : undefined }), wanting &&
+    cover && cover !== 'waiting' && !(view || installing) && h(Cover, { state: cover, name, onRetry: parts.knock }), toldOpen && toldOpen.session === (view?.session ?? null) && h(ToldPanel, { told: toldOpen.told, error: toldOpen.error, onClose: () => setToldOpen(null), Button }), !cover && at && refusal && !view && h('div', { className: 'relative min-h-0 flex-1 overflow-auto' }, trying ? h(Cover, { state: 'loading', name, detail: refusal }, parts.trying) : h(Cover, { state: 'refused', name, detail: refusal, onRetry: tryAgain })), !drawsFooter && farewellHere && farewell && h(DisconnectedRow, { Button, said: words.disconnected(farewell.title), onDismiss: () => setFarewell(null) }), !hosted && manageable && !menu.open && h('button', { type: 'button', className: 'relative z-20', onClick: menu.toggle }, menu.item.label), manageable && menu.open && h('div', {
+        role: 'region', 'aria-label': 'Manage conversations', className: 'relative z-20 max-h-[50%] overflow-auto bg-background',
+    }, h('button', { type: 'button', autoFocus: true, onClick: menu.close }, 'Close conversation controls'), !cover && at && prompt, !cover && at && here && h(DetachRows, { key: `detach:${parts.placeId(at)}`, listing: here, Button, detach, recovery, requestDetach }), unconnected && h(NoConversationBar, { words: words.bar, Button, started: startedHere }), !cover && at && here && api.assign && h(AttachmentChoices, { listing: here, keep: makeOwn, requestKeep: makeOwn }), at && others.length > 0 && h(OthersHere, { key: parts.placeId(at), others, Button, ask: askDelete, onOpen: parts.header.reviewOthers ? session => open(session) : undefined }), terminal && view &&
+        view.session &&
+        !ended &&
+        standingNow?.at === 'live' &&
+        h(c.ContextLine, {
+            key: `${view.n}:${view.session}`,
+            context: contextOf(view.session),
+            ready: Object.hasOwn(readies, view.n) ? (readies[view.n] ?? null) : words.notReady,
+            answer: commanded[view.n] ?? null,
+            onCommand: (which) => commands.current?.(which) ?? false,
+            ...extra.line,
+        })), wanting &&
         here &&
         h(InstallAsk, {
             Button,
@@ -93,13 +105,7 @@ export function SessionsPage(props) {
             expandWord: hosted?.expand ? undefined : 'Show here',
             onAnswer: (text) => typer.current?.(text) ?? false,
             ...(footState.line ? { onCompact: () => void pressFooter(FOOT.COMPACT), onClear: () => void pressFooter(FOOT.CLEAR) } : {}),
-        })), terminal && !tiled && view?.session && props.openedItem !== undefined && h(Questions, {
-        key: view.n, session: view.session, opened: props.openedItem,
-        items: doings,
-        ready: readies[view.n] === null,
-        send: visible && !cover && standingNow?.at === 'live'
-            ? (text, current, finish) => typer.current?.(text, current, finish) ?? false : undefined,
-    }), h('div', { className: 'flex min-h-0 flex-1', hidden: !terminal || tiled }, h('div', { className: 'relative h-full min-w-0 flex-1' }, views.map((one) => {
+        })), h('div', { className: 'flex min-h-0 flex-1', hidden: !terminal || tiled }, h('div', { className: 'relative h-full min-w-0 flex-1' }, views.map((one) => {
         const shown = terminal && one.n === view?.n;
         /* `hidden` rather than unmounted: the wrapper carries the attribute so the view's own holder keeps its size the moment it is shown. */
         return h('div', { key: one.n, hidden: !shown, className: 'h-full w-full', 'data-view': one.session ?? 'new', 'data-place': one.at.key }, h(c.TerminalView, {
@@ -130,19 +136,6 @@ export function SessionsPage(props) {
             background: shown && tiled,
         }));
     }))), cover && (view || installing) && h(Cover, { strip: true, state: cover, name, onRetry: parts.knock }), 
-    /* The context meter, and Compact and Clear, for the session on screen: one thin line, once the conversation exists. */
-    bottom &&
-        view.session &&
-        !ended &&
-        standingNow?.at === 'live' &&
-        h(c.ContextLine, {
-            key: `${view.n}:${view.session}`,
-            context: contextOf(view.session),
-            ready: Object.hasOwn(readies, view.n) ? (readies[view.n] ?? null) : words.notReady,
-            answer: commanded[view.n] ?? null,
-            onCommand: (which) => commands.current?.(which) ?? false,
-            ...extra.line,
-        }), 
     /* The project's folder was renamed while this session ran: restarting it in the new folder is the person's to press. */
     bottom && movedTo && !ended && h(MovedRow, { Button, runs: words.footer.runs, to: movedTo, notMoved, working, canRestart: Boolean(view.session && api.restart), onRestart: restartHere, onDismiss: () => void dismissMoved() }), bottom && doorsLine && !ended && h(DoorsRow, { Button, added: doorsLine.added, removed: doorsLine.removed, moved: doorsLine.moved, working, onRestart: restartForDoors }), bottom && foldersLine && !ended && h(FoldersRow, { Button, working, onRestart: restartForFolders }), bottom && ended && h(EndedRow, { Button, why: ended.why, fresh, onResume: () => open(view.session), onNew: startNew }), !drawsFooter && installing?.failed && !cover && here && h(InstallFailedRow, { Button, failed: installing.failed, log, onLog: () => setLog((on) => !on), onTryAgain: again }));
 }

@@ -1,11 +1,11 @@
 import { useRecovery } from './recovery.js'
 import { WORKING_ELSEWHERE, workingItem, workingPress } from './working-elsewhere.js'
 import { optionDetail } from './conversations.js'
-import { deletionFor, detachmentFor } from './others-here.js'
+import { deletionFor, detachmentFor, useConversationMenu } from './others-here.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PressAnswer } from 'kehikot-module-protocol/client'
 
-import { SAID_MS, footerItems, type FooterState, type SessionState } from './footer.js'
+import { chatControls, isChatCommand, SAID_MS, footerItems, type FooterState, type SessionState } from './footer.js'
 import { useSessionsCore } from './sessions-core.js'
 import { footerPress, headerPress } from './sessions-press.js'
 import type { PageRow, PageTypes, SessionsPageProps } from './sessions-page-parts.js'
@@ -148,9 +148,6 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [usable, JSON.stringify(signal), JSON.stringify(worded.map((one) => [one.id, one.label, (one as { state?: string }).state ?? '', (one as { lastActive?: unknown }).lastActive, (one as { running?: boolean }).running, (one as { elsewhere?: unknown }).elsewhere ?? null, (one as { as?: unknown }).as ?? null])), here?.own, view?.session, label, how?.word, switches.join()],
   )
-  useEffect(() => {
-    hosted?.header(items)
-  }, [hosted, items])
 
   /*
    * The footer, when the host draws it (protocol 2.38.0): what the rows below say, declared from the same state,
@@ -197,7 +194,8 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
     ended: terminal && ended && !cover && view ? { why: ended.why, ...(fresh ? { fresh: true } : {}) } : null,
     installFailed: installing?.failed && !cover && here ? { failed: installing.failed, log } : null,
   }
-  const footer = drawsFooter ? footerItems(footState, words.footer) : null
+  const controls = chatControls(hosted ? footerItems(footState, words.footer) : [])
+  const footer = drawsFooter ? controls.footer : null
   const footerSaid = footer ? JSON.stringify(footer) : null
   useEffect(() => {
     if (footer) hosted?.footer?.(footer)
@@ -270,7 +268,15 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
   })
   const scope = JSON.stringify([at?.projectPath, at?.key, id, cover, view?.session, here?.attached, here?.own,
     here?.sessions.map(one => [one.id, one.missing, one.task])])
-  const { ask, prompt } = useRecovery(scope, here?.attached ?? (here?.own ? [here.own] : []), async (action, session) => {
+  const manageable = Boolean(at && here && !cover && !installing)
+  const menu = useConversationMenu(scope, manageable)
+  const header = [...items, ...(manageable ? [menu.item] : []), ...controls.header]
+  const headerSaid = JSON.stringify(header)
+  useEffect(() => {
+    hosted?.header(header)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hosted, headerSaid])
+  const { ask, prompt } = useRecovery(JSON.stringify([scope, menu.open]), here?.attached ?? (here?.own ? [here.own] : []), async (action, session) => {
     if (!at || !here) throw new Error('Refresh the conversation list.')
     if (action === 'Detach') return detach(session)
     if (!api.assign) throw new Error('Assignment unavailable.')
@@ -284,7 +290,12 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
   const requestDetach = (session: string) => ask('Detach', session)
   if (hosted) {
     hosted.presses.current = ({ item, value, place, carried }) => {
-      if (place === 'footer') return pressFooter(item, value, carried)
+      if (place !== 'footer' && item === menu.item.id) {
+        if (!manageable) return 'Refresh the conversation list.'
+        menu.toggle()
+        return true
+      }
+      if (place === 'footer' || isChatCommand(item)) return pressFooter(item, value, carried)
       const session = view?.session ?? null
       if (parts.header.untitled && item === WORKING_ELSEWHERE) {
         const to = workingPress(worded, session, states)
@@ -329,6 +340,6 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
     setAgain, readies, commanded, commands, typer, doings, trying, count, id, here, view, tryAgain, open, copyHere, stood, said, ended,
     standingNow, stuck, questioning, leftAlone, stuckLabel, wanting, terminal, label, working, movedTo, tiled, doorsLine, restartForDoors,
     foldersLine, restartForFolders, restartHere, notMoved, farewell, setFarewell, farewellHere, unconnected, hostCopies, startedHere,
-    others, askDelete, detach, recovery, makeOwn, requestDetach, prompt, contextOf, fresh, footState, startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen,
+    menu, manageable, others, askDelete, detach, recovery, makeOwn, requestDetach, prompt, contextOf, fresh, footState, startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen,
   }
 }

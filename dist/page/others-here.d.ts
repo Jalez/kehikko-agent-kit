@@ -91,4 +91,15 @@ export declare function AttachmentChoices({ listing, keep, place, requestKeep }:
     'aria-label': string;
     className: string;
 }, HTMLElement> | null;
+/** A management view belongs only to the selection that opened it. */
+export declare function useConversationMenu(scope: string, enabled: boolean): {
+    item: {
+        readonly kind: "run";
+        readonly id: "manage-conversations";
+        readonly label: "Close conversation controls" | "Manage conversations";
+    };
+    open: boolean;
+    toggle: () => void;
+    close: () => void;
+};
 export {};

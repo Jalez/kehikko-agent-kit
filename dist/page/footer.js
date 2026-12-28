@@ -216,3 +216,18 @@ export function commandWords(program) {
         CLEAR_MEANS: `Clear: ${program}’s own /clear, typed at the prompt — a new conversation starts here. This one is kept and can be reopened.`,
     };
 }
+/** Keep exceptional recovery notices and transient feedback below the chat. */
+export function chatControls(items) {
+    const header = items.flatMap(one => {
+        if (one.kind !== 'run' || !isChatCommand(one.id))
+            return [];
+        const { kind, id, label, disabled, confirm, copy } = one;
+        return [{ kind, id, label, disabled, confirm, copy }];
+    });
+    const footer = items.filter(one => !isChatCommand(one.id) &&
+        !['session', 'context', 'model', 'unconnected'].includes(one.id));
+    return { header, footer };
+}
+export function isChatCommand(id) {
+    return id === FOOT.COMPACT || id === FOOT.CLEAR || id === FOOT.COPY_HERE;
+}
