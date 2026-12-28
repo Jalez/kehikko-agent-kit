@@ -54,6 +54,10 @@
       "types": "./dist/page/place.d.ts",
       "default": "./dist/page/place.js"
     },
+    "./page/questions": {
+      "types": "./dist/page/questions.d.ts",
+      "default": "./dist/page/questions.js"
+    },
     "./page/places": {
       "types": "./dist/page/places.d.ts",
       "default": "./dist/page/places.js"

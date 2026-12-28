@@ -220,7 +220,7 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
   /** What sends Compact or Clear through the socket of the view on screen (`TerminalView`). */
   const commands = useRef<((which: M['command']) => boolean) | null>(null)
   /** What types a person's answer into the session on screen, through its socket (`TerminalView`). */
-  const typer = useRef<((text: string) => boolean) | null>(null)
+  const typer = useRef<((text: string, current?: () => boolean, finish?: (sent: boolean) => void) => boolean) | null>(null)
   /** What the sessions are doing, as the server last listed it: what the tile reads (protocol 2.58.0). */
   const [doings, setDoings] = useState<I[]>([])
   if (goTo) goTo.doings.current = doings

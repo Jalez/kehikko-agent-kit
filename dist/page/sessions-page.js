@@ -1,3 +1,4 @@
+import { Questions } from './questions.js';
 import { AttachmentChoices, DetachRows, OthersHere } from './others-here.js';
 import { createElement as h } from 'react';
 import { NOT_COVERED } from 'kehikot-module-protocol/client';
@@ -19,9 +20,6 @@ export function SessionsPage(props) {
     const { words, components: c, closed, name } = parts;
     const { Button, Cover } = c;
     const { others, askDelete, detach, recovery, makeOwn, drawsFooter, extra, size, setInPlace, views, refusal, setBlocked, log, setLog, installing, setInstalling, setAgain, readies, commanded, commands, typer, doings, trying, count, here, view, tryAgain, open, copyHere, stood, said, ended, standingNow, stuck, questioning, leftAlone, stuckLabel, wanting, terminal, label, working, movedTo, tiled, doorsLine, restartForDoors, foldersLine, restartForFolders, restartHere, notMoved, farewell, setFarewell, farewellHere, unconnected, hostCopies, startedHere, contextOf, fresh, footState, startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen, } = useSessionsPage(props);
-    const decisions = props.openedItem === undefined ? [] : doings
-        .filter(item => view?.session && item.id.startsWith(`${view.session}:decision:`) && item.question)
-        .sort((a, b) => Number(b.id === props.openedItem) - Number(a.id === props.openedItem));
     const bottom = !drawsFooter && terminal && view && !cover;
     return h('div', { 'data-kehikot-page': true, className: 'text-foreground relative flex h-dvh min-h-0 flex-col' }, 
     /* The shared cover, whole, only while there is no session to look at. Once one has been on screen its last
@@ -95,11 +93,13 @@ export function SessionsPage(props) {
             expandWord: hosted?.expand ? undefined : 'Show here',
             onAnswer: (text) => typer.current?.(text) ?? false,
             ...(footState.line ? { onCompact: () => void pressFooter(FOOT.COMPACT), onClear: () => void pressFooter(FOOT.CLEAR) } : {}),
-        })), terminal && !tiled && decisions.length > 0 && h('div', {
-        key: props.openedItem, className: 'max-h-24 shrink-0 overflow-auto border-b px-3 py-1 text-xs', 'aria-label': 'Pending decisions',
-    }, decisions.map(item => h('div', {
-        key: item.id, 'aria-current': item.id === props.openedItem, className: 'flex flex-wrap gap-x-2 py-1 aria-[current=true]:font-semibold',
-    }, h('code', { className: 'shrink-0 select-text' }, item.detail?.replace('In chat, type ', '')), h('span', { className: 'min-w-0 break-words' }, item.question?.text)))), h('div', { className: 'flex min-h-0 flex-1', hidden: !terminal || tiled }, h('div', { className: 'relative h-full min-w-0 flex-1' }, views.map((one) => {
+        })), terminal && !tiled && view?.session && props.openedItem !== undefined && h(Questions, {
+        key: view.n, session: view.session, opened: props.openedItem,
+        items: doings,
+        ready: readies[view.n] === null,
+        send: visible && !cover && standingNow?.at === 'live'
+            ? (text, current, finish) => typer.current?.(text, current, finish) ?? false : undefined,
+    }), h('div', { className: 'flex min-h-0 flex-1', hidden: !terminal || tiled }, h('div', { className: 'relative h-full min-w-0 flex-1' }, views.map((one) => {
         const shown = terminal && one.n === view?.n;
         /* `hidden` rather than unmounted: the wrapper carries the attribute so the view's own holder keeps its size the moment it is shown. */
         return h('div', { key: one.n, hidden: !shown, className: 'h-full w-full', 'data-view': one.session ?? 'new', 'data-place': one.at.key }, h(c.TerminalView, {

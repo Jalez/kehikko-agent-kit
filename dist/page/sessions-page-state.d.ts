@@ -53,7 +53,7 @@ export declare function useSessionsPage<M extends PageTypes, I = unknown>(props:
         at: number;
     }>;
     commands: import("react").RefObject<((which: M["command"]) => boolean) | null>;
-    typer: import("react").RefObject<((text: string) => boolean) | null>;
+    typer: import("react").RefObject<((text: string, current?: (() => boolean) | undefined, finish?: ((sent: boolean) => void) | undefined) => boolean) | null>;
     doings: I[];
     trying: boolean;
     count: import("react").RefObject<number>;

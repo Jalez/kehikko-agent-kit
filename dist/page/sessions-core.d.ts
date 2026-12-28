@@ -263,7 +263,7 @@ export declare function useSessionsCore<M extends SessionsTypes, I = unknown, N 
         at: number;
     }>;
     commands: import("react").RefObject<((which: M["command"]) => boolean) | null>;
-    typer: import("react").RefObject<((text: string) => boolean) | null>;
+    typer: import("react").RefObject<((text: string, current?: () => boolean, finish?: (sent: boolean) => void) => boolean) | null>;
     doings: I[];
     refolded: Record<number, boolean>;
     setRefolded: import("react").Dispatch<import("react").SetStateAction<Record<number, boolean>>>;
