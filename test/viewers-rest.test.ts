@@ -27,7 +27,9 @@ test('expiry hides working but only completion starts the unattended rest clock'
   run.state = 'finished'
   run.stateSince = 3 * quiet
   expect(rest(4 * quiet - 1)).toEqual([])
-  expect(rest(4 * quiet)).toEqual([run])
+  const rested = rest(4 * quiet)
+  expect(rested).toHaveLength(1)
+  expect(Object.is(rested[0], run)).toBe(true)
   expect(run.rested).toBe(true)
   expect(run.settled).toBe('resume-me')
   expect(rest(5 * quiet)).toEqual([])
@@ -37,6 +39,8 @@ test('expiry hides working but only completion starts the unattended rest clock'
 test('a session without turn reports still rests after the full quiet interval', () => {
   const { run, kills, rest } = fixture(null)
   expect(rest(quiet)).toEqual([])
-  expect(rest(quiet + 1)).toEqual([run])
+  const rested = rest(quiet + 1)
+  expect(rested).toHaveLength(1)
+  expect(Object.is(rested[0], run)).toBe(true)
   expect(kills()).toBe(1)
 })
