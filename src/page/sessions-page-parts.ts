@@ -1,3 +1,5 @@
+import type { ConversationRow } from './conversations.js'
+import type { AskDelete } from './others-here.js'
 import type { MutableRefObject, ReactNode } from 'react'
 import type { Covered, FindCount, PressAnswer } from 'kehikot-module-protocol/client'
 
@@ -17,6 +19,9 @@ import type { Told } from './told.js'
  * words, its header, its components (its `Button`, the protocol's `Cover` and `AgentTile`, its terminal view
  * and its context line), its server (`PageApi`) and what its `App` hands the page (`SessionsPageProps`).
  */
+
+type BoxSize = { width: number; height: number }
+type CoverState = 'waiting' | 'unhosted' | 'no-project' | 'no-epic' | 'loading' | 'down' | 'stale' | 'refused' | 'empty'
 
 /** A press on the module's header items — or, with `place: 'footer'`, its footer's — as the page takes it. */
 export type Press = (press: { item: string; value?: string | boolean; place?: 'header' | 'footer'; carried?: string }) => PressAnswer
@@ -48,16 +53,16 @@ export interface PagePlace extends CorePlace {
 }
 
 /** One of the place's conversations, as far as the page reads it. */
-export interface PageRow {
-  id: string
-  label: string
+export interface PageRow extends ConversationRow {
+  origin?: string
   context?: unknown
 }
 
 /** The module's types, as the page reads them. */
 export interface PageTypes extends SessionsTypes {
+  state: string
   place: PagePlace
-  listing: { sessions: readonly PageRow[]; others?: readonly PageRow[]; own?: string | null; program: Wanted & { found: string | null } }
+  listing: { attached?: readonly string[]; sessions: readonly PageRow[]; others?: readonly PageRow[]; own?: string | null; program: Wanted & { found: string | null } }
   context: FooterContext
   said: SessionsTypes['said'] & { typed?: boolean }
 }
@@ -65,7 +70,8 @@ export interface PageTypes extends SessionsTypes {
 /** The module's server, as far as the page asks it beyond the core. */
 export interface PageApi<M extends PageTypes> extends SessionsApi<M> {
   detach(projectPath: string, key: string, session: string): Promise<unknown>
-  assign?(projectPath: string, key: string, session: string, own: boolean, kehikkoName?: string): Promise<unknown>
+  assign?(projectPath: string, key: string, session: string, own: boolean, kehikkoName?: string, replace?: readonly string[]): Promise<unknown>
+  deleteOther?(projectPath: string, key: string, session: string, confirm: boolean, snapshot?: string): Promise<Awaited<ReturnType<AskDelete>> & { reviewed?: string }>
   doors?(session: string): Promise<{ added: string[]; removed: string[]; moved?: string[] } | null>
   restart?(session: string, why?: 'doors' | 'folders'): Promise<unknown>
   told?(projectPath: string, session: string): Promise<Told | null>
@@ -132,6 +138,9 @@ export interface SessionsPageParts<M extends PageTypes, I = unknown, N = never> 
     brief(label: string, most?: number): string
   }
   header: {
+    untitled?: string
+    /** Allow opening other histories and let the server review even busy ones. */
+    reviewOthers?: boolean
     ids: HeaderIds
     toggles: readonly PageToggle[]
     items(at: { rows: readonly PageRow[]; own: string | null | undefined; viewing: string | null; viewingLabel: string; viewingElsewhere: boolean; now: number }): readonly unknown[]
@@ -139,14 +148,14 @@ export interface SessionsPageParts<M extends PageTypes, I = unknown, N = never> 
   /** Which session an activity item is about. */
   itemSession(id: string): string | null
   /** The tile's item from the activity of the session on screen (the protocol's `tileItemOf`). */
-  tileItem(items: readonly I[]): unknown
+  tileItem(items: readonly I[]): I | null
   components: {
     Button: Drawn<RowButtonProps>
-    Cover: Drawn<{ state: string; name: string; detail?: string | null; strip?: boolean; onRetry?: () => void; children?: ReactNode }>
-    AgentTile: Drawn<{ name: string; icon: string; title: string; item: unknown; size: unknown; onExpand(): void; expandWord?: string; onAnswer(text: string): boolean; onCompact?(): void; onClear?(): void }>
+    Cover: Drawn<{ state: CoverState; name: string; detail?: string | null; strip?: boolean; onRetry?: () => void; children?: string }>
+    AgentTile: Drawn<{ name: string; icon: string; title: string; item: I | null; size: BoxSize; onExpand(): void; expandWord?: string; onAnswer(text: string): boolean; onCompact?(): void; onClear?(): void }>
     TerminalView: Drawn<TerminalViewProps<M['said'], M['command']> & { key?: number }>
-    ContextLine: Drawn<{ context: M['context'] | null; ready: string | null; answer: unknown; onCommand(which: M['command']): boolean; key?: string } & Record<string, unknown>>
-    useTileSize(given: unknown): { tile: boolean }
+    ContextLine: Drawn<{ context: M['context'] | null; ready: string | null; answer: { which: M['command']; ok: boolean; why?: string; at: number } | null; onCommand(which: M['command']): boolean; key?: string } & Record<string, unknown>>
+    useTileSize(given: BoxSize | null): BoxSize & { tile: boolean }
   }
   /** Ask again whether the module's own server is there (the protocol's `probeServer`). */
   knock(): void
@@ -161,7 +170,7 @@ export interface SessionsPageProps<M extends PageTypes, I = unknown> {
   parts: SessionsPageParts<M, I, never>
   theme: 'light' | 'dark'
   at: M['place'] | null
-  cover?: string | null
+  cover?: CoverState | null
   api: PageApi<M>
   settleMs: number
   hosted?: PageHosted | null
@@ -170,7 +179,7 @@ export interface SessionsPageProps<M extends PageTypes, I = unknown> {
   show?: Shown | null
   covered?: Covered
   visible?: boolean
-  tileSize?: unknown
+  tileSize?: BoxSize | null
   finder?: TerminalViewProps['finder']
   onFound?: (count: FindCount) => void
   onDrawn?: () => void

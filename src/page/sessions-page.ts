@@ -1,3 +1,4 @@
+import { OthersHere } from './others-here.js'
 import { createElement as h } from 'react'
 import { NOT_COVERED } from 'kehikot-module-protocol/client'
 
@@ -21,7 +22,7 @@ export function SessionsPage<M extends PageTypes, I = unknown>(props: SessionsPa
   const { words, components: c, closed, name } = parts
   const { Button, Cover } = c
   const {
-    drawsFooter, extra, size, setInPlace, views, refusal, setBlocked, log, setLog, installing, setInstalling, setAgain, readies, commanded,
+    others, askDelete, makeOwn, drawsFooter, extra, size, setInPlace, views, refusal, setBlocked, log, setLog, installing, setInstalling, setAgain, readies, commanded,
     commands, typer, doings, trying, count, here, view, tryAgain, open, copyHere, stood, said, ended, standingNow, stuck, questioning,
     leftAlone, stuckLabel, wanting, terminal, label, working, movedTo, tiled, doorsLine, restartForDoors, foldersLine, restartForFolders,
     restartHere, notMoved, farewell, setFarewell, farewellHere, unconnected, hostCopies, startedHere, contextOf, fresh, footState,
@@ -39,6 +40,12 @@ export function SessionsPage<M extends PageTypes, I = unknown>(props: SessionsPa
     /* No conversation is connected to this kehikko yet: one slim line above the program. Gone once the record lists one. */
     !drawsFooter && farewellHere && farewell && h(DisconnectedRow, { Button, said: words.disconnected(farewell.title), onDismiss: () => setFarewell(null) }),
     unconnected && !(drawsFooter && hostCopies) && h(NoConversationBar, { words: words.bar, Button, started: startedHere }),
+    at && here?.attached && here.attached.length > 1 && api.assign &&
+      h('div', { role: 'group', 'aria-label': 'Choose the attached conversation', className: 'flex flex-col gap-2 overflow-auto p-3' },
+        'Several conversations are attached. Choose one to keep. All histories will remain available.',
+        ...here.attached.map(session => h('button', { type: 'button', className: 'border p-2 text-left', key: session, onClick: () => makeOwn(session) },
+          here.sessions.find(one => one.id === session)?.label, ' ', session))),
+    at && others.length > 0 && h(OthersHere, { key: parts.placeId(at), others, Button, ask: askDelete, onOpen: parts.header.reviewOthers ? session => open(session) : undefined }),
     wanting &&
       here &&
       h(InstallAsk, {

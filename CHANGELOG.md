@@ -7,6 +7,14 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.34.0 — 2026-12-28
+
+Kind: breaking
+
+Share the Sessions page, ticketed session controls and the checks before starting or
+attaching to a conversation. Page adapters now provide conversation rows with activity
+and running status. Replacement carries the exact attachments shown for confirmation.
+
 ## 0.33.0 — 2026-12-28
 
 Kind: breaking

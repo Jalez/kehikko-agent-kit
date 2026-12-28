@@ -1,3 +1,6 @@
+import { confirmReplacement } from './open-step.js';
+import { WORKING_ELSEWHERE, workingItem, workingPress } from './working-elsewhere.js';
+import { optionDetail } from './conversations.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SAID_MS, footerItems } from './footer.js';
 import { useSessionsCore } from './sessions-core.js';
@@ -125,14 +128,16 @@ export function useSessionsPage(props) {
     }, [settingsOf]);
     const held = settings && settings.project === settingsOf ? settings.values : null;
     const switches = parts.header.toggles.map((one) => (held && typeof held[one.key] === 'boolean' ? held[one.key] : null));
+    const signal = parts.header.untitled ? workingItem(worded, view?.session ?? null, states, parts.header.untitled) : [];
     const items = useMemo(() => usable
         ? [
             ...parts.header.items({ rows: worded, own: here ? here.own : undefined, viewing: view?.session ?? null, viewingLabel: label, viewingElsewhere: Boolean(how) && how?.word !== 'unchecked' && how?.word !== words.leftOut, now: Date.now() }),
+            ...signal,
             ...parts.header.toggles.flatMap((one, n) => one.items(switches[n])),
         ]
         : [], 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [usable, JSON.stringify(worded.map((one) => [one.id, one.label, one.state ?? '', one.lastActive, one.running, one.elsewhere ?? null, one.as ?? null])), here?.own, view?.session, label, how?.word, switches.join()]);
+    [usable, JSON.stringify(signal), JSON.stringify(worded.map((one) => [one.id, one.label, one.state ?? '', one.lastActive, one.running, one.elsewhere ?? null, one.as ?? null])), here?.own, view?.session, label, how?.word, switches.join()]);
     useEffect(() => {
         hosted?.header(items);
     }, [hosted, items]);
@@ -235,11 +240,44 @@ export function useSessionsPage(props) {
             .then((told) => setToldOpen((was) => (was?.session === session ? { session, told, error: null } : was)))
             .catch((error) => setToldOpen((was) => (was?.session === session ? { session, told: null, error: error instanceof Error ? error.message : String(error) } : was)));
     };
+    const makeOwn = (session) => {
+        if (!at || !api.assign || !confirmReplacement(here?.attached ?? [], session))
+            return;
+        void api.assign(at.projectPath, at.key, session, true, at.kehikkoName, here?.attached)
+            .catch((error) => window.alert(String(error))).finally(() => setAgain((n) => n + 1));
+    };
+    const opens = here ? parts.decide(here) : null;
+    const others = here && api.deleteOther && (here.attached?.length ?? 0) <= 1
+        ? parts.connected(here).filter(one => one.id !== (opens?.do === 'open' ? opens.session : null)).map(one => ({
+            id: one.id,
+            title: one.label,
+            detail: [one.origin, optionDetail(one, Date.now())].filter(Boolean).join(' · '),
+            busy: parts.header.reviewOthers ? null : one.state === 'working' ? 'Working — delete it once it has finished' : one.state === 'needs-you' ? 'Waiting for you — answer it first' : null,
+        }))
+        : [];
+    const review = useRef(null);
+    const askDelete = async (session, confirm) => {
+        if (!at || !api.deleteOther)
+            return { outcome: 'refused', why: 'No conversation to delete.' };
+        const snapshot = confirm && review.current?.place === id && review.current.session === session ? review.current.snapshot : undefined;
+        const answer = await api.deleteOther(at.projectPath, at.key, session, confirm, snapshot);
+        review.current = answer.outcome === 'ask' ? { place: id, session, snapshot: answer.reviewed } : null;
+        if (answer.outcome === 'deleted' || (confirm && !parts.header.reviewOthers))
+            setAgain(n => n + 1);
+        return answer;
+    };
     if (hosted) {
         hosted.presses.current = ({ item, value, place, carried }) => {
             if (place === 'footer')
                 return pressFooter(item, value, carried);
             const session = view?.session ?? null;
+            if (parts.header.untitled && item === WORKING_ELSEWHERE) {
+                const to = workingPress(worded, session, states);
+                if ('why' in to)
+                    return to.why;
+                open(to.open);
+                return true;
+            }
             return headerPress(item, value, {
                 ids: parts.header.ids,
                 session,
@@ -281,7 +319,7 @@ export function useSessionsPage(props) {
                         .catch(() => { });
                 },
                 tell: showTold,
-                makeOwn: (one) => at && api.assign && void api.assign(at.projectPath, at.key, one, true, at.kehikkoName).finally(() => setAgain((n) => n + 1)),
+                makeOwn,
             });
         };
     }
@@ -290,6 +328,6 @@ export function useSessionsPage(props) {
         setAgain, readies, commanded, commands, typer, doings, trying, count, id, here, view, tryAgain, open, copyHere, stood, said, ended,
         standingNow, stuck, questioning, leftAlone, stuckLabel, wanting, terminal, label, working, movedTo, tiled, doorsLine, restartForDoors,
         foldersLine, restartForFolders, restartHere, notMoved, farewell, setFarewell, farewellHere, unconnected, hostCopies, startedHere,
-        contextOf, fresh, footState, startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen,
+        others, askDelete, makeOwn, contextOf, fresh, footState, startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen,
     };
 }
