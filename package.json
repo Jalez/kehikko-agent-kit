@@ -1,6 +1,6 @@
 {
   "name": "kehikot-agent-kit",
-  "version": "0.33.0",
+  "version": "0.34.0",
   "private": true,
   "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
   "license": "MIT",
@@ -150,6 +150,10 @@
       "types": "./dist/run/fence.d.ts",
       "default": "./dist/run/fence.js"
     },
+    "./run/open": {
+      "types": "./dist/run/open.d.ts",
+      "default": "./dist/run/open.js"
+    },
     "./run/place": {
       "types": "./dist/run/place.d.ts",
       "default": "./dist/run/place.js"
@@ -237,6 +241,10 @@
     "./serve/posting": {
       "types": "./dist/serve/posting.d.ts",
       "default": "./dist/serve/posting.js"
+    },
+    "./serve/session-doors": {
+      "types": "./dist/serve/session-doors.d.ts",
+      "default": "./dist/serve/session-doors.js"
     },
     "./serve/settings": {
       "types": "./dist/serve/settings.d.ts",

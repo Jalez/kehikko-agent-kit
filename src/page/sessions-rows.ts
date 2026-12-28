@@ -1,4 +1,4 @@
-import { createElement as h, type ComponentType, type ReactNode } from 'react'
+import { createElement as h, type ComponentType } from 'react'
 
 import { doorsWords } from './footer.js'
 import type { PageButtonProps } from './told.js'
@@ -16,7 +16,7 @@ export type RowButtonProps = Omit<PageButtonProps, 'variant'> & { variant: 'outl
 /** The module's own button. */
 export type RowButton = ComponentType<RowButtonProps>
 /** The protocol's `Cover` (`kehikot-module-protocol/client/react`), handed in: page code imports only the protocol's client. */
-export type RowCover = ComponentType<{ state: 'empty'; name: string; children?: ReactNode }>
+export type RowCover = ComponentType<{ state: 'empty'; name: string; children?: string }>
 
 /** Why a restart waits, on its button. */
 const WAITS = 'It is working. Restart it when it is idle.'

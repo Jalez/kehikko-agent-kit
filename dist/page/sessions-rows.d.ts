@@ -1,4 +1,4 @@
-import { type ComponentType, type ReactNode } from 'react';
+import { type ComponentType } from 'react';
 import type { PageButtonProps } from './told.js';
 /**
  * The rows an agent module's Sessions page draws itself when the host does not draw its footer: the folder
@@ -18,7 +18,7 @@ export type RowButton = ComponentType<RowButtonProps>;
 export type RowCover = ComponentType<{
     state: 'empty';
     name: string;
-    children?: ReactNode;
+    children?: string;
 }>;
 /** A conversation was just disconnected from this kehikko: the sentence, and Dismiss. Above the terminal. */
 export declare function DisconnectedRow({ Button, said, onDismiss }: {

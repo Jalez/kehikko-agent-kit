@@ -1,3 +1,4 @@
+import type { AskDelete } from './others-here.js';
 import type { PressAnswer } from 'kehikot-module-protocol/client';
 import { type FooterState } from './footer.js';
 import type { PageTypes, SessionsPageProps } from './sessions-page-parts.js';
@@ -16,6 +17,9 @@ export declare function useSessionsPage<M extends PageTypes, I = unknown>(props:
     drawsFooter: boolean;
     extra: import("./sessions-page-parts.js").PageExtra<M>;
     size: {
+        width: number;
+        height: number;
+    } & {
         tile: boolean;
     };
     inPlace: boolean;
@@ -110,6 +114,14 @@ export declare function useSessionsPage<M extends PageTypes, I = unknown>(props:
     unconnected: boolean;
     hostCopies: boolean;
     startedHere: boolean;
+    others: {
+        id: string;
+        title: string;
+        detail: string;
+        busy: string | null;
+    }[];
+    askDelete: AskDelete;
+    makeOwn: (session: string) => void;
     contextOf: (session: string) => M["context"] | null;
     fresh: boolean;
     footState: FooterState<M["context"]>;
