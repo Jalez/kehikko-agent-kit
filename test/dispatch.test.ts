@@ -36,7 +36,7 @@ test('session secrets, retrying guards and page tickets remain separate', async 
   expect((await post('state', 'page'))?.status).toBe(403)
   expect((await post('state', 'secret'))?.status).toBe(204)
   expect((await post('guard', 'secret'))?.status).toBe(503)
-  for (const path of ['end', 'delete-other', 'assign', 'detach', 'settings', 'custom']) {
+  for (const path of ['end', 'delete-other', 'assign', 'rename', 'detach', 'settings', 'custom']) {
     expect((await post(path, 'secret'))?.status).toBe(403)
   }
   expect(calls).toEqual(['id/secret'])
@@ -49,6 +49,8 @@ test('strict replacement and reviewed deletion notify only after successful chan
   for (const extra of [{ replace: ['id'] }, { own: true, replace: ['invalid'] }, { own: true, replace: 'id' }]) {
     expect((await post('assign', 'page', extra))?.status).toBe(400)
   }
+  expect((await post('rename', 'page', { label: 'No proof' }))?.status).toBe(403)
+  expect((await post('detach', 'page', { token: 'unverified' }))?.status).toBe(403)
   await post('detach', 'page')
   await post('delete-other', 'page')
   await post('delete-other', 'page', { confirm: true, reviewed: 'review-token' })

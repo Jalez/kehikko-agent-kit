@@ -1,3 +1,4 @@
+import type { RowControls } from './conversation-actions.js';
 import type { Landed } from './land-on.js';
 import { LAND_WITHIN_MS, NOT_OPENED } from './session-view.js';
 /**
@@ -45,9 +46,7 @@ import { LAND_WITHIN_MS, NOT_OPENED } from './session-view.js';
  *  - each with its title as the label and, as its second line, what it is doing in words (working,
  *    needs you, finished, idle), when it was last active, and "(running elsewhere)" when another
  *    process has it;
- *  - then "New conversation" (a fresh one here; not while a new one is already on screen) and
- *    "Disconnect this conversation" (for one on screen that is connected here; unconfirmed: it is
- *    kept, and typing the command in it connects it again).
+ *  - inline Edit and Delete on real rows, then New conversation when available.
  *
  * Nothing from another place is ever listed, and nothing that belongs to no place: a conversation
  * started elsewhere is connected by typing the command in it. A host before 2.68.0 draws the label
@@ -64,6 +63,7 @@ export type ConversationState = 'working' | 'needs-you' | 'finished';
 /** One conversation of the place, as far as this reads the module's row. */
 export interface ConversationRow {
     id: string;
+    customName?: string;
     label: string;
     lastActive: number | null;
     /** Whether this module is running it now. */
@@ -87,12 +87,12 @@ export type HeaderItem = {
     id: string;
     label: string;
     icon: 'list';
-    options: {
+    options: (RowControls & {
         id: string;
         label: string;
         group?: string;
         detail?: string;
-    }[];
+    })[];
     value: string;
 } | {
     kind: 'run';
@@ -169,6 +169,7 @@ export declare function optionDetail(row: Pick<ConversationRow, 'state' | 'lastA
  * the bar) says so.
  */
 export declare function viewHeader(o: {
+    optionAction?: (row: ConversationRow) => RowControls;
     rows: readonly ConversationRow[];
     /** The kehikko's own, null for none; undefined from a server that does not say, which then claims nothing. */
     own: string | null | undefined;
@@ -255,3 +256,5 @@ export declare const MARKS: Record<ConversationState, {
 export declare function since(state: ConversationState, at: number | null | undefined, now: number): string;
 /** When something last happened, in the fewest words that are still true. */
 export declare function ago(at: number | null, now: number): string;
+/** Bind an option to its project and space without sending the path to the host. */
+export declare function conversationScope(projectPath: string, key: string): Promise<string>;

@@ -73,6 +73,7 @@ type Records<K extends CutKind> = Pick<ReturnType<typeof sessionRecords<K>>, 'fo
 export interface Row<Context> {
   origin?: string
   id: string
+  customName?: string
   /** What it is called: its name, else the program's title for it, else its first prompt. `''` when it has none yet. */
   label: string
   /** The first line of its first prompt, when that is not already the label. */
@@ -366,10 +367,11 @@ export function sessionListing<Run extends SessionRun, Recorded extends Transcri
       const kept = Object.hasOwn(read.value.sessions, id) ? read.value.sessions[id] : undefined
       const keptAt = kept?.lastActive ? Date.parse(kept.lastActive) : NaN
       const said = known.get(id)
-      const label = policy.title(runs, id, said, kept) || run?.label || kept?.label || ''
+      const label = kept?.customName || policy.title(runs, id, said, kept) || run?.label || kept?.label || ''
       return {
         id,
         label,
+        ...(kept?.customName ? { customName: kept.customName } : {}),
         ...(said?.firstPrompt && said.firstPrompt !== label ? { firstPrompt: said.firstPrompt } : {}),
         ...(said?.lastPrompt && said.lastPrompt !== label ? { lastPrompt: said.lastPrompt } : {}),
         ...(said?.prs?.length ? { prs: said.prs } : {}),

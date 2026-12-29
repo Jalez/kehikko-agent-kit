@@ -1,3 +1,4 @@
+import type { RowControls } from './conversation-actions.js'
 import type { Landed } from './land-on.js'
 import { LAND_WITHIN_MS, NOT_OPENED } from './session-view.js'
 
@@ -46,9 +47,7 @@ import { LAND_WITHIN_MS, NOT_OPENED } from './session-view.js'
  *  - each with its title as the label and, as its second line, what it is doing in words (working,
  *    needs you, finished, idle), when it was last active, and "(running elsewhere)" when another
  *    process has it;
- *  - then "New conversation" (a fresh one here; not while a new one is already on screen) and
- *    "Disconnect this conversation" (for one on screen that is connected here; unconfirmed: it is
- *    kept, and typing the command in it connects it again).
+ *  - inline Edit and Delete on real rows, then New conversation when available.
  *
  * Nothing from another place is ever listed, and nothing that belongs to no place: a conversation
  * started elsewhere is connected by typing the command in it. A host before 2.68.0 draws the label
@@ -67,6 +66,7 @@ export type ConversationState = 'working' | 'needs-you' | 'finished'
 /** One conversation of the place, as far as this reads the module's row. */
 export interface ConversationRow {
   id: string
+  customName?: string
   label: string
   lastActive: number | null
   /** Whether this module is running it now. */
@@ -88,7 +88,7 @@ export interface ConversationListing {
 
 /** A header item this file declares, in the protocol's header shape: a switch, a run or a toggle. */
 export type HeaderItem =
-  | { kind: 'switch'; id: string; label: string; icon: 'list'; options: { id: string; label: string; group?: string; detail?: string }[]; value: string }
+  | { kind: 'switch'; id: string; label: string; icon: 'list'; options: (RowControls & { id: string; label: string; group?: string; detail?: string })[]; value: string }
   | { kind: 'run'; id: string; label: string; icon: 'check' | 'scroll-text' }
   | { kind: 'toggle'; id: string; label: string; icon: 'refresh'; checked: boolean }
 
@@ -193,6 +193,7 @@ export function optionDetail(row: Pick<ConversationRow, 'state' | 'lastActive' |
  * the bar) says so.
  */
 export function viewHeader(o: {
+  optionAction?: (row: ConversationRow) => RowControls
   rows: readonly ConversationRow[]
   /** The kehikko's own, null for none; undefined from a server that does not say, which then claims nothing. */
   own: string | null | undefined
@@ -205,9 +206,9 @@ export function viewHeader(o: {
   now: number
 }): HeaderItem[] {
   if (!o.rows.length && o.viewing === null) return []
-  /* Two options are kept for New and Disconnect, and one for what is on screen: past the limit it
+  /* One option is kept for New, and one for what is on screen: past the limit it
      takes the last row's place, and when it is not connected, an option of its own. */
-  const room = OPTIONS - 3
+  const room = OPTIONS - 2
   const viewed = o.rows.find((one) => one.id === o.viewing)
   const first = o.rows.slice(0, room)
   const shown = viewed && !first.includes(viewed) ? [...first.slice(0, -1), viewed] : first
@@ -215,8 +216,8 @@ export function viewHeader(o: {
   const isOwn = (row: ConversationRow) => o.own !== undefined && o.own !== null && o.own === row.id
   const detail = (row: ConversationRow) => optionDetail(row.id === o.viewing && o.viewingElsewhere && !row.as ? { ...row, as: 'background' } : row, o.now)
   const options: { id: string; label: string; group?: string; detail?: string }[] = [
-    ...shown.filter(isOwn).map((row) => ({ id: row.id, label: cut(row.label || UNTITLED, LABEL), group: OWN_GROUP, detail: detail(row) })),
-    ...shown.filter((row) => !isOwn(row)).map((row) => ({ id: row.id, label: cut(row.label || UNTITLED, LABEL), group: OTHERS_GROUP, detail: detail(row) })),
+    ...shown.filter(isOwn).map((row) => ({ ...o.optionAction?.(row), id: row.id, label: cut(row.customName || row.label || UNTITLED, LABEL), group: OWN_GROUP, detail: detail(row) })),
+    ...shown.filter((row) => !isOwn(row)).map((row) => ({ ...o.optionAction?.(row), id: row.id, label: cut(row.customName || row.label || UNTITLED, LABEL), group: OTHERS_GROUP, detail: detail(row) })),
   ]
   /* A switch's value is one of its options. What is on screen and not connected — a new one, a moment
      before it is — is an option too, under the heading it will be filed under. */
@@ -231,8 +232,7 @@ export function viewHeader(o: {
     options.sort((a, b) => Number(b.group === OWN_GROUP) - Number(a.group === OWN_GROUP))
   }
   if (o.viewing !== null) options.push({ id: NEW, label: NEW_LABEL })
-  if (on) options.push({ id: DISCONNECT, label: DISCONNECT_LABEL })
-  const title = on ? viewed!.label : o.viewing === null ? NEW_LABEL : o.viewingLabel || ''
+  const title = on ? viewed!.customName || viewed!.label : o.viewing === null ? NEW_LABEL : o.viewingLabel || ''
   const items: HeaderItem[] = [{ kind: 'switch', id: VIEW, label: chooserLabel(title), icon: 'list', options, value: on ? o.viewing! : (o.viewing ?? NOT_CONNECTED) }]
   if (on) {
     if (o.own !== undefined && o.own !== o.viewing) items.push({ kind: 'run', id: MAKE_OWN, label: MAKE_OWN_LABEL, icon: 'check' })
@@ -325,4 +325,11 @@ export function ago(at: number | null, now: number): string {
   const days = Math.round(hours / 24)
   if (days < 30) return `${days} d ago`
   return new Date(at).toISOString().slice(0, 10)
+}
+
+/** Bind an option to its project and space without sending the path to the host. */
+export async function conversationScope(projectPath: string, key: string): Promise<string> {
+  const data = new TextEncoder().encode(JSON.stringify([projectPath, key]))
+  const bytes = await crypto.subtle.digest('SHA-256', data)
+  return Array.from(new Uint8Array(bytes), n => n.toString(16).padStart(2, '0')).join('')
 }

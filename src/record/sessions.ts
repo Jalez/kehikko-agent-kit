@@ -117,6 +117,7 @@ export function sessionRecords<K extends CutKind>(module: string, storage: Stora
       const home = policy.explicitHomeOnly ? was?.home : source
       if (home) now.home = home
       if (was && (!policy.explicitHomeOnly || was.home)) delete was.home
+      if (was?.customName && !now.customName) now.customName = was.customName
       if (was?.token && !now.token) now.token = was.token
       if (was?.step && !now.step) now.step = was.step
       /* A copy of a conversation that only read still only reads (protocol 2.126.0). */
@@ -151,6 +152,7 @@ export function sessionRecords<K extends CutKind>(module: string, storage: Stora
       const was = places.sessions[from]!
       describe(places, to, { label: was.label })
       places.sessions[to]!.detached = was.detached
+      if (was.customName) places.sessions[to]!.customName ??= was.customName
       if (was.token && !places.sessions[to]!.token) {
         places.sessions[to]!.token = was.token
         delete was.token
@@ -315,6 +317,20 @@ export function sessionRecords<K extends CutKind>(module: string, storage: Stora
     return written.ok ? token : null
   }
 
+  function rename(project: Project, key: string, id: string, label: string): Result<Places> {
+    const name = label.trim()
+    if (!readPlaceKey(key) || !name || name.length > 200 || /[\x00-\x1f\x7f]/.test(name)) {
+      return { ok: false, error: 'Choose a single-line conversation name of 1–200 characters at a valid place.' }
+    }
+    return change(project, places => {
+      const row = Object.hasOwn(places.sessions, id) ? places.sessions[id] : undefined
+      if (!row || !sessionsAt(places, key).includes(id) || (row.home && row.home !== key) || ambiguousHome(places, id)) {
+        throw new AttachmentConflict()
+      }
+      row.customName = name
+    }, true)
+  }
+
   function detach(projectPath: string | null | undefined, key: string, id: string): Result<Places> {
     if (!readPlaceKey(key)) return { ok: false, error: 'That is not a place this module wrote.' }
     return disconnect(projectPath, id, Date.now(), key)
@@ -324,9 +340,14 @@ export function sessionRecords<K extends CutKind>(module: string, storage: Stora
     return change(projectPath, (places) => {
       // A stale row can outlive an earlier detach or dismissal. Remove only
       // that listing, without rewriting the transcript metadata or another home.
-      if (expectedHome !== undefined && reviewed === undefined && Object.hasOwn(places.sessions, id)) {
-        const saved = places.sessions[id]!
-        if (!saved.home && (saved.detached || saved.ignored) && sessionsAt(places, expectedHome).includes(id)) {
+      if (expectedHome !== undefined && reviewed === undefined) {
+        const saved = Object.hasOwn(places.sessions, id) ? places.sessions[id] : undefined
+        if (listedAt(places, id).some(key => key !== expectedHome) || !sessionsAt(places, expectedHome).includes(id) ||
+            (saved?.home && saved.home !== expectedHome) || saved?.working || saved?.stated?.state === 'working' ||
+            saved?.stated?.state === 'needs-you' || (saved && pendingDecisions(saved).length)) {
+          throw new AttachmentConflict()
+        }
+        if (saved && !saved.home && (saved.detached || saved.ignored || saved.cleared || saved.task)) {
           letGoOf(places, id, expectedHome)
           return
         }
@@ -335,7 +356,8 @@ export function sessionRecords<K extends CutKind>(module: string, storage: Stora
         : expectedHome !== undefined && (homeOf(places, id) !== expectedHome || !attachedIds(places, expectedHome).includes(id))) {
         throw new AttachmentConflict()
       }
-      for (const entry of Object.values(places.places)) {
+      const targets = expectedHome !== undefined && reviewed === undefined ? [places.places[expectedHome]!] : Object.values(places.places)
+      for (const entry of targets) {
         entry.sessions = entry.sessions.filter((one) => one !== id)
         if (entry.current === id) delete entry.current
         if (entry.own === id) delete entry.own
@@ -376,6 +398,7 @@ export function sessionRecords<K extends CutKind>(module: string, storage: Stora
     places.sessions[id] = {
       ...(was?.startedBy ? { startedBy: was.startedBy } : {}),
       added: was?.added ?? new Date(now).toISOString(),
+      ...(was?.customName ? { customName: was.customName } : {}),
       label: about.label || was?.label || '',
       lastActive: about.lastActive ? new Date(about.lastActive).toISOString() : (was?.lastActive ?? null),
       ...(was?.home ? { home: was.home } : {}),
@@ -458,7 +481,7 @@ export function sessionRecords<K extends CutKind>(module: string, storage: Stora
     sessionsAt, recordedIds, attach, rekey, follow, stayDetached,
     passToken, homeOf, placeAt, ownOf, isPlaceless, byToken,
     unassigned, ignore, born, assign, sighted, tokenFor,
-    detach, disconnect, note, describe, markSession, markSessions,
+    rename, detach, disconnect, note, describe, markSession, markSessions,
     readsOnly, startedForSpace, recordedFolder,
   }
 }

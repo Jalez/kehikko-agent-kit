@@ -38,6 +38,7 @@ export function recordModel(module, options) {
                 out.sessions[id] = {
                     ...options.extraFields?.(entry),
                     added: typeof entry.added === 'string' ? entry.added : '',
+                    ...(typeof entry.customName === 'string' && entry.customName.trim() ? { customName: entry.customName.trim().slice(0, 200) } : {}),
                     label: typeof entry.label === 'string' ? entry.label.slice(0, 200) : '',
                     lastActive: typeof entry.lastActive === 'string' ? entry.lastActive : null,
                     ...(typeof entry.home === 'string' && readPlaceKey(entry.home) ? { home: entry.home } : {}),

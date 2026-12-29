@@ -7,6 +7,16 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.38.0 — 2026-12-29
+
+Kind: feature
+
+On hosts with inline menu actions, Edit names a conversation in Kehikot.
+Delete asks before removing that row from this space and keeps the history.
+Neither action opens another conversation. Run → Manage conversations
+keeps recovery and separate provider deletion review available. Older hosts
+continue to support ordinary conversation selection and recovery.
+
 ## 0.37.2 — 2026-12-28
 
 Kind: fix

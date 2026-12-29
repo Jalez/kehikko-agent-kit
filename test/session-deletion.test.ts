@@ -28,12 +28,16 @@ test('preview never forgets and confirmation rechecks pending decisions and acti
   live = undefined
   keepDecision(entry, { id: 'question', at: 1, text: 'Keep?', choices: [] })
   expect((await ask(true)).outcome).toBe('refused')
+  delete entry.decision
+  expect((await ask(true)).outcome).toBe('refused')
   chatDecision(entry, 'cancel question', 2)
   entry.working = 'yesterday'
   expect((await ask(true)).outcome).toBe('refused')
   expect(actions).toEqual([])
   live = { state: 'idle', label: 'current' }
   expect(await port.title('/', 'extra')).toBe('current')
+  entry.customName = 'Edited'
+  expect(await port.title('/', 'extra')).toBe('Edited')
   expect((await ask(true)).outcome).toBe('deleted')
   expect(actions).toEqual(['disconnect', 'forget'])
 })

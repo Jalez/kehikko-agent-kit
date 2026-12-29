@@ -164,10 +164,7 @@ export function headerPress(item: string, value: string | boolean | undefined, a
     return true
   }
   if (item === ids.view && value === ids.disconnect) {
-    /* Disconnect, from the chooser: off the record, then off the screen. Unconfirmed: it is kept. */
-    if (!session || !on || !at.placed) return 'There is no conversation of this kehikko’s on screen to disconnect.'
-    at.disconnect()
-    return true
+    return 'Choose Delete on the conversation you want to remove.'
   }
   if (item === ids.view) {
     if (typeof value !== 'string') return 'Choose one of this kehikko’s conversations.'

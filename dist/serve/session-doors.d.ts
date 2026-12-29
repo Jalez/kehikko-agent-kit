@@ -7,6 +7,7 @@ type Written = {
     error: string;
 };
 export interface SessionDoors {
+    ID?: string;
     validateReplacement?: boolean;
     refreshOnDetach?: boolean;
     isId(id: string): boolean;
@@ -18,8 +19,13 @@ export interface SessionDoors {
         ok: false;
     };
     assign(project: string | null, place: NamedPlace, id: string, options: AssignOptions): Written;
+    rename?(project: string, key: string, id: string, label: string): Written;
     detach(project: string | null, key: string, id: string): Written;
     theRuns(): {
+        find?(id: string): {
+            state?: string | null;
+            decision?: unknown;
+        } | null | undefined;
         end(id: string): boolean;
         restartIn(id: string, why: 'doors' | 'folders' | 'moved'): true | string;
         recorded(): void;
@@ -33,8 +39,10 @@ export interface SessionDoors {
     };
 }
 /** Session controls for the page only. The caller must verify the page ticket before dispatch. */
-export declare function sessionDoors(method: string, path: string, query: URLSearchParams, body: Record<string, unknown> | null, { validateReplacement, refreshOnDetach, isId, readPlaceKey, projectRoot, assign, detach, theRuns }: SessionDoors): Promise<{
+export declare function sessionDoors(method: string, path: string, query: URLSearchParams, body: Record<string, unknown> | null, { ID, validateReplacement, refreshOnDetach, isId, readPlaceKey, projectRoot, assign, rename, detach, theRuns }: SessionDoors): Promise<{
     status: number;
     body: unknown;
 } | null>;
+/** Older protocol versions omit the option fields, so they cannot authorize a row mutation. */
+export declare function verifiedOption(proof: Record<string, unknown>, module: string, action: 'edit' | 'delete', body: Record<string, unknown> | null): Promise<boolean>;
 export {};

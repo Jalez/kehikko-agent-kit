@@ -1,3 +1,4 @@
+import { pendingDecisions } from '../run/decisions.js';
 /** Read afresh on each check, including the final check before disconnect. */
 export function sessionDeletion(options) {
     const entryOf = (path, id) => {
@@ -14,7 +15,7 @@ export function sessionDeletion(options) {
         },
         async title(path, id) {
             const one = entryOf(path, id);
-            const kept = options.find(id)?.label || (one && options.savedTitle ? options.savedTitle(one) : one?.title || one?.label);
+            const kept = one?.customName || options.find(id)?.label || (one && options.savedTitle ? options.savedTitle(one) : one?.title || one?.label);
             if (kept)
                 return kept;
             return (await options.sessions(path, [id])).find(said => said.id === id)?.label ?? '';
@@ -31,7 +32,7 @@ export function sessionDeletion(options) {
         }),
         decisionWaiting(path, id) {
             const one = entryOf(path, id);
-            return options.decisionWaiting ? options.decisionWaiting(path, id, one) : Boolean(one?.decision);
+            return options.decisionWaiting ? options.decisionWaiting(path, id, one) : Boolean(one && pendingDecisions(one).length);
         },
         disconnect(path, id) {
             const written = options.disconnect(path, id);

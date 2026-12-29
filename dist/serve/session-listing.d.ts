@@ -102,6 +102,7 @@ type Records<K extends CutKind> = Pick<ReturnType<typeof sessionRecords<K>>, 'fo
 export interface Row<Context> {
     origin?: string;
     id: string;
+    customName?: string;
     /** What it is called: its name, else the program's title for it, else its first prompt. `''` when it has none yet. */
     label: string;
     /** The first line of its first prompt, when that is not already the label. */

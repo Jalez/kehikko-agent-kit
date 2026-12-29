@@ -59,6 +59,7 @@ export declare function sessionRecords<K extends CutKind>(module: string, storag
     assign: (projectPath: string | null | undefined, place: NamedPlace, id: string, options?: AssignOptions, now?: number) => Result<ProjectRecord<K>>;
     sighted: (projectPath: string | null | undefined, id: string, via: "hook" | "agents", now?: number, label?: string) => Result<ProjectRecord<K>>;
     tokenFor: (projectPath: string | null | undefined, id: string, fresh: () => string) => string | null;
+    rename: (project: Project, key: string, id: string, label: string) => Result<ProjectRecord<K>>;
     detach: (projectPath: string | null | undefined, key: string, id: string) => Result<ProjectRecord<K>>;
     disconnect: (projectPath: string | null | undefined, id: string, now?: number, expectedHome?: string, reviewed?: string) => Result<ProjectRecord<K>>;
     note: (projectPath: string | null | undefined, id: string, about: {

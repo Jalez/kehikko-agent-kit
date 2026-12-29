@@ -78,9 +78,9 @@ export function optionDetail(row, now) {
 export function viewHeader(o) {
     if (!o.rows.length && o.viewing === null)
         return [];
-    /* Two options are kept for New and Disconnect, and one for what is on screen: past the limit it
+    /* One option is kept for New, and one for what is on screen: past the limit it
        takes the last row's place, and when it is not connected, an option of its own. */
-    const room = OPTIONS - 3;
+    const room = OPTIONS - 2;
     const viewed = o.rows.find((one) => one.id === o.viewing);
     const first = o.rows.slice(0, room);
     const shown = viewed && !first.includes(viewed) ? [...first.slice(0, -1), viewed] : first;
@@ -88,8 +88,8 @@ export function viewHeader(o) {
     const isOwn = (row) => o.own !== undefined && o.own !== null && o.own === row.id;
     const detail = (row) => optionDetail(row.id === o.viewing && o.viewingElsewhere && !row.as ? { ...row, as: 'background' } : row, o.now);
     const options = [
-        ...shown.filter(isOwn).map((row) => ({ id: row.id, label: cut(row.label || UNTITLED, LABEL), group: OWN_GROUP, detail: detail(row) })),
-        ...shown.filter((row) => !isOwn(row)).map((row) => ({ id: row.id, label: cut(row.label || UNTITLED, LABEL), group: OTHERS_GROUP, detail: detail(row) })),
+        ...shown.filter(isOwn).map((row) => ({ ...o.optionAction?.(row), id: row.id, label: cut(row.customName || row.label || UNTITLED, LABEL), group: OWN_GROUP, detail: detail(row) })),
+        ...shown.filter((row) => !isOwn(row)).map((row) => ({ ...o.optionAction?.(row), id: row.id, label: cut(row.customName || row.label || UNTITLED, LABEL), group: OTHERS_GROUP, detail: detail(row) })),
     ];
     /* A switch's value is one of its options. What is on screen and not connected — a new one, a moment
        before it is — is an option too, under the heading it will be filed under. */
@@ -105,9 +105,7 @@ export function viewHeader(o) {
     }
     if (o.viewing !== null)
         options.push({ id: NEW, label: NEW_LABEL });
-    if (on)
-        options.push({ id: DISCONNECT, label: DISCONNECT_LABEL });
-    const title = on ? viewed.label : o.viewing === null ? NEW_LABEL : o.viewingLabel || '';
+    const title = on ? viewed.customName || viewed.label : o.viewing === null ? NEW_LABEL : o.viewingLabel || '';
     const items = [{ kind: 'switch', id: VIEW, label: chooserLabel(title), icon: 'list', options, value: on ? o.viewing : (o.viewing ?? NOT_CONNECTED) }];
     if (on) {
         if (o.own !== undefined && o.own !== o.viewing)
@@ -182,4 +180,10 @@ export function ago(at, now) {
     if (days < 30)
         return `${days} d ago`;
     return new Date(at).toISOString().slice(0, 10);
+}
+/** Bind an option to its project and space without sending the path to the host. */
+export async function conversationScope(projectPath, key) {
+    const data = new TextEncoder().encode(JSON.stringify([projectPath, key]));
+    const bytes = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(bytes), n => n.toString(16).padStart(2, '0')).join('');
 }

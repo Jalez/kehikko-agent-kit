@@ -1,5 +1,7 @@
+import type { RowProof } from './conversation-actions.js'
+export { useConversationActions } from './conversation-actions.js'
 import { useRecovery } from './recovery.js'
-import { createElement as h, useState } from 'react'
+import { createElement as h, useRef, useState } from 'react'
 
 import type { PageButton, PageButtonProps } from './told.js'
 
@@ -50,13 +52,22 @@ const button = (Button: PageButton, props: Omit<PageButtonProps, 'size' | 'varia
 export function OthersHere({ others, Button, ask, onOpen }: { others: readonly OtherHere[]; Button: PageButton; ask: AskDelete; onOpen?: (session: string) => void }) {
   const [open, setOpen] = useState(false)
   // The text and its exact review travel together. A late reply cannot replace only the snapshot.
-  const [asking, setAsking] = useState<{ session: string; lost: string; reviewed?: string } | null>(null)
+  const pending = useRef(false)
+  const scope = JSON.stringify(others.map(one => [one.id, one.title, one.busy]))
+  const [asking, setAsking] = useState<{ scope: string; session: string; lost: string; reviewed?: string } | null>(null)
+  if (asking && asking.scope !== scope) setAsking(null)
   const [said, setSaid] = useState<string | null>(null)
   if (!others.length && !said) return null
-  const press = (session: string, confirm: boolean) =>
-    void ask(session, confirm, confirm && asking?.session === session ? asking.reviewed : undefined).then(
+  const press = (session: string, confirm: boolean) => {
+    if (pending.current || !others.some(one => one.id === session && !one.busy)) return
+    if (confirm && (asking?.session !== session || asking.scope !== scope)) return
+    pending.current = true
+    setAsking(null)
+    setSaid(confirm ? 'Deleting…' : 'Checking what would be lost…')
+    void ask(session, confirm, confirm ? asking?.reviewed : undefined).then(
       (answer) => {
-        if (answer.outcome === 'ask') return setAsking({ session, lost: answer.lost, reviewed: answer.reviewed })
+        setSaid(null)
+        if (answer.outcome === 'ask') return setAsking({ scope, session, lost: answer.lost, reviewed: answer.reviewed })
         setAsking(null)
         setSaid(answer.outcome === 'deleted' ? answer.said : answer.why)
       },
@@ -64,7 +75,8 @@ export function OthersHere({ others, Button, ask, onOpen }: { others: readonly O
         setAsking(null)
         setSaid(`Could not delete it: ${error instanceof Error ? error.message : String(error)}`)
       },
-    )
+    ).finally(() => { pending.current = false })
+  }
   return h(
     'div',
     { className: 'border-b px-2 py-1 text-[11px]', role: 'region', 'aria-label': 'Other conversations here', 'data-others-here': true },
@@ -72,7 +84,7 @@ export function OthersHere({ others, Button, ask, onOpen }: { others: readonly O
       'div',
       { className: 'flex items-center gap-2' },
       h('span', { className: 'text-muted-foreground min-w-0 flex-1' }, others.length ? othersLine(others.length) : ''),
-      others.length ? button(Button, { title: open ? 'Hide them' : 'Show them', onClick: () => setOpen(!open), data: 'data-others-toggle' }, open ? 'Hide' : 'Show') : null,
+      others.length ? button(Button, { title: open ? 'Hide them' : 'Show them', onClick: () => { setAsking(null); setOpen(!open) }, data: 'data-others-toggle' }, open ? 'Hide' : 'Show') : null,
     ),
     said ? h('p', { className: 'text-foreground mt-1', role: 'status', 'data-others-said': true }, said) : null,
     open
@@ -94,14 +106,15 @@ export function OthersHere({ others, Button, ask, onOpen }: { others: readonly O
                 ),
                 one.busy
                   ? h('span', { className: 'text-muted-foreground shrink-0', 'data-delete-refused': true }, one.busy)
-                  : button(Button, { title: 'Delete this conversation', onClick: () => press(one.id, false), data: 'data-delete-other' }, 'Delete'),
+                  : button(Button, { title: 'Review what will be moved to trash or retained', onClick: () => press(one.id, false), data: 'data-delete-other' }, 'Review deletion…'),
               ),
-              asking?.session === one.id
+              asking?.scope === scope && asking.session === one.id
                 ? h(
                     'div',
-                    { className: 'flex items-center gap-2 pl-2', role: 'alertdialog', 'aria-label': 'Delete this conversation?', 'data-delete-confirm': true },
+                    { className: 'flex items-center gap-2 pl-2', role: 'alertdialog', 'aria-label': 'Delete this conversation?', 'data-delete-confirm': true,
+                      onKeyDown: (event: React.KeyboardEvent) => { if (event.key === 'Escape') setAsking(null) } },
                     h('span', { className: 'text-foreground min-w-0 flex-1' }, asking.lost),
-                    button(Button, { title: 'Delete it', onClick: () => press(one.id, true), data: 'data-delete-yes' }, 'Delete'),
+                    button(Button, { title: 'Confirm deletion as described', onClick: () => press(one.id, true), data: 'data-delete-yes' }, 'Confirm deletion'),
                     button(Button, { title: 'Keep it', onClick: () => setAsking(null), data: 'data-delete-no' }, 'Keep'),
                   )
                 : null,
@@ -115,12 +128,13 @@ export function OthersHere({ others, Button, ask, onOpen }: { others: readonly O
 /** Only a successful detach may change the remembered session or the view. */
 export function detachmentFor(
   at: { projectPath: string; key: string } | null,
-  detach: (project: string, key: string, session: string) => Promise<unknown>,
+  detach: (project: string, key: string, session: string, proof?: RowProof) => Promise<unknown>,
   detached: (session: string) => void,
 ) {
-  return async (session: string) => {
+  return async (session: string, proof?: RowProof) => {
     if (!at) throw new Error('No place selected.')
-    await detach(at.projectPath, at.key, session)
+    if (proof) await detach(at.projectPath, at.key, session, proof)
+    else await detach(at.projectPath, at.key, session)
     detached(session)
   }
 }
@@ -144,7 +158,7 @@ export function DetachRows({ listing, Button, detach, recovery, requestDetach, p
   const rows = new Map(listing.sessions.map(one => [one.id, one]))
   const ids = [...new Set([...attached, ...rows.keys()])].filter(id => {
     const row = rows.get(id)
-    if (attached.includes(id)) return (recovery && recovery.live !== id) || attached.length > 1 || !row || row.missing || row.task
+    if (attached.includes(id)) return Boolean(requestDetach) || (recovery && recovery.live !== id) || attached.length > 1 || !row || row.missing || row.task
     return !row?.task
   })
   const stale = recovery?.stale
