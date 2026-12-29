@@ -175,6 +175,53 @@ for (const engine of ENGINES) {
     got = ''
     await page.goto(`http://localhost:${port}/`)
     await ready(page)
+    /* xterm 6 sends A-Z on keypress. WebKit can also insert those keys into its helper
+       textarea. A later IME replacement must never send that history to the program. */
+    const area = page.locator('.xterm-helper-textarea')
+    const burst = 'ABCD'.repeat(40)
+    await page.keyboard.down('Shift')
+    for (const letter of burst) await page.keyboard.press('Key' + letter)
+    await page.keyboard.down('KeyZ')
+    await page.keyboard.down('KeyZ')
+    await page.keyboard.up('KeyZ')
+    await page.keyboard.up('Shift')
+    await page.keyboard.press('Backspace')
+    await page.keyboard.press('KeyX')
+    const edited = burst + 'ZZ\x7fx'
+    await until(() => got.length >= edited.length, 3000)
+    check(got === edited, engine + ' · held Shift across wraps, repeat, release and edit')
+    check(await area.inputValue() === '', engine + ' · no sent capitals retained in the helper')
+    /* Simulate the 229 fallback, including a same-length correction if stale text remains.
+       Playwright does not operate the system input method or toggle physical Caps Lock. */
+    await area.evaluate((el: HTMLTextAreaElement) => {
+      el.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 229, bubbles: true }))
+      el.setRangeText('É', Math.max(0, el.value.length - 1), el.value.length, 'end')
+      el.dispatchEvent(new InputEvent('input', { inputType: 'insertReplacementText', data: 'É', bubbles: true }))
+    })
+    await until(() => got.length > edited.length, 3000)
+    check(got === edited + 'É', engine + ' · replacement sends only the new character')
+    await page.keyboard.press('Shift+Enter')
+    await area.evaluate((el: HTMLTextAreaElement) => {
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Q', code: 'KeyQ', keyCode: 81, modifierCapsLock: true }))
+      el.dispatchEvent(new KeyboardEvent('keypress', { key: 'Q', charCode: 81, modifierCapsLock: true }))
+      el.dispatchEvent(new KeyboardEvent('keyup', { key: 'Q', code: 'KeyQ', keyCode: 81, modifierCapsLock: true }))
+      el.dispatchEvent(new CompositionEvent('compositionstart'))
+      el.dispatchEvent(new CompositionEvent('compositionupdate', { data: '語' }))
+      el.value += '語'
+      el.dispatchEvent(new CompositionEvent('compositionend', { data: '語' }))
+    })
+    await sleep(100)
+    await area.evaluate((el) => {
+      const clipboardData = new DataTransfer()
+      clipboardData.setData('text/plain', 'XYZXYZ')
+      const paste = new Event('paste', { bubbles: true, cancelable: true })
+      Object.defineProperty(paste, 'clipboardData', { value: clipboardData })
+      el.dispatchEvent(paste)
+    })
+    await page.keyboard.press('Enter')
+    await sleep(250)
+    check(got.endsWith('É\rQ語XYZXYZ\r'), engine + ' · Shift+Enter, Caps Lock events, composition and repeated paste')
+    got = ''
     await type(page, 'hello\r')
     await until(() => got === 'hello\r', 5_000)
     check(got === 'hello\r', `${engine}: a person types into the session (${JSON.stringify(got)})`)
