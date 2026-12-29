@@ -79,7 +79,7 @@ export function conversationNotes(input: {
       /* Unread messages from other agent sessions, handed by the host and now delivered (protocol 2.41.0). */
       messages: answer?.messages ?? null,
       messagesMore: answer?.messagesMore ?? 0,
-      /* Only a door that carries the token lists the message tools; one without is told so, and how to get them (protocol 2.66.0). */
+      /* Without a token on the module door, explain how to supply the place key. */
       messaging: answer?.messages ? { session, listed: doorCarriesPlace(needs.doorsOf(token), SELF) } : null,
       /* The person's standing permission to act on messages (protocol 2.43.0), this project's setting. */
       actOnMessages: readSettings(projectPath).actOnMessages,

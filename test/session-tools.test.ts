@@ -5,7 +5,7 @@ import { sessionRecords } from '../src/record/sessions.ts'
 import { sessionListing, type SessionRun, type MeterReading, type Transcript } from '../src/serve/session-listing.ts'
 import { sessionTools } from '../src/serve/session-tools.ts'
 
-function fixture() {
+function fixture(messaging?: { host: string; door: string }) {
   const keys = placeKeys('kehikot.test')
   const key = keys.placeKey({ epic: 'work', parts: [] })
   const value: Places = { version: 1, places: {}, sessions: {} }
@@ -40,7 +40,7 @@ function fixture() {
   )
   const mcp = sessionTools(view, () => runs, { ID: 'kehikot.test', VERSION: '1' },
     { MANIFEST: {}, ok: body => ({ status: 200, body }) }, 'test', {
-      adopt: '', details: '', guard: { scope: 'tools', blocked: token => token === 'switched', message: 'blocked' },
+      messaging, adopt: '', details: '', guard: { scope: 'tools', blocked: token => token === 'switched', message: 'blocked' },
     })
   return { mcp, told, view, key }
 }
@@ -63,4 +63,28 @@ test('the door token takes precedence over an argument and a switched terminal c
   await mcp({ method: 'tools/call', params }, 'original')
   await mcp({ method: 'tools/call', params })
   expect(told).toEqual(['original', 'a'.repeat(32)])
+})
+
+test('only the starting host can take over message discovery, without removing cached calls', async () => {
+  const origin = 'http://127.0.0.1:4170'
+  const messaging = { host: origin, door: '' }
+  const { mcp } = fixture(messaging)
+  for (const token of [null, 'original']) {
+    for (const door of ['', 'http://localhost:9000', origin]) {
+      messaging.door = door
+      const { result } = (await mcp({ method: 'tools/list' }, token)).body as { result: { tools: { name: string }[] } }
+      const names = result.tools.map(tool => tool.name)
+      const sessions = result.tools.find(tool => tool.name === 'sessions')
+      expect(sessions).toBeDefined()
+      expect(JSON.stringify(sessions).includes('kehikot/messageDoor')).toBe(door === origin)
+      expect(names).toContain('tell_finished')
+      expect(names.filter(name => ['send_message', 'read_messages'].includes(name)))
+        .toEqual(door === origin ? [] : ['send_message', 'read_messages'])
+    }
+  }
+  for (const name of ['send_message', 'read_messages']) {
+    const reply = await mcp({ method: 'tools/call', params: { name, arguments: {} } })
+    expect(reply.body).toMatchObject({ result: { isError: true } })
+    expect(JSON.stringify(reply.body)).toContain('placeToken')
+  }
 })

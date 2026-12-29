@@ -7,6 +7,12 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.39.0 — 2026-12-30
+
+Kind: feature
+
+Agents that pass the starting host and message door to sessionTools use host messaging when the host advertises both tools. Older hosts retain module discovery.
+
 ## 0.38.2 — 2026-12-29
 
 Kind: fix

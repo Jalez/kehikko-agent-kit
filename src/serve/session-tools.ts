@@ -5,7 +5,7 @@ import { isDetached } from '../record/belong.js'
 import { kehikkoOf, type Place } from '../page/place.js'
 import type { AgentMessage, DoorPlace } from 'kehikot-module-protocol'
 import { doorContext, doorSpace, epicPartsOf, readTellFinished, tellFinishedTool } from 'kehikot-module-protocol'
-import { answerMessageTool, callToken, messageToolsFor, hostPlace, type Reply } from 'kehikot-module-protocol/serve'
+import { loopbackOrigin, answerMessageTool, callToken, messageToolsFor, hostPlace, type Reply } from 'kehikot-module-protocol/serve'
 
 export interface Rpc {
   id?: number | string
@@ -31,6 +31,8 @@ export function sessionTools<R extends SessionRun, D extends Transcript, C exten
   { ok, MANIFEST }: { ok(body: unknown): Reply; MANIFEST: { mcp?: { about?: string } } },
   WHERE: string,
   policy: {
+    /** Discovery is delegated only when both origins match. */
+    messaging?: { host: string | undefined; door: string | undefined }
     adopt: string
     details: string
     reportsWaiting?: boolean
@@ -49,10 +51,11 @@ export function sessionTools<R extends SessionRun, D extends Transcript, C exten
   const moduleName = policy.moduleName ?? PROGRAM.name
   const opens = policy.opens ?? 'opens one at once — the one last open there, else its own, else the most recently active —'
 
-  function tools() {
+  function tools(hostMessaging: boolean) {
     return [
       {
         name: 'sessions',
+        ...(hostMessaging ? { _meta: { 'kehikot/messageDoor': 'kehikko' } } : {}),
         description:
           `The ${PROGRAM.name} sessions a person keeps in a project, by place. A place is a space (or, in older words, an epic and the set of parts picked `
           + 'out of it) and a kehikko; each lists its sessions with the first line of their first prompt, when each was '
@@ -241,7 +244,6 @@ export function sessionTools<R extends SessionRun, D extends Transcript, C exten
     }
     /* A notification carries no id and is answered with nothing. */
     if (typeof rpc.method === 'string' && rpc.method.startsWith('notifications/')) return { status: 202, body: null }
-    /* The message tools (protocol 2.41.0) only for a session the host keeps messages for. */
     /* (2.43.0) What a message is to this session — text to read, or a request it may act on — is the person's setting for its project. */
     const guard = policy.guard
     const key = callToken(token, rpc.params?.arguments ?? {})
@@ -250,7 +252,14 @@ export function sessionTools<R extends SessionRun, D extends Transcript, C exten
       if (guard.scope === 'all' || rpc.method === 'tools/call') return text(guard.message, true)
     }
     const act = token ? theRuns().actsOnMessages(token) : false
-    if (rpc.method === 'tools/list') return reply({ tools: [...tools(), ...(await messageToolsFor(token, { module: ID, act }))] })
+    if (rpc.method === 'tools/list') {
+      // An explicit capability bound to the starting host, never inferred from a token or version.
+      // Keep forwarding tools/call for clients that cached the previous listing.
+      const host = loopbackOrigin(policy.messaging?.host)
+      const canonical = host !== null && policy.messaging?.door === host
+      const fallback = canonical ? [] : await messageToolsFor(token, { module: ID, act })
+      return reply({ tools: [...tools(canonical), ...fallback] })
+    }
     if (rpc.method === 'tools/call') {
       try {
         if (guard?.scope === 'call' && key && guard.blocked(key)) return text(guard.message, true)

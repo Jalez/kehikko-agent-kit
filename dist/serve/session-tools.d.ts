@@ -30,6 +30,11 @@ export declare function sessionTools<R extends SessionRun, D extends Transcript,
         };
     };
 }, WHERE: string, policy: {
+    /** Discovery is delegated only when both origins match. */
+    messaging?: {
+        host: string | undefined;
+        door: string | undefined;
+    };
     adopt: string;
     details: string;
     reportsWaiting?: boolean;
