@@ -1,6 +1,26 @@
+import type { Place } from '../page/place.js';
+import type { CutKind, Places, Result } from '../record/model.js';
+import type { sessionRecords } from '../record/sessions.js';
 import type { FooterState, FooterItemInput } from '../page/footer.js';
 import type { HeaderItemInput } from 'kehikot-module-protocol';
 export declare const NOW: number;
+/** Stable tokens let a scenario press the exact options declared in the rows file. */
+export declare function conversationMenu(): {
+    rows: {
+        state?: "working" | undefined;
+        id: string;
+        label: string;
+        lastActive: number;
+        running: boolean;
+    }[];
+    actions: {
+        option: (row: import("../page/conversations.js").ConversationRow) => import("../page/conversation-actions.js").RowControls;
+        handles: (press: import("../page/conversation-actions.js").RowPress) => boolean;
+        press(p: import("../page/conversation-actions.js").RowPress): Promise<true | string>;
+    };
+    changes: string[][];
+};
+export declare function conversationHeader(viewing: string | null): import("../page/conversations.js").HeaderItem[];
 /** Exercise the real footer and menu at a fixed time, including provider controls. */
 export declare function conversationRows<L>(footerItems: (state: Omit<FooterState, 'line'> & {
     line: L | null;
@@ -75,3 +95,18 @@ export declare function conversationRows<L>(footerItems: (state: Omit<FooterStat
     footer: FooterItemInput[];
     state: boolean;
 }[];
+type RowCheck<K extends CutKind> = Pick<ReturnType<typeof sessionRecords<K>>, 'assign' | 'attach' | 'detach' | 'note' | 'rename'> & {
+    project: string;
+    target: string;
+    active: string;
+    placeKey(place: Place): string;
+    readPlaces(project: string): Result<Places<K>>;
+    change(project: string, edit: (places: Places<K>) => void, durable: boolean): Result<Places<K>>;
+    expect(value: unknown): {
+        toBe(expected: unknown): void;
+        toEqual(expected: unknown): void;
+    };
+};
+/** Exercise the consuming module's actual record policy and storage with its own session ids. */
+export declare function checkConversationRows<K extends CutKind>({ project, target, active, placeKey, assign, attach, detach, note, readPlaces, rename, change, expect, }: RowCheck<K>): void;
+export {};

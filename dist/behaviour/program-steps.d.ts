@@ -1,3 +1,4 @@
+import type { RowControls } from '../page/conversation-actions.js';
 interface Assertions {
     (value: unknown): {
         toEqual(expected: unknown): void;
@@ -16,9 +17,10 @@ interface Controls {
     header: readonly {
         id: string;
         kind: string;
-        options?: readonly {
+        options?: readonly (RowControls & {
+            id: string;
             label: string;
-        }[];
+        })[];
     }[];
     footer: readonly {
         id: string;

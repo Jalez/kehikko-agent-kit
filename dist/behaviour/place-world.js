@@ -220,7 +220,19 @@ export class AttachmentWorld extends PlaceWorld {
         }));
         await this.reopenTogether(space);
         const key = this.key(space);
-        const result = await this.adapter.answer('POST', '/api/detach', new URLSearchParams(), { projectPath: this.project, key, session: id }, this.adapter.ticket);
+        const detach = () => this.adapter.answer('POST', '/api/detach', new URLSearchParams(), { projectPath: this.project, key, session: id }, this.adapter.ticket);
+        // A failed restore does not resolve a saved question.
+        const refused = await detach();
+        const before = this.attachment.readPlaces(this.project);
+        if (refused?.body?.ok !== false || !before.ok ||
+            this.attachment.homeOf(before.value, id) !== key || !this.listedNow(space).includes(id)) {
+            throw new Error('Failed restore did not protect the waiting conversation');
+        }
+        this.must(this.adapter.markSession(this.project, id, entry => {
+            entry.stated = { state: 'finished', since: Date.now() };
+            return true;
+        }));
+        const result = await detach();
         const read = this.attachment.readPlaces(this.project);
         if (!result?.body?.ok || !read.ok || !read.value.sessions[id]?.detached ||
             this.attachment.homeOf(read.value, id) || this.listedNow(space).includes(id) || (await this.listing(space)).attached?.length) {
