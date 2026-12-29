@@ -41,7 +41,7 @@ export function conversationHelp(display: string, prefix: '/' | '$', o: {
         points: [
           'sessions lists which sessions belong to which place, and whether each is working, waiting for you or finished.',
           o.reply ?? 'tell_finished says how a turn ended: done, research, or a decision for you, asked in its reply; the Inbox tells you, and you answer in the session.',
-          'send_message and read_messages let the sessions in a project write to each other. A message is typed into the receiving session, quoted as its sender’s.',
+          'Use send_message on the kehikko door when available. Direct messages arrive automatically. Use read_messages only for history or recovery.',
         ],
       },
       {

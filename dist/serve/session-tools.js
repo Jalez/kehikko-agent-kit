@@ -3,17 +3,18 @@ import { DOING, runOf } from './session-listing.js';
 import { isDetached } from '../record/belong.js';
 import { kehikkoOf } from '../page/place.js';
 import { doorContext, doorSpace, epicPartsOf, readTellFinished, tellFinishedTool } from 'kehikot-module-protocol';
-import { answerMessageTool, callToken, messageToolsFor, hostPlace } from 'kehikot-module-protocol/serve';
+import { HOST_ENV, loopbackOrigin, answerMessageTool, callToken, messageToolsFor, hostPlace } from 'kehikot-module-protocol/serve';
 export function sessionTools(view, theRuns, { ID, VERSION }, { ok, MANIFEST }, WHERE, policy) {
     const { FOLDERED: PROGRAM, besides, contextSaid, ordered, keyNow, sessionSnapshot, sameProject, keys, sessionsAt } = view;
     const { readPlaceKey, placeKey } = keys;
     const command = policy.command ?? '/kehikot-here';
     const moduleName = policy.moduleName ?? PROGRAM.name;
     const opens = policy.opens ?? 'opens one at once — the one last open there, else its own, else the most recently active —';
-    function tools() {
+    function tools(hostMessaging) {
         return [
             {
                 name: 'sessions',
+                ...(hostMessaging ? { _meta: { 'kehikot/messageDoor': 'kehikko' } } : {}),
                 description: `The ${PROGRAM.name} sessions a person keeps in a project, by place. A place is a space (or, in older words, an epic and the set of parts picked `
                     + 'out of it) and a kehikko; each lists its sessions with the first line of their first prompt, when each was '
                     + 'last active, whether it is running now, and `missing: true` when ' + PROGRAM.name + ' has no record of it on this '
@@ -200,7 +201,6 @@ export function sessionTools(view, theRuns, { ID, VERSION }, { ok, MANIFEST }, W
         /* A notification carries no id and is answered with nothing. */
         if (typeof rpc.method === 'string' && rpc.method.startsWith('notifications/'))
             return { status: 202, body: null };
-        /* The message tools (protocol 2.41.0) only for a session the host keeps messages for. */
         /* (2.43.0) What a message is to this session — text to read, or a request it may act on — is the person's setting for its project. */
         const guard = policy.guard;
         const key = callToken(token, rpc.params?.arguments ?? {});
@@ -211,8 +211,14 @@ export function sessionTools(view, theRuns, { ID, VERSION }, { ok, MANIFEST }, W
                 return text(guard.message, true);
         }
         const act = token ? theRuns().actsOnMessages(token) : false;
-        if (rpc.method === 'tools/list')
-            return reply({ tools: [...tools(), ...(await messageToolsFor(token, { module: ID, act }))] });
+        if (rpc.method === 'tools/list') {
+            // An explicit capability bound to the starting host, never inferred from a token or version.
+            // Keep forwarding tools/call for clients that cached the previous listing.
+            const host = loopbackOrigin(process.env[HOST_ENV]);
+            const canonical = host !== null && process.env.KEHIKOT_MESSAGE_DOOR === host;
+            const fallback = canonical ? [] : await messageToolsFor(token, { module: ID, act });
+            return reply({ tools: [...tools(canonical), ...fallback] });
+        }
         if (rpc.method === 'tools/call') {
             try {
                 if (guard?.scope === 'call' && key && guard.blocked(key))
