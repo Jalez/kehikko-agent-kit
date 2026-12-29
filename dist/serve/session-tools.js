@@ -3,7 +3,7 @@ import { DOING, runOf } from './session-listing.js';
 import { isDetached } from '../record/belong.js';
 import { kehikkoOf } from '../page/place.js';
 import { doorContext, doorSpace, epicPartsOf, readTellFinished, tellFinishedTool } from 'kehikot-module-protocol';
-import { HOST_ENV, loopbackOrigin, answerMessageTool, callToken, messageToolsFor, hostPlace } from 'kehikot-module-protocol/serve';
+import { loopbackOrigin, answerMessageTool, callToken, messageToolsFor, hostPlace } from 'kehikot-module-protocol/serve';
 export function sessionTools(view, theRuns, { ID, VERSION }, { ok, MANIFEST }, WHERE, policy) {
     const { FOLDERED: PROGRAM, besides, contextSaid, ordered, keyNow, sessionSnapshot, sameProject, keys, sessionsAt } = view;
     const { readPlaceKey, placeKey } = keys;
@@ -214,8 +214,8 @@ export function sessionTools(view, theRuns, { ID, VERSION }, { ok, MANIFEST }, W
         if (rpc.method === 'tools/list') {
             // An explicit capability bound to the starting host, never inferred from a token or version.
             // Keep forwarding tools/call for clients that cached the previous listing.
-            const host = loopbackOrigin(process.env[HOST_ENV]);
-            const canonical = host !== null && process.env.KEHIKOT_MESSAGE_DOOR === host;
+            const host = loopbackOrigin(policy.messaging?.host);
+            const canonical = host !== null && policy.messaging?.door === host;
             const fallback = canonical ? [] : await messageToolsFor(token, { module: ID, act });
             return reply({ tools: [...tools(canonical), ...fallback] });
         }

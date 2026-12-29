@@ -5,7 +5,7 @@ import { isDetached } from '../record/belong.js'
 import { kehikkoOf, type Place } from '../page/place.js'
 import type { AgentMessage, DoorPlace } from 'kehikot-module-protocol'
 import { doorContext, doorSpace, epicPartsOf, readTellFinished, tellFinishedTool } from 'kehikot-module-protocol'
-import { HOST_ENV, loopbackOrigin, answerMessageTool, callToken, messageToolsFor, hostPlace, type Reply } from 'kehikot-module-protocol/serve'
+import { loopbackOrigin, answerMessageTool, callToken, messageToolsFor, hostPlace, type Reply } from 'kehikot-module-protocol/serve'
 
 export interface Rpc {
   id?: number | string
@@ -31,6 +31,8 @@ export function sessionTools<R extends SessionRun, D extends Transcript, C exten
   { ok, MANIFEST }: { ok(body: unknown): Reply; MANIFEST: { mcp?: { about?: string } } },
   WHERE: string,
   policy: {
+    /** Discovery is delegated only when both origins match. */
+    messaging?: { host: string | undefined; door: string | undefined }
     adopt: string
     details: string
     reportsWaiting?: boolean
@@ -253,8 +255,8 @@ export function sessionTools<R extends SessionRun, D extends Transcript, C exten
     if (rpc.method === 'tools/list') {
       // An explicit capability bound to the starting host, never inferred from a token or version.
       // Keep forwarding tools/call for clients that cached the previous listing.
-      const host = loopbackOrigin(process.env[HOST_ENV])
-      const canonical = host !== null && process.env.KEHIKOT_MESSAGE_DOOR === host
+      const host = loopbackOrigin(policy.messaging?.host)
+      const canonical = host !== null && policy.messaging?.door === host
       const fallback = canonical ? [] : await messageToolsFor(token, { module: ID, act })
       return reply({ tools: [...tools(canonical), ...fallback] })
     }
