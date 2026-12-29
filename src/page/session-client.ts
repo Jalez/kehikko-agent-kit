@@ -1,3 +1,4 @@
+import type { RowProof } from './conversation-actions.js'
 import { answered, ask, follow, ticket } from 'kehikot-module-protocol/client'
 import type { Told } from './told.js'
 
@@ -9,7 +10,8 @@ export interface SessionClient<Listing, ActivityRow, Metered, Notice, SessionsCh
   assign?(projectPath: string, key: string, session: string, own: boolean, kehikkoName?: string, replace?: readonly string[]): Promise<void>
   doors?(session: string): Promise<{ added: string[]; removed: string[]; moved?: string[] } | null>
   showing?(page: string, at: { projectPath: string; key: string; kehikkoName: string; partNames: string[]; onScreen: boolean } | null): Promise<void>
-  detach(projectPath: string, key: string, session: string): Promise<void>
+  rename(projectPath: string, key: string, session: string, label: string, proof: RowProof): Promise<void>
+  detach(projectPath: string, key: string, session: string, proof?: RowProof): Promise<void>
   deleteOther(projectPath: string, key: string, session: string, confirm: boolean, reviewed?: string): Promise<{ outcome: 'ask'; reviewed?: string; lost: string } | { outcome: 'deleted'; said: string } | { outcome: 'refused'; why: string }>
   told?(projectPath: string, session: string): Promise<Told | null>
   feed?(notices: boolean, heard: { state(stated: Stated): void; notice(notice: Notice): void; activity?(items: ActivityRow[]): void; sessions?(event?: SessionsChanged): void; context?(said: Metered): void; attached?(): void }, project?: string | null, page?: string): () => void
@@ -39,8 +41,11 @@ export function sessionClient<Listing, ActivityRow, Metered, Notice, SessionsCha
     async showing(page, at) {
       answered(await ask('./api/showing', { body: at ? { page, ...at } : { page } }))
     },
-    async detach(projectPath, key, session) {
-      answered(await ask('./api/detach', { body: { projectPath, key, session } }))
+    async rename(projectPath, key, session, label, proof) {
+      answered(await ask('./api/rename', { body: { projectPath, key, session, label, ...proof } }))
+    },
+    async detach(projectPath, key, session, proof) {
+      answered(await ask('./api/detach', { body: { projectPath, key, session, ...proof } }))
     },
     async deleteOther(projectPath, key, session, confirm, reviewed) {
       return answered(await ask<{ ok: true } & ({ outcome: 'ask'; reviewed?: string; lost: string } | { outcome: 'deleted'; said: string } | { outcome: 'refused'; why: string })>('./api/delete-other', { body: { projectPath, key, session, confirm, reviewed } }))

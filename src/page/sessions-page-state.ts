@@ -1,7 +1,7 @@
 import { useRecovery } from './recovery.js'
 import { WORKING_ELSEWHERE, workingItem, workingPress } from './working-elsewhere.js'
 import { optionDetail } from './conversations.js'
-import { deletionFor, detachmentFor, useConversationMenu } from './others-here.js'
+import { deletionFor, detachmentFor, useConversationActions, useConversationMenu } from './others-here.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PressAnswer } from 'kehikot-module-protocol/client'
 
@@ -61,7 +61,7 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
   }, [wordsOnly, onDrawn])
 
   const terminal = Boolean(at && view && !installing)
-  const label = view ? words.brief((view.session && (labels[view.session] || here?.sessions.find((one) => one.id === view.session)?.label)) || '') : ''
+  const label = view ? words.brief((view.session && (here?.sessions.find(one => one.id === view.session)?.customName || labels[view.session] || here?.sessions.find((one) => one.id === view.session)?.label)) || '') : ''
   /* What the session on screen is besides this module's own: a view of a background one, a copy, or unchecked. */
   const how = view ? words.standing(hows[view.n], program, Date.now()) : null
   const doing = ((view?.session && Object.hasOwn(states, view.session) ? states[view.session] : undefined) ?? null) as { state: SessionState | null } | null
@@ -117,7 +117,7 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
   const usable = Boolean(at && here && here.program.found && !here.program.lacks && !installing)
   const rows = (usable ? parts.connected(here) : []) as readonly PageRow[]
   /* What each row says, with what has been said since the list was read. */
-  const worded = rows.map((one) => (labels[one.id] ? { ...one, label: labels[one.id]! } : one))
+  const worded = rows.map((one) => (!one.customName && labels[one.id] ? { ...one, label: labels[one.id]! } : one))
   /* Said after a disconnect, in full, until dismissed or another conversation is connected. */
   const [farewell, setFarewell] = useState<{ place: string; title: string } | null>(null)
   /* The project's settings, read when the project changes. */
@@ -136,19 +136,6 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
   const held = settings && settings.project === settingsOf ? settings.values : null
   const switches = parts.header.toggles.map((one) => (held && typeof held[one.key] === 'boolean' ? held[one.key]! : null))
   const signal = parts.header.untitled ? workingItem(worded, view?.session ?? null, states, parts.header.untitled) : []
-  const items = useMemo(
-    () =>
-      usable
-        ? [
-            ...parts.header.items({ rows: worded, own: here ? here.own : undefined, viewing: view?.session ?? null, viewingLabel: label, viewingElsewhere: Boolean(how) && how?.word !== 'unchecked' && how?.word !== words.leftOut, now: Date.now() }),
-            ...signal,
-            ...parts.header.toggles.flatMap((one, n) => one.items(switches[n]!)),
-          ]
-        : [],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [usable, JSON.stringify(signal), JSON.stringify(worded.map((one) => [one.id, one.label, (one as { state?: string }).state ?? '', (one as { lastActive?: unknown }).lastActive, (one as { running?: boolean }).running, (one as { elsewhere?: unknown }).elsewhere ?? null, (one as { as?: unknown }).as ?? null])), here?.own, view?.session, label, how?.word, switches.join()],
-  )
-
   /*
    * The footer, when the host draws it (protocol 2.38.0): what the rows below say, declared from the same state,
    * and the rows themselves left undrawn. With any other host nothing is declared and the rows are drawn.
@@ -270,6 +257,20 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
     here?.sessions.map(one => [one.id, one.missing, one.task])])
   const manageable = Boolean(at && here && !cover && !installing)
   const menu = useConversationMenu(scope, manageable)
+  const actions = useConversationActions({ at: manageable ? at : null, rows: worded, api, detach, refresh: () => setAgain(n => n + 1) })
+  const items = useMemo(
+    () =>
+      usable
+        ? [
+            ...parts.header.items({ optionAction: actions.option, rows: worded, own: here ? here.own : undefined, viewing: view?.session ?? null, viewingLabel: label, viewingElsewhere: Boolean(how) && how?.word !== 'unchecked' && how?.word !== words.leftOut, now: Date.now() }),
+            ...signal,
+            ...parts.header.toggles.flatMap((one, n) => one.items(switches[n]!)),
+          ]
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [usable, actions.nonce, JSON.stringify(signal), JSON.stringify(worded.map((one) => [one.id, one.label, (one as { state?: string }).state ?? '', (one as { lastActive?: unknown }).lastActive, (one as { running?: boolean }).running, (one as { elsewhere?: unknown }).elsewhere ?? null, (one as { as?: unknown }).as ?? null])), here?.own, view?.session, label, how?.word, switches.join()],
+  )
+
   const header = [...items, ...(manageable ? [menu.item] : []), ...controls.header]
   const headerSaid = JSON.stringify(header)
   useEffect(() => {
@@ -289,7 +290,9 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
   const makeOwn = (session: string) => ask('Keep', session)
   const requestDetach = (session: string) => ask('Detach', session)
   if (hosted) {
-    hosted.presses.current = ({ item, value, place, carried }) => {
+    hosted.presses.current = press => {
+      if (actions.handles(press)) return actions.press(press)
+      const { item, value, place, carried } = press
       if (place !== 'footer' && item === menu.item.id) {
         if (!manageable) return 'Refresh the conversation list.'
         menu.toggle()

@@ -23,8 +23,11 @@ export function sessionClient() {
         async showing(page, at) {
             answered(await ask('./api/showing', { body: at ? { page, ...at } : { page } }));
         },
-        async detach(projectPath, key, session) {
-            answered(await ask('./api/detach', { body: { projectPath, key, session } }));
+        async rename(projectPath, key, session, label, proof) {
+            answered(await ask('./api/rename', { body: { projectPath, key, session, label, ...proof } }));
+        },
+        async detach(projectPath, key, session, proof) {
+            answered(await ask('./api/detach', { body: { projectPath, key, session, ...proof } }));
         },
         async deleteOther(projectPath, key, session, confirm, reviewed) {
             return answered(await ask('./api/delete-other', { body: { projectPath, key, session, confirm, reviewed } }));

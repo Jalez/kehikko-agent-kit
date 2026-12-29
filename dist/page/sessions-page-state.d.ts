@@ -131,7 +131,7 @@ export declare function useSessionsPage<M extends PageTypes, I = unknown>(props:
         busy: string | null;
     }[];
     askDelete: import("./others-here.js").AskDelete;
-    detach: (session: string) => Promise<void>;
+    detach: (session: string, proof?: import("./conversation-actions.js").RowProof) => Promise<void>;
     recovery: {
         live: string | null;
         stale: {

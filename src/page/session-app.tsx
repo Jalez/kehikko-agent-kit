@@ -5,14 +5,14 @@ import { useEffect, useMemo, useRef, useState, type MutableRefObject, type Compo
 import type { HostActions, HostStanding, HostEvents, HostStoreOptions, ServerStanding } from 'kehikot-module-protocol/client'
 import { LAND_WITHIN_MS } from './session-view.js'
 import type { Shown as SharedShow } from './sessions-core.js'
-import { held, probeServer, type PressAnswer } from 'kehikot-module-protocol/client'
+import { held, probeServer } from 'kehikot-module-protocol/client'
 import { answers as keptAnswers, answerFor, stillAnswered } from './answers.js'
 import { DISCONNECT, MAKE_OWN, NOT_CONNECTED, RESUME, TOLD, VIEW, asksLive, connected, itemSession, landingStep, resumeToggle, showStep, viewHeader, NEW, UNTITLED } from './conversations.js'
 import type { Landed } from './land-on.js'
 import { MOST_VIEWS, relinked, surplus, brief, leftSaid, COPY_HERE, NEW_HERE, SETTLE_MS, type Standing, type standing as readStanding } from './places.js'
 import { onOpenedLand, NOT_OPENED } from './session-view.js'
 import { SessionsPage } from './sessions-page.js'
-import type { PageApi, PageTypes, PageToggle, SessionsPageParts, SessionsPageProps } from './sessions-page-parts.js'
+import type { Press, PageApi, PageTypes, PageToggle, SessionsPageParts, SessionsPageProps } from './sessions-page-parts.js'
 import { keyGate, findSlot } from './terminal-view.js'
 
 export const TRYING = 'Trying…'
@@ -21,7 +21,6 @@ type HeaderItemInput = Parameters<HostActions['header']>[0][number]
 type FooterItemInput = Parameters<HostActions['footer']>[0][number]
 type Host = HostStanding & HostActions
 type UseHost = (id: string, events: HostEvents, options?: HostStoreOptions) => Host
-type Press = (press: { item: string; value?: string | boolean; place?: 'header' | 'footer'; carried?: string }) => PressAnswer
 
 /**
  * What the page asks of a host beyond being told where it stands: carry a

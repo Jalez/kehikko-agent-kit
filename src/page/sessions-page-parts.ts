@@ -1,3 +1,4 @@
+import type { RowProof, RowPress, RowControls } from './conversation-actions.js'
 import type { ConversationRow } from './conversations.js'
 import type { AskDelete } from './others-here.js'
 import type { MutableRefObject, ReactNode } from 'react'
@@ -24,7 +25,7 @@ type BoxSize = { width: number; height: number }
 type CoverState = 'waiting' | 'unhosted' | 'no-project' | 'no-epic' | 'loading' | 'down' | 'stale' | 'refused' | 'empty'
 
 /** A press on the module's header items — or, with `place: 'footer'`, its footer's — as the page takes it. */
-export type Press = (press: { item: string; value?: string | boolean; place?: 'header' | 'footer'; carried?: string }) => PressAnswer
+export type Press = (press: RowPress & { carried?: string }) => PressAnswer | Promise<PressAnswer>
 
 /** What the page asks of a host beyond the core's: the header, the footer, the presses, and showing it large. */
 export interface PageHosted extends CoreHosted {
@@ -70,7 +71,8 @@ export interface PageTypes extends SessionsTypes {
 
 /** The module's server, as far as the page asks it beyond the core. */
 export interface PageApi<M extends PageTypes> extends SessionsApi<M> {
-  detach(projectPath: string, key: string, session: string): Promise<unknown>
+  rename?(projectPath: string, key: string, session: string, label: string, proof: RowProof): Promise<unknown>
+  detach(projectPath: string, key: string, session: string, proof?: RowProof): Promise<unknown>
   assign?(projectPath: string, key: string, session: string, own: boolean, kehikkoName?: string, replace?: readonly string[]): Promise<unknown>
   deleteOther?(projectPath: string, key: string, session: string, confirm: boolean, snapshot?: string): Promise<Awaited<ReturnType<AskDelete>> & { reviewed?: string }>
   doors?(session: string): Promise<{ added: string[]; removed: string[]; moved?: string[] } | null>
@@ -144,7 +146,7 @@ export interface SessionsPageParts<M extends PageTypes, I = unknown, N = never> 
     reviewOthers?: boolean
     ids: HeaderIds
     toggles: readonly PageToggle[]
-    items(at: { rows: readonly PageRow[]; own: string | null | undefined; viewing: string | null; viewingLabel: string; viewingElsewhere: boolean; now: number }): readonly unknown[]
+    items(at: { optionAction?: (row: ConversationRow) => RowControls; rows: readonly PageRow[]; own: string | null | undefined; viewing: string | null; viewingLabel: string; viewingElsewhere: boolean; now: number }): readonly unknown[]
   }
   /** Which session an activity item is about. */
   itemSession(id: string): string | null

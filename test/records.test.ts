@@ -126,3 +126,27 @@ test.each([true, false])('Root restores its sole personal owner and rejects stal
   expect(Boolean(reopened.sessions.A?.detached)).toBe(!task)
   expect(records.homeOf(reopened, 'A')).toBe(task ? key : null)
 })
+
+test('a custom name survives program updates, reload and id changes without selecting the history', () => {
+  const value = tidy({
+    places: { [key]: { sessions: ['old', 'own'], current: 'own', own: 'own' } },
+    sessions: { old: { label: 'Prompt', detached: 'then' }, own: { home: key } },
+  })
+  const records = sessionRecords(moduleId, {
+    readPlaces: () => ({ ok: true, value }),
+    change(_, edit): Result<Places> { edit(value); return { ok: true, value } },
+  })
+  expect(records.rename('/project', key, 'old', ' Saved ').ok).toBe(true)
+  records.describe(value, 'old', { label: 'Program' })
+  expect(tidy(writtenPlaces(value)).sessions.old?.customName).toBe('Saved')
+  expect(value.places[key]?.current).toBe('own')
+  expect(records.detach('/project', key, 'old').ok).toBe(true)
+  expect(value.sessions.old?.customName).toBe('Saved')
+  expect(() => records.rename('/project', key, 'old', 'Stale')).toThrow()
+  expect(records.rename('/project', key, 'own', 'Current').ok).toBe(true)
+  expect(records.follow('/project', 'own', 'next').ok).toBe(true)
+  expect(value.sessions.next?.customName).toBe('Current')
+  value.sessions.next!.working = 'now'
+  expect(() => records.detach('/project', key, 'next')).toThrow()
+  expect(value.places[key]?.current).toBe('next')
+})

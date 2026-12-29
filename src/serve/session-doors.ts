@@ -1,16 +1,21 @@
+import { vouchPressPass } from 'kehikot-module-protocol/serve'
+import { conversationScope, VIEW } from '../page/conversations.js'
 import type { NamedPlace } from '../run/place.js'
 import type { AssignOptions } from '../record/belong.js'
 
 type Written = { ok: true } | { ok: false; error: string }
 export interface SessionDoors {
+  ID?: string
   validateReplacement?: boolean
   refreshOnDetach?: boolean
   isId(id: string): boolean
   readPlaceKey(key: string): NamedPlace | null
   projectRoot(path: string | null): { ok: true; value: string } | { ok: false }
   assign(project: string | null, place: NamedPlace, id: string, options: AssignOptions): Written
+  rename?(project: string, key: string, id: string, label: string): Written
   detach(project: string | null, key: string, id: string): Written
   theRuns(): {
+    find?(id: string): { state?: string | null; decision?: unknown } | null | undefined
     end(id: string): boolean
     restartIn(id: string, why: 'doors' | 'folders' | 'moved'): true | string
     recorded(): void
@@ -24,7 +29,7 @@ const bad = (error: string, status = 400) => ({ status, body: { ok: false, error
 
 /** Session controls for the page only. The caller must verify the page ticket before dispatch. */
 export async function sessionDoors(method: string, path: string, query: URLSearchParams, body: Record<string, unknown> | null,
-  { validateReplacement, refreshOnDetach, isId, readPlaceKey, projectRoot, assign, detach, theRuns }: SessionDoors) {
+  { ID, validateReplacement, refreshOnDetach, isId, readPlaceKey, projectRoot, assign, rename, detach, theRuns }: SessionDoors) {
   /* End a running session, because a person chose that one. Never asked OF a
      person: nothing is refused for want of one being ended (see live.ts). */
   if (path === '/api/end' && method === 'POST') {
@@ -95,16 +100,47 @@ export async function sessionDoors(method: string, path: string, query: URLSearc
     return ok({ ok: true, changed: await theRuns().doorsChanged(id) })
   }
 
+  // The older recovery panel uses ticketed detach without an option press.
+  if (method === 'POST' && (path === '/api/rename' || (path === '/api/detach' && (body?.token !== undefined || body?.pass !== undefined)))) {
+    const action = path === '/api/rename' ? 'edit' : 'delete'
+    const proof = typeof body?.pass === 'string' ? await vouchPressPass(body.pass) : null
+    if (!ID || !proof || !(await verifiedOption(proof, ID, action, body))) return bad('Choose this conversation again.', 403)
+  }
+
+  if (path === '/api/rename' && method === 'POST') {
+    const { session, key, label, projectPath } = body ?? {}
+    if (!rename || typeof session !== 'string' || !isId(session) || typeof key !== 'string' || !readPlaceKey(key) ||
+        typeof label !== 'string' || !label.trim() || label.trim().length > 200 || typeof projectPath !== 'string') return bad('Invalid conversation or name.')
+    const root = projectRoot(projectPath)
+    if (!root.ok) return bad('Unknown project.')
+    const written = rename(root.value, key, session, label.trim())
+    if (!written.ok) return bad(written.error)
+    theRuns().recorded()
+    return ok({ ok: true })
+  }
+
   /* Take a session off a place. The session is kept, and so is its transcript:
      it goes back among the ones that can be attached. */
   if (path === '/api/detach' && method === 'POST') {
     const id = typeof body?.session === 'string' ? body.session : ''
     const key = typeof body?.key === 'string' ? body.key : ''
     if (!isId(id)) return bad('that is not a session id')
+    const run = theRuns().find?.(id)
+    if (run?.decision || run?.state === 'working' || run?.state === 'needs-you') return bad('Wait for this conversation to finish or answer it first.')
     const written = detach(typeof body?.projectPath === 'string' ? body.projectPath : null, key, id)
     if (refreshOnDetach && written.ok) theRuns().recorded()
     return written.ok ? ok({ ok: true }) : bad(written.error)
   }
 
   return null
+}
+
+/** Older protocol versions omit the option fields, so they cannot authorize a row mutation. */
+export async function verifiedOption(proof: Record<string, unknown>, module: string, action: 'edit' | 'delete', body: Record<string, unknown> | null) {
+  return proof.person === true && proof.module === module && proof.item === VIEW &&
+    proof.optionAction === action && typeof body?.session === 'string' && proof.value === body.session &&
+    typeof body.projectPath === 'string' && typeof body.key === 'string' &&
+    typeof body.token === 'string' && proof.token === body.token &&
+    body.token.startsWith((await conversationScope(body.projectPath, body.key)) + '-') &&
+    (action === 'edit' ? typeof body.label === 'string' && proof.text === body.label : proof.text === undefined)
 }

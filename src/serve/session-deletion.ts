@@ -1,3 +1,4 @@
+import { pendingDecisions } from '../run/decisions.js'
 import type { DeletePort } from './delete-extra.js'
 import type { Places, Result, SessionEntry } from '../record/model.js'
 
@@ -29,7 +30,7 @@ export function sessionDeletion<P extends Pick<Places, 'sessions'>>(options: {
     },
     async title(path, id) {
       const one = entryOf(path, id)
-      const kept = options.find(id)?.label || (one && options.savedTitle ? options.savedTitle(one) : one?.title || one?.label)
+      const kept = one?.customName || options.find(id)?.label || (one && options.savedTitle ? options.savedTitle(one) : one?.title || one?.label)
       if (kept) return kept
       return (await options.sessions(path, [id])).find(said => said.id === id)?.label ?? ''
     },
@@ -43,7 +44,7 @@ export function sessionDeletion<P extends Pick<Places, 'sessions'>>(options: {
     }),
     decisionWaiting(path, id) {
       const one = entryOf(path, id)
-      return options.decisionWaiting ? options.decisionWaiting(path, id, one) : Boolean(one?.decision)
+      return options.decisionWaiting ? options.decisionWaiting(path, id, one) : Boolean(one && pendingDecisions(one).length)
     },
     disconnect(path, id) {
       const written = options.disconnect(path, id)

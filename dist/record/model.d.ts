@@ -49,6 +49,7 @@ export interface SessionEntry<K extends CutKind = CutKind> extends DecisionRecor
     folders?: string[];
     /** When this module first recorded it. */
     added: string;
+    customName?: string;
     label: string;
     lastActive: string | null;
     /**

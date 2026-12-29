@@ -1,3 +1,5 @@
+import type { RowProof } from './conversation-actions.js';
+export { useConversationActions } from './conversation-actions.js';
 import type { PageButton } from './told.js';
 /**
  * The strip above the terminal while the place holds conversations besides its own: how many, and — opened — each
@@ -49,7 +51,7 @@ export declare function OthersHere({ others, Button, ask, onOpen }: {
 export declare function detachmentFor(at: {
     projectPath: string;
     key: string;
-} | null, detach: (project: string, key: string, session: string) => Promise<unknown>, detached: (session: string) => void): (session: string) => Promise<void>;
+} | null, detach: (project: string, key: string, session: string, proof?: RowProof) => Promise<unknown>, detached: (session: string) => void): (session: string, proof?: RowProof) => Promise<void>;
 interface DetachListing {
     attached?: readonly string[];
     own?: string | null;
@@ -102,4 +104,3 @@ export declare function useConversationMenu(scope: string, enabled: boolean): {
     toggle: () => void;
     close: () => void;
 };
-export {};

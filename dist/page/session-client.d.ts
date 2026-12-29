@@ -1,3 +1,4 @@
+import type { RowProof } from './conversation-actions.js';
 import type { Told } from './told.js';
 export interface SessionClient<Listing, ActivityRow, Metered, Notice, SessionsChanged, Stated> {
     place(projectPath: string, key: string, projectId?: string | null): Promise<Listing>;
@@ -21,7 +22,8 @@ export interface SessionClient<Listing, ActivityRow, Metered, Notice, SessionsCh
         partNames: string[];
         onScreen: boolean;
     } | null): Promise<void>;
-    detach(projectPath: string, key: string, session: string): Promise<void>;
+    rename(projectPath: string, key: string, session: string, label: string, proof: RowProof): Promise<void>;
+    detach(projectPath: string, key: string, session: string, proof?: RowProof): Promise<void>;
     deleteOther(projectPath: string, key: string, session: string, confirm: boolean, reviewed?: string): Promise<{
         outcome: 'ask';
         reviewed?: string;

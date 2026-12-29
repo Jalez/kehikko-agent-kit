@@ -167,10 +167,11 @@ export function sessionListing(liveModule, provider, record, keys, FOLDERED, pla
             const kept = Object.hasOwn(read.value.sessions, id) ? read.value.sessions[id] : undefined;
             const keptAt = kept?.lastActive ? Date.parse(kept.lastActive) : NaN;
             const said = known.get(id);
-            const label = policy.title(runs, id, said, kept) || run?.label || kept?.label || '';
+            const label = kept?.customName || policy.title(runs, id, said, kept) || run?.label || kept?.label || '';
             return {
                 id,
                 label,
+                ...(kept?.customName ? { customName: kept.customName } : {}),
                 ...(said?.firstPrompt && said.firstPrompt !== label ? { firstPrompt: said.firstPrompt } : {}),
                 ...(said?.lastPrompt && said.lastPrompt !== label ? { lastPrompt: said.lastPrompt } : {}),
                 ...(said?.prs?.length ? { prs: said.prs } : {}),

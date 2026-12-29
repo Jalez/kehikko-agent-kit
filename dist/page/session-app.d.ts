@@ -3,23 +3,16 @@
 import * as React from 'react';
 import { type MutableRefObject, type ComponentType } from 'react';
 import type { HostActions, HostStanding, HostEvents, HostStoreOptions, ServerStanding } from 'kehikot-module-protocol/client';
-import { type PressAnswer } from 'kehikot-module-protocol/client';
 import { showStep } from './conversations.js';
 import type { Landed } from './land-on.js';
 import { type Standing, type standing as readStanding } from './places.js';
-import type { PageApi, PageTypes, PageToggle, SessionsPageParts, SessionsPageProps } from './sessions-page-parts.js';
+import type { Press, PageApi, PageTypes, PageToggle, SessionsPageParts, SessionsPageProps } from './sessions-page-parts.js';
 export declare const TRYING = "Trying\u2026";
 type ActivityItem = Parameters<HostActions['activity']>[0][number];
 type HeaderItemInput = Parameters<HostActions['header']>[0][number];
 type FooterItemInput = Parameters<HostActions['footer']>[0][number];
 type Host = HostStanding & HostActions;
 type UseHost = (id: string, events: HostEvents, options?: HostStoreOptions) => Host;
-type Press = (press: {
-    item: string;
-    value?: string | boolean;
-    place?: 'header' | 'footer';
-    carried?: string;
-}) => PressAnswer;
 /**
  * What the page asks of a host beyond being told where it stands: carry a
  * notice, and draw this kehikko's conversations in the container's own menus.
@@ -153,7 +146,7 @@ export declare function sessionApp<M extends PageTypes & {
         priority?: "urgent" | "normal" | "low" | undefined;
         group?: string | undefined;
         event?: string | undefined;
-    }>, "parts" | "hosted" | "api" | "settleMs"> & {
+    }>, "parts" | "api" | "hosted" | "settleMs"> & {
         api?: AgentApi<M>;
         settleMs?: number;
         hosted?: Hosted | null;
