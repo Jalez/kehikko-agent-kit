@@ -1,3 +1,4 @@
+import { conversationMenu } from './rows.js';
 import { defineSteps } from './gherkin.js';
 export function menuStepsFor(rows, command, expect) {
     return defineSteps(step => {
@@ -11,8 +12,28 @@ export function menuStepsFor(rows, command, expect) {
                 throw Error('Missing chooser');
             w.args = menu.options.map(option => option.label);
         });
-        step("I can switch, start or disconnect and inspect the notes", w => {
-            expect(w.args).toEqual(['Write the intro', 'Fix the build', 'New conversation', 'Disconnect this conversation']);
+        step("I can switch, start or disconnect and inspect the notes", async (w) => {
+            expect(w.args).toEqual(['Write the intro', 'Fix the build', 'New conversation']);
+            const options = w.controls.header.find(item => item.id === 'conversation')?.options;
+            if (!options)
+                throw Error('Missing chooser');
+            expect(options.map(({ id }) => id)).toEqual(['a1', 'b2', 'new-conversation']);
+            const [intro, build, start] = options;
+            if (!intro || !build || !start)
+                throw Error('Missing conversation option');
+            expect(intro.edit?.text).toEqual('Write the intro');
+            expect(intro.remove).toEqual(undefined);
+            expect(build.edit?.text).toEqual('Fix the build');
+            expect(build.remove?.confirm).toContain('history will be kept');
+            expect(Boolean(intro.token && build.token && intro.token !== build.token)).toBe(true);
+            expect([start.edit, start.remove, start.token]).toEqual([undefined, undefined, undefined]);
+            const { actions, changes } = conversationMenu();
+            const edit = { item: 'conversation', value: intro.id, token: intro.token, pass: 'edit' };
+            const remove = { item: 'conversation', value: build.id, token: build.token, pass: 'remove' };
+            expect(await actions.press({ ...edit, optionAction: 'delete' }) === true).toBe(false);
+            expect(await actions.press({ ...edit, optionAction: 'edit', text: 'Draft' })).toBe(true);
+            expect(await actions.press({ ...remove, optionAction: 'delete' })).toBe(true);
+            expect(changes).toEqual([['edit', 'a1', 'Draft'], ['delete', 'b2']]);
             expect(w.controls.header).toContainEqual(expect.objectContaining({ id: 'told' }));
         });
         step("I can compact while clearing requires confirmation", w => {

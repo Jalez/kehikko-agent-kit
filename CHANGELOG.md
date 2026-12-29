@@ -7,6 +7,15 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.38.1 — 2026-12-29
+
+Kind: fix
+
+The shared behaviour scenarios now check inline Edit and Remove controls
+and verify that a failed restore cannot bypass a saved question. Once the
+turn finishes, disconnect keeps the conversation history. The modules also
+share one check for historical rows against each module’s record storage.
+
 ## 0.38.0 — 2026-12-29
 
 Kind: feature
