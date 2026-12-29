@@ -7,6 +7,15 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.38.2 — 2026-12-29
+
+Kind: fix
+
+In WebKit, typing capitals in a terminal could leave a copy in the input
+field that a later text replacement could send again. The terminal now
+prevents the browser from inserting keypresses xterm already handled,
+except during composition or when screen reader mode is on.
+
 ## 0.38.1 — 2026-12-29
 
 Kind: fix

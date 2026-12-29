@@ -285,7 +285,7 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
     /* xterm 6 emits capitals on keypress but leaves the browser's default insertion
        enabled. A later IME replacement (keyCode 229) can then resend the helper's
        entire value. Cancel only the native insertion of keys xterm already handled. */
-    const handled = terminal.onKey(({ domEvent }) => {
+    const handled = terminal.onKey?.(({ domEvent }) => {
       if (domEvent.type === 'keypress' && !domEvent.isComposing && !terminal.options.screenReaderMode) {
         domEvent.preventDefault()
       }
@@ -531,7 +531,7 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
       if (again) clearTimeout(again)
       resized.disconnect()
       settled.dispose()
-      handled.dispose()
+      handled?.dispose()
       typing.dispose()
       /* The viewer leaves. The session, on the server, is not touched. A socket still connecting is
          let go of rather than closed (`kehikot-agent-kit/page/let-go`): closing it is what the browser logs as a failure. */
