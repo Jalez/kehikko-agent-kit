@@ -11,7 +11,7 @@ does not want a version does not take it.
 
 Kind: fix
 
-Resume a selected conversation under its new ID even when other conversations are attached to the same space. The other attachments stay in place and the resume does not choose an owner.
+Resume a selected conversation under its new ID even when other conversations are attached to the same space. The other attachments stay in place and the resume does not choose an owner. Verified resumes can require the original space and refuse an unrelated attached destination. A promoted task stays kept when its ID changes.
 
 ## 0.40.2 — 2026-12-30
 

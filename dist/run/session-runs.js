@@ -683,7 +683,7 @@ export class LocalRuns extends SessionRuns {
         if (top.id === id)
             return top;
         const known = (await this.program.sessions(projectPath, [top.id])).find((one) => one.id === top.id);
-        const moved = this.services.follow(projectPath, id, top.id, { label: known?.label, lastActive: known?.lastActive });
+        const moved = this.services.follow(projectPath, id, top.id, { label: known?.label, lastActive: known?.lastActive, provenAlias: true });
         if (!moved.ok)
             return { code: CLOSED.refused, why: moved.error };
         this.log(`${this.policy.prefix}: ${id} is a sub-agent's conversation — opened as the one that spawned it, ${top.id}, which the record now names in its place`);

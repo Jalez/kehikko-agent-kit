@@ -54,21 +54,31 @@ export function sessionRecords(module, storage, policy = {}) {
         return { ok: true, value: { moved: 0 } };
     }
     function follow(projectPath, from, to, about = {}) {
-        if (from === to)
-            return readPlaces(projectPath);
         const read = readPlaces(projectPath);
         if (!read.ok)
             return read;
-        if (!Object.values(read.value.places).some((entry) => entry.sessions.includes(from))) {
-            /* Disconnected: listed nowhere, and the conversation goes on disconnected under `to`. */
-            return isDetached(read.value, from) ? stayDetached(projectPath, from, to) : read;
+        const verified = about.expectedHome !== undefined;
+        if (!verified) {
+            if (from === to)
+                return read;
+            if (!listedAt(read.value, from).length) {
+                /* Disconnected: listed nowhere, and the conversation goes on disconnected under `to`. */
+                return isDetached(read.value, from) ? stayDetached(projectPath, from, to) : read;
+            }
         }
+        const { expectedHome = homeOf(read.value, from) } = about;
         return change(projectPath, (places) => {
             if (isDetached(places, from) || isDetached(places, to) || ambiguousHome(places, from) || ambiguousHome(places, to))
                 throw new AttachmentConflict();
             const source = homeOf(places, from);
+            if (source !== expectedHome)
+                throw new AttachmentConflict();
+            if (verified && !listedAt(places, from).some((key) => source === null || key === source))
+                throw new AttachmentConflict();
+            if (from === to)
+                return false;
             const target = homeOf(places, to);
-            if (target && source !== target)
+            if ((target && source !== target) || (!about.provenAlias && listedAt(places, to).length))
                 throw new AttachmentConflict();
             /* Following replaces the selected id in place. Only a competing start blocks it here. */
             if (source && places.starting?.[source])
@@ -104,9 +114,11 @@ export function sessionRecords(module, storage, policy = {}) {
             /* A copy of a conversation that only read still only reads (protocol 2.126.0). */
             if (was?.prepare)
                 now.prepare = true;
-            /* And one started for a space is still that space's run. */
+            /* A task stays a task, with any promotion the person gave it. */
             if (was?.task)
                 now.task = true;
+            if (was?.kept)
+                now.kept = true;
             if (!policy.untitled && was?.title && !now.title)
                 now.title = was.title;
             /* It goes on in the folder it ran in. */
@@ -403,7 +415,7 @@ export function sessionRecords(module, storage, policy = {}) {
             ...(was?.step ? { step: was.step } : {}),
             ...(was?.prepare ? { prepare: true } : {}),
             ...(was?.task ? { task: true } : {}),
-            ...(policy.preserveRunFlags && was?.kept ? { kept: true } : {}),
+            ...(was?.kept ? { kept: true } : {}),
             ...(policy.preserveRunFlags && was?.cleared ? { cleared: was.cleared } : {}),
             ...(!policy.untitled && was?.title ? { title: was.title } : {}),
             ...(was?.folder ? { folder: was.folder } : {}),

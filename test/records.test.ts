@@ -172,7 +172,7 @@ test('resuming a selected attachment replaces only its id without choosing an ow
       return { ok: true, value }
     },
   })
-  const follow = () => records.follow('/project', 'selected', 'resumed')
+  const follow = () => records.follow('/project', 'selected', 'resumed', { expectedHome: key })
   const before = structuredClone(disk)
   expect(follow()).toEqual({ ok: false, error: 'write failed' })
   expect(disk).toEqual(before)
@@ -220,3 +220,98 @@ test.each(['reserved', 'cross-space', 'ambiguous', 'detached', 'stale'])(
     expect(latest).toEqual(before)
   },
 )
+
+test.each([false, true])('a verified resume refuses a source moved from Root (before follow: %s)', beforeFollow => {
+  const other = placeKeys(moduleId).placeKey({ ...place, epic: 'elsewhere' })
+  const original = tidy({
+    places: { [key]: { sessions: ['selected'] } },
+    sessions: { selected: { home: key, token } },
+  })
+  const latest = tidy({
+    places: { [other]: { sessions: ['selected'] } },
+    sessions: { selected: { home: other, token } },
+  })
+  const before = structuredClone(latest)
+  const records = sessionRecords(moduleId, {
+    readPlaces: () => ({ ok: true, value: beforeFollow ? latest : original }),
+    change(_, edit, durable): Result<Places> {
+      expect(durable).toBe(true)
+      edit(latest)
+      return { ok: true, value: latest }
+    },
+  })
+  expect(() => records.follow('/project', 'selected', 'next', { expectedHome: key })).toThrow('attached conversation')
+  expect(latest).toEqual(before)
+})
+
+test('only a program-proven alias can reuse an attached destination at the same home', () => {
+  const value = tidy({
+    places: { [key]: { sessions: ['selected', 'sibling'], own: 'sibling' } },
+    sessions: {
+      selected: { home: key, token },
+      sibling: { home: key, token: 'b'.repeat(32) },
+    },
+  })
+  const before = structuredClone(value)
+  const original = tidy({
+    places: { [key]: { sessions: ['selected'] } },
+    sessions: { selected: { home: key, token } },
+  })
+  const records = sessionRecords(moduleId, {
+    readPlaces: () => ({ ok: true, value: original }),
+    change(_, edit, durable): Result<Places> {
+      expect(durable).toBe(true)
+      edit(value)
+      return { ok: true, value }
+    },
+  })
+  expect(() => records.follow('/project', 'selected', 'sibling', { expectedHome: key })).toThrow('attached conversation')
+  expect(() => records.follow('/project', 'selected', 'sibling')).toThrow('attached conversation')
+  expect(value).toEqual(before)
+  expect(records.follow('/project', 'selected', 'sibling', { provenAlias: true }).ok).toBe(true)
+  expect(value.places[key]?.sessions).toEqual(['sibling'])
+  expect(value.sessions.sibling?.token).toBe('b'.repeat(32))
+})
+
+test('a task promoted to own stays kept and own after a verified resume and reload', () => {
+  const value = tidy({
+    places: { [key]: { sessions: ['task'] } },
+    sessions: { task: { home: key, task: true, token } },
+  })
+  const records = sessionRecords(moduleId, {
+    readPlaces: () => ({ ok: true, value }),
+    change(_, edit, durable): Result<Places> {
+      expect(durable).toBe(true)
+      edit(value)
+      return { ok: true, value }
+    },
+  })
+  expect(records.assign('/project', place, 'task', { own: true }).ok).toBe(true)
+  expect(records.follow('/project', 'task', 'resumed', { expectedHome: key }).ok).toBe(true)
+  records.describe(value, 'resumed', { label: 'Updated by the program' })
+  const reopened = tidy(writtenPlaces(value))
+  expect(records.ownOf(reopened, key)).toBe('resumed')
+  expect(reopened.sessions.resumed).toMatchObject({ home: key, task: true, kept: true, token })
+})
+
+test('verified resume distinguishes an unowned task from a task owned at Root', () => {
+  const value = tidy({
+    places: { [key]: { sessions: ['unowned', 'owned'] } },
+    sessions: {
+      unowned: { task: true, token },
+      owned: { task: true, home: key },
+    },
+  })
+  const records = sessionRecords(moduleId, {
+    readPlaces: () => ({ ok: true, value }),
+    change(_, edit, durable): Result<Places> {
+      expect(durable).toBe(true)
+      edit(value)
+      return { ok: true, value }
+    },
+  })
+  expect(() => records.follow('/project', 'owned', 'new-owned', { expectedHome: null })).toThrow('attached conversation')
+  expect(records.follow('/project', 'unowned', 'new-unowned', { expectedHome: null }).ok).toBe(true)
+  expect(records.homeOf(value, 'new-unowned')).toBeNull()
+  expect(value.sessions['new-unowned']).toMatchObject({ task: true, token })
+})

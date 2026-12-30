@@ -37,9 +37,13 @@ export declare function sessionRecords<K extends CutKind>(module: string, storag
     }) => Result<{
         moved: number;
     }>;
-    follow: (projectPath: string | null | undefined, from: string, to: string, about?: {
+    follow: (projectPath: Project, from: string, to: string, about?: {
         label?: string;
         lastActive?: number;
+        /** The home captured before resuming. Root has a key and null means unowned. */
+        expectedHome?: string | null;
+        /** The program traced a sub-agent back to its parent conversation. */
+        provenAlias?: true;
     }) => Result<ProjectRecord<K>>;
     stayDetached: (projectPath: string | null | undefined, from: string, to: string) => Result<ProjectRecord<K>>;
     passToken: (projectPath: string | null | undefined, from: string, to: string) => Result<ProjectRecord<K>>;
