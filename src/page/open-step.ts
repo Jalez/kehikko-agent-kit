@@ -29,7 +29,7 @@ export function openStep(listing: OpenListing, showing: string | null = null): O
   const here = listing.sessions.filter((one) => !one.missing)
   const has = (id: string | null | undefined): id is string => Boolean(id) && here.some((one) => one.id === id)
   if (owner) {
-    if (!has(owner) || listing.attached?.length === 0) return unavailable(owner)
+    if (!has(owner) || here.some(row => row.id === owner && row.task) || listing.attached?.length === 0) return unavailable(owner)
     return { do: 'open', session: owner }
   }
   if (showing && !listing.sessions.some(one => one.id === showing && one.task) && !has(showing)) return unavailable(showing)
@@ -40,8 +40,8 @@ export function openStep(listing: OpenListing, showing: string | null = null): O
   const persons = here.filter((one) => !one.task)
   if (has(showing) && persons.some((one) => one.id === showing)) return { do: 'open', session: showing }
   if (persons.length === 0) return { do: 'open', session: null }
-  const latest = [...persons].sort((a, b) => (b.lastActive ?? 0) - (a.lastActive ?? 0))[0]!
-  return { do: 'open', session: latest.id }
+  if (persons.length > 1) return unavailable(persons.map(row => row.id).join(', '))
+  return { do: 'open', session: persons[0]!.id }
 }
 
 /**

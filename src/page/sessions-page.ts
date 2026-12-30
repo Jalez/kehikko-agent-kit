@@ -29,7 +29,10 @@ export function SessionsPage<M extends PageTypes, I = unknown>(props: SessionsPa
     restartHere, notMoved, farewell, setFarewell, farewellHere, unconnected, startedHere, contextOf, fresh, footState,
     startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen,
   } = useSessionsPage(props)
-  const recovering = !view && needsAttachmentChoice(here)
+  const conflict = (here?.attached?.length ?? 0) > 1
+  const unassigned = here && !here.own && !here.attached?.length && here.sessions.filter(row => !row.task).length
+  const choose = Boolean(unassigned && (here.attached || unassigned > 1) && (!view || ended || !view.session))
+  const recovering = Boolean(needsAttachmentChoice(here) || recovery?.stale || prompt || choose)
   const bottom = !drawsFooter && terminal && view && !cover
   return h(
     'div',
@@ -47,9 +50,11 @@ export function SessionsPage<M extends PageTypes, I = unknown>(props: SessionsPa
     },
       menu.open && h('button', { type: 'button', autoFocus: true, onClick: menu.close }, 'Close conversation controls'),
       !cover && at && prompt,
-      !cover && at && here && h(DetachRows, { key: `detach:${parts.placeId(at)}`, listing: here, Button, detach, recovery, requestDetach }),
-      unconnected && h(NoConversationBar, { words: words.bar, Button, started: startedHere }),
+      choose && h('p', { role: 'status' }, 'No conversation is attached. Choose a conversation from the header or start a new one.'),
+      conflict && !api.assign && h('p', { role: 'status' }, 'Multiple conversations are attached. Detach the ones you no longer want here to leave one attached.'),
       !cover && at && here && api.assign && h(AttachmentChoices, { listing: here, keep: makeOwn, requestKeep: makeOwn }),
+      !cover && at && here && h(DetachRows, { key: `detach:${parts.placeId(at)}`, listing: here, Button, detach, recovery, requestDetach }),
+      !recovering && unconnected && h(NoConversationBar, { words: words.bar, Button, started: startedHere }),
       menu.open && at && others.length > 0 && h(OthersHere, { key: parts.placeId(at), others, Button, ask: askDelete, onOpen: parts.header.reviewOthers ? session => open(session) : undefined }),
       menu.open && terminal && view &&
         view.session &&

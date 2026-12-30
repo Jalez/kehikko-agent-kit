@@ -89,7 +89,7 @@ export function headerPress(item, value, at) {
     const { ids, session } = at;
     const on = session !== null && at.rows.some((one) => one.id === session);
     if (item === ids.view && value === ids.fresh) {
-        if (session === null && (at.placed || !at.at))
+        if (session === null && ((at.placed && !at.closed) || !at.at))
             return true;
         at.openNew();
         return true;
@@ -100,7 +100,7 @@ export function headerPress(item, value, at) {
     if (item === ids.view) {
         if (typeof value !== 'string')
             return 'Choose one of this kehikko’s conversations.';
-        if (value === session || (value === ids.notConnected && session === null))
+        if ((value === session && !at.closed) || (value === ids.notConnected && session === null))
             return true;
         if (!at.rows.some((one) => one.id === value))
             return 'That conversation is no longer connected to this kehikko.';

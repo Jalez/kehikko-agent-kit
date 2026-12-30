@@ -14,7 +14,7 @@ export function useRecovery(scope: string, attached: readonly string[], apply: (
   const cancel = () => set(null)
   const confirm = async () => {
     if (pending) return
-    const running = { ...request, pending: true }
+    const running = { action, id, scope, pending: true }
     set(running)
     try {
       await apply(action, id)

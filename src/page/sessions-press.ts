@@ -134,6 +134,7 @@ export interface HeaderPress {
   ids: HeaderIds
   /** The conversation on screen, or null for a new one or none. */
   session: string | null
+  closed?: boolean
   /** This kehikko's conversations, as the View menu lists them. */
   rows: readonly { id: string }[]
   /** A place is open, with a view on screen: what disconnecting needs. */
@@ -159,7 +160,7 @@ export function headerPress(item: string, value: string | boolean | undefined, a
   const { ids, session } = at
   const on = session !== null && at.rows.some((one) => one.id === session)
   if (item === ids.view && value === ids.fresh) {
-    if (session === null && (at.placed || !at.at)) return true
+    if (session === null && ((at.placed && !at.closed) || !at.at)) return true
     at.openNew()
     return true
   }
@@ -168,7 +169,7 @@ export function headerPress(item: string, value: string | boolean | undefined, a
   }
   if (item === ids.view) {
     if (typeof value !== 'string') return 'Choose one of this kehikko’s conversations.'
-    if (value === session || (value === ids.notConnected && session === null)) return true
+    if ((value === session && !at.closed) || (value === ids.notConnected && session === null)) return true
     if (!at.rows.some((one) => one.id === value)) return 'That conversation is no longer connected to this kehikko.'
     at.open(value)
     return true

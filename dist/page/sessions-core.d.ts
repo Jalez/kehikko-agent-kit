@@ -31,6 +31,7 @@ export interface CorePlace {
 }
 /** One row of a place's list, as far as the page lays what was said since over it. */
 export interface CoreRow {
+    task?: boolean;
     missing?: boolean;
     id: string;
     running?: boolean;
@@ -42,6 +43,7 @@ export declare function needsAttachmentChoice(listing: SessionsTypes['listing'] 
 export interface SessionsTypes {
     place: CorePlace;
     listing: {
+        own?: string | null;
         attached?: readonly string[];
         sessions: readonly CoreRow[];
         others?: readonly CoreRow[];

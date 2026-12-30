@@ -24,8 +24,12 @@ export function holdsActivity(answers) {
 }
 /** A missing local transcript and competing attachments both need a person's choice. */
 export function needsAttachmentChoice(listing) {
-    const ids = listing?.attached;
-    return Boolean(ids?.length && (ids.length > 1 || !listing?.sessions.some(row => row.id === ids[0] && !row.missing)));
+    if (!listing)
+        return false;
+    const ids = listing.attached ?? (listing.own ? [listing.own] : []);
+    if (!ids.length)
+        return Boolean(listing.own) || listing.sessions.some(row => !row.task && row.missing);
+    return ids.length > 1 || !listing.sessions.some(row => row.id === ids[0] && !row.missing && !row.task);
 }
 /** The state core of the Sessions page: everything the module's page draws, and what changes it. */
 export function useSessionsCore(input, parts) {
@@ -248,22 +252,11 @@ export function useSessionsCore(input, parts) {
         setTrying(true);
         setAgain((n) => n + 1);
     };
-    // A refused New has no session to resume. Let the refreshed listing show
-    // recovery instead of keeping a closed terminal above the choice.
-    const closed = view && standings[view.n]?.at === 'closed';
     const needsChoice = needsAttachmentChoice(here);
-    useEffect(() => {
-        if (view && closed && needsChoice)
-            drop(view.n);
-    }, [view?.n, closed, needsChoice]);
     /** Put a session on screen for this place: null is a new one. `copy` is a person's answer to "it is open elsewhere". */
     const open = (session, copy = false, chosen = false) => {
         if (!at || id === null)
             return;
-        if (needsChoice) {
-            setAgain(n => n + 1);
-            return;
-        }
         setDetachedAt(null);
         setBlocked(null);
         const was = views.find((one) => one.n === shownBy[id]);
@@ -293,13 +286,13 @@ export function useSessionsCore(input, parts) {
      */
     const opened = useRef(open);
     opened.current = open;
-    const selection = at && here && !view ? remembered.at(projectOf(at)).read(at.key) : null;
+    const selection = at && here ? remembered.at(projectOf(at)).read(at.key) : null;
     const restore = at && here && !view && !installing && (here.attached?.length ?? 0) <= 1
         ? afterDetach(decide(here, selection), detachedAt === id) : null;
     const recovery = {
         live: view && standings[view.n]?.at === 'live' ? view.session : null,
         // A browser preference alone grants no permission to touch a server record.
-        stale: at && here && selection && !here.attached?.length && !here.sessions.some(one => one.id === selection)
+        stale: at && here && selection && !(view?.session === selection && standings[view.n]?.at === 'live') && !here.own && !here.attached?.length && !here.sessions.some(one => one.id === selection && !one.missing)
             ? { id: selection, clear: () => {
                     const saved = remembered.at(projectOf(at));
                     if (saved.read(at.key) === selection)
@@ -310,7 +303,7 @@ export function useSessionsCore(input, parts) {
             : null,
     };
     useEffect(() => {
-        if (!at || !here || view || installing || (here.attached?.length ?? 0) > 1)
+        if (!at || !here || view || installing || needsChoice)
             return;
         /* Asked about, and not answered with "open it": nothing opens here by itself. */
         if (blocked && blocked.place === id)
@@ -341,11 +334,11 @@ export function useSessionsCore(input, parts) {
     }, [here, view === null, installing === null, blocked === null]);
     /* The server refused a session the person already chose a copy of, while the same process has it: the copy, again, unasked. */
     useEffect(() => {
-        if (!at || !here || view || installing || !blocked?.copy || blocked.place !== id)
+        if (!at || !here || view || installing || needsChoice || !blocked?.copy || blocked.place !== id)
             return;
         opened.current(blocked.session, true);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [blocked, view === null, installing === null]);
+    }, [blocked, view === null, installing === null, needsChoice]);
     /*
      * A conversation connected to this place while something else is on screen:
      *
@@ -364,7 +357,7 @@ export function useSessionsCore(input, parts) {
                 opened.current(switchTo.session);
             return;
         }
-        if (view.session !== null || view.kept || view.chosen || !ids.length)
+        if (needsChoice || (selection && !here.attached?.length && !here.own) || view.session !== null || view.kept || view.chosen || !ids.length)
             return;
         const step = decide(here, null);
         if (step.do === 'open' && step.session)
