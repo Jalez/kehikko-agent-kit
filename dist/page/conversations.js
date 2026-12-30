@@ -93,7 +93,10 @@ export function viewHeader(o) {
     ];
     /* A switch's value is one of its options. What is on screen and not connected — a new one, a moment
        before it is — is an option too, under the heading it will be filed under. */
-    if (!on) {
+    if (o.choosing && o.viewing === null) {
+        options.push({ id: NOT_CONNECTED, label: 'Choose a conversation' });
+    }
+    else if (!on) {
         const hasOwn = shown.some(isOwn);
         options.push({
             id: o.viewing ?? NOT_CONNECTED,
@@ -103,9 +106,9 @@ export function viewHeader(o) {
         });
         options.sort((a, b) => Number(b.group === OWN_GROUP) - Number(a.group === OWN_GROUP));
     }
-    if (o.viewing !== null)
+    if (o.viewing !== null || o.choosing)
         options.push({ id: NEW, label: NEW_LABEL });
-    const title = on ? viewed.customName || viewed.label : o.viewing === null ? NEW_LABEL : o.viewingLabel || '';
+    const title = on ? viewed.customName || viewed.label : o.viewing === null ? (o.choosing ? 'Choose a conversation' : NEW_LABEL) : o.viewingLabel || '';
     const items = [{ kind: 'switch', id: VIEW, label: chooserLabel(title), icon: 'list', options, value: on ? o.viewing : (o.viewing ?? NOT_CONNECTED) }];
     if (on) {
         if (o.own !== undefined && o.own !== o.viewing)

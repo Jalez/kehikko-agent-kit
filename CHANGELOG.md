@@ -7,6 +7,14 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.39.1 — 2026-12-30
+
+Kind: fix
+
+Removing the conversation on screen leaves the chooser open when other conversations remain.
+Choose one or start a new conversation. Removing the last one still opens a blank terminal.
+If you switch while removal is pending, the conversation you switched to stays open unless it was the one removed.
+
 ## 0.39.0 — 2026-12-30
 
 Kind: feature

@@ -159,7 +159,7 @@ export function headerPress(item: string, value: string | boolean | undefined, a
   const { ids, session } = at
   const on = session !== null && at.rows.some((one) => one.id === session)
   if (item === ids.view && value === ids.fresh) {
-    if (session === null) return true
+    if (session === null && (at.placed || !at.at)) return true
     at.openNew()
     return true
   }

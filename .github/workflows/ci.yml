@@ -137,6 +137,9 @@ jobs:
           bun install --frozen-lockfile
           bunx playwright-core install --with-deps webkit
 
+      - name: Conversation chooser after removal
+        run: bun dev/chooser-check.mjs
+
       - name: Input drive (every key reaches the session after each interruption)
         run: bun dev/input-drive/drive.ts --engine webkit
 

@@ -13,6 +13,11 @@ import type { Standing } from './terminal-view.js'
  * types (`SessionsTypes`), its rules for a place (`SessionsParts`) and its server (`SessionsApi`).
  */
 
+/** Keep the ordinary blank terminal when empty, but never select another saved session after Delete. */
+export function afterDetach(step: OpenStep, detached: boolean): OpenStep | null {
+  return detached && step.do === 'open' && step.session !== null ? null : step
+}
+
 /** Whether two reads of a place's list say the same: then the one already held is kept, and nothing is drawn again. */
 export function sameListing(a: unknown, b: unknown): boolean {
   return a === b || JSON.stringify(a) === JSON.stringify(b)
@@ -175,6 +180,9 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
   type Elsewhere = M['elsewhere']
   type Row = M['listing']['sessions'][number]
   const [views, setViews] = useState<View[]>([])
+  // A successful explicit detach leaves the choice to the person for this visit.
+  // Internal drops (failed launches, retries) still use normal restoration.
+  const [detachedAt, setDetachedAt] = useState<string | null>(null)
   /** Which view each place shows, by `placeId`. */
   const [shownBy, setShownBy] = useState<Record<string, number>>({})
   const [standings, setStandings] = useState<Record<number, Standing>>({})
@@ -254,6 +262,9 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
     /* The project's others are carried as read: nothing here draws what they are doing (`connected` reads this place's own). */
     return { ...read, sessions: read.sessions.map(now) }
   }, [read, states, contexts])
+  useEffect(() => {
+    if (detachedAt !== id) setDetachedAt(null)
+  }, [id, detachedAt])
   const view = id !== null ? (views.find((one) => one.n === shownBy[id]) ?? null) : null
   /*
    * The conversations whose state and context this page draws: this place's, and the one on screen. The feed says
@@ -387,6 +398,7 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
   /** Put a session on screen for this place: null is a new one. `copy` is a person's answer to "it is open elsewhere". */
   const open = (session: string | null, copy = false, chosen = false) => {
     if (!at || id === null) return
+    setDetachedAt(null)
     setBlocked(null)
     const was = views.find((one) => one.n === shownBy[id])
     if (was && session && was.session === session && standings[was.n]?.at !== 'closed') return
@@ -416,7 +428,7 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
   opened.current = open
   const selection = at && here && !view ? remembered.at(projectOf(at)).read(at.key) : null
   const restore = at && here && !view && !installing && (here.attached?.length ?? 0) <= 1
-    ? decide(here, selection) : null
+    ? afterDetach(decide(here, selection), detachedAt === id) : null
   const recovery = {
     live: view && standings[view.n]?.at === 'live' ? view.session : null,
     // A browser preference alone grants no permission to touch a server record.
@@ -450,7 +462,7 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
       return opened.current(step.session)
     }
     /* A new session waits a moment for the canvas to stop moving. */
-    const waited = setTimeout(() => opened.current(null), settleMs)
+    const waited = setTimeout(() => opened.current(null, false, detachedAt === id), settleMs)
     return () => clearTimeout(waited)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [here, view === null, installing === null, blocked === null])
@@ -656,6 +668,9 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
     views, setViews, shownBy, standings, labels, states, listing, setListing,
     recovery, refusal: refusal ?? (restore?.do === 'unavailable' ? restore.why : null), blocked, setBlocked, hows, moves, dismissed, setDismissed,
     notMoved, setNotMoved, log, setLog, installing, setInstalling, setAgain, contexts, readies, commanded, commands, typer, doings,
-    refolded, setRefolded, trying, count, id, read, here, view, drop, tryAgain, open, copyHere, stood, said, framed,
+    refolded, setRefolded, trying, count, id, read, here, view, drop: (n: number) => {
+      if (view?.n === n) setDetachedAt(id)
+      drop(n)
+    }, tryAgain, open, copyHere, stood, said, framed,
   }
 }

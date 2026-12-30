@@ -161,6 +161,7 @@ export interface SessionsPageParts<M extends PageTypes, I = unknown, N = never> 
         ids: HeaderIds;
         toggles: readonly PageToggle[];
         items(at: {
+            choosing?: boolean;
             optionAction?: (row: ConversationRow) => RowControls;
             rows: readonly PageRow[];
             own: string | null | undefined;

@@ -199,6 +199,8 @@ export function viewHeader(o: {
   own: string | null | undefined
   /** The conversation on screen: its id, or null for a new one nobody has spoken to yet. */
   viewing: string | null
+  /** No terminal is open. Offer New separately from the empty selection. */
+  choosing?: boolean
   /** What the one on screen is called, when it is not one of `rows`. */
   viewingLabel?: string
   /** The one on screen is a view of a process that runs elsewhere (a background session, a copy), as its view said. */
@@ -221,7 +223,9 @@ export function viewHeader(o: {
   ]
   /* A switch's value is one of its options. What is on screen and not connected — a new one, a moment
      before it is — is an option too, under the heading it will be filed under. */
-  if (!on) {
+  if (o.choosing && o.viewing === null) {
+    options.push({ id: NOT_CONNECTED, label: 'Choose a conversation' })
+  } else if (!on) {
     const hasOwn = shown.some(isOwn)
     options.push({
       id: o.viewing ?? NOT_CONNECTED,
@@ -231,8 +235,8 @@ export function viewHeader(o: {
     })
     options.sort((a, b) => Number(b.group === OWN_GROUP) - Number(a.group === OWN_GROUP))
   }
-  if (o.viewing !== null) options.push({ id: NEW, label: NEW_LABEL })
-  const title = on ? viewed!.customName || viewed!.label : o.viewing === null ? NEW_LABEL : o.viewingLabel || ''
+  if (o.viewing !== null || o.choosing) options.push({ id: NEW, label: NEW_LABEL })
+  const title = on ? viewed!.customName || viewed!.label : o.viewing === null ? (o.choosing ? 'Choose a conversation' : NEW_LABEL) : o.viewingLabel || ''
   const items: HeaderItem[] = [{ kind: 'switch', id: VIEW, label: chooserLabel(title), icon: 'list', options, value: on ? o.viewing! : (o.viewing ?? NOT_CONNECTED) }]
   if (on) {
     if (o.own !== undefined && o.own !== o.viewing) items.push({ kind: 'run', id: MAKE_OWN, label: MAKE_OWN_LABEL, icon: 'check' })

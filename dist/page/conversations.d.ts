@@ -175,6 +175,8 @@ export declare function viewHeader(o: {
     own: string | null | undefined;
     /** The conversation on screen: its id, or null for a new one nobody has spoken to yet. */
     viewing: string | null;
+    /** No terminal is open. Offer New separately from the empty selection. */
+    choosing?: boolean;
     /** What the one on screen is called, when it is not one of `rows`. */
     viewingLabel?: string;
     /** The one on screen is a view of a process that runs elsewhere (a background session, a copy), as its view said. */

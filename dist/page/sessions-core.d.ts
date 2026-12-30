@@ -10,6 +10,8 @@ import type { Standing } from './terminal-view.js';
  * every agent module; the page drawn from it is the module's. What differs is handed in: the module's
  * types (`SessionsTypes`), its rules for a place (`SessionsParts`) and its server (`SessionsApi`).
  */
+/** Keep the ordinary blank terminal when empty, but never select another saved session after Delete. */
+export declare function afterDetach(step: OpenStep, detached: boolean): OpenStep | null;
 /** Whether two reads of a place's list say the same: then the one already held is kept, and nothing is drawn again. */
 export declare function sameListing(a: unknown, b: unknown): boolean;
 /** Whether the activity list said again is the one already held: then nothing is drawn again for it. */

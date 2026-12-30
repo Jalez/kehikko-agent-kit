@@ -146,7 +146,7 @@ export interface SessionsPageParts<M extends PageTypes, I = unknown, N = never> 
     reviewOthers?: boolean
     ids: HeaderIds
     toggles: readonly PageToggle[]
-    items(at: { optionAction?: (row: ConversationRow) => RowControls; rows: readonly PageRow[]; own: string | null | undefined; viewing: string | null; viewingLabel: string; viewingElsewhere: boolean; now: number }): readonly unknown[]
+    items(at: { choosing?: boolean; optionAction?: (row: ConversationRow) => RowControls; rows: readonly PageRow[]; own: string | null | undefined; viewing: string | null; viewingLabel: string; viewingElsewhere: boolean; now: number }): readonly unknown[]
   }
   /** Which session an activity item is about. */
   itemSession(id: string): string | null
