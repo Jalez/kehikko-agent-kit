@@ -780,7 +780,7 @@ interface Local<P extends RecordOfSessions, R extends Session> extends Services<
   reserveSwitched?: boolean
   switching?(run: R): void
   removeKit(plugin: R['plugin']): void
-  follow(project: string, id: string, top: string, known: { label?: string; lastActive?: number }): Written
+  follow(project: string, id: string, top: string, known: { label?: string; lastActive?: number; provenAlias?: true }): Written
 }
 
 /** Sessions resumed in a local terminal. Delivery rechecks both placement and ownership at send time. */
@@ -914,7 +914,7 @@ export abstract class LocalRuns<Run extends Session, Places extends RecordOfSess
     }
     if (top.id === id) return top
     const known = (await this.program.sessions(projectPath, [top.id])).find((one) => one.id === top.id)
-    const moved = this.services.follow(projectPath, id, top.id, { label: known?.label, lastActive: known?.lastActive })
+    const moved = this.services.follow(projectPath, id, top.id, { label: known?.label, lastActive: known?.lastActive, provenAlias: true })
     if (!moved.ok) return { code: CLOSED.refused, why: moved.error }
     this.log(
       `${this.policy.prefix}: ${id} is a sub-agent's conversation — opened as the one that spawned it, ${top.id}, which the record now names in its place`,

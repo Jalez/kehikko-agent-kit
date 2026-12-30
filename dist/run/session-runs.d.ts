@@ -508,6 +508,7 @@ interface Local<P extends RecordOfSessions, R extends Session> extends Services<
     follow(project: string, id: string, top: string, known: {
         label?: string;
         lastActive?: number;
+        provenAlias?: true;
     }): Written;
 }
 /** Sessions resumed in a local terminal. Delivery rechecks both placement and ownership at send time. */

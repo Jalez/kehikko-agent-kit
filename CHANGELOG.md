@@ -7,6 +7,12 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.40.3 — 2026-12-30
+
+Kind: fix
+
+Resume a selected conversation under its new ID even when other conversations are attached to the same space. The other attachments stay in place and the resume does not choose an owner. Verified resumes can require the original space and refuse an unrelated attached destination. A promoted task stays kept when its ID changes.
+
 ## 0.40.2 — 2026-12-30
 
 Kind: fix
