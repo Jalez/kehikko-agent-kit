@@ -70,13 +70,13 @@ test('chat commands retain readiness, confirmation and clipboard guards in the R
   expect(footer.map(one => one.id)).toEqual(['resume'])
 })
 
-test('conflicts stay visible alongside live terminals and context controls appear on request, with or without a host footer', () => {
+test('conflicts and context controls appear only on request beside live terminals, with or without a host footer', () => {
   const view = { n: 1, session: 's', at: { parts: [], partNames: {} } }
   const state = spyOn(pageState, 'useSessionsPage')
   try {
     for (const drawsFooter of [false, true]) for (const open of [false, true]) {
       state.mockReturnValue({
-        view, views: [view], terminal: true, drawsFooter, manageable: true, menu: { open },
+        view, views: [view], terminal: true, drawsFooter, manageable: true, makeOwn() {}, menu: { open },
         here: { attached: ['s', 'missing'], sessions: [{ id: 's', label: 'Saved' }] },
         others: [{ id: 'b' }], readies: {}, commanded: {}, extra: {}, contextOf: () => null,
         standingNow: { at: 'live' },
@@ -89,7 +89,7 @@ test('conflicts stay visible alongside live terminals and context controls appea
       } as unknown as Parameters<typeof SessionsPage>[0]
       const html = renderToStaticMarkup(<SessionsPage {...props} />)
       expect(html).toContain('Terminal output')
-      for (const text of ['Detach conversations', 'Keep attached']) expect(html).toContain(text)
+      for (const text of ['Detach conversations', 'Keep attached']) expect(html.includes(text)).toBe(open)
       for (const text of ['Other conversations here', 'Context controls'])
         expect(html.includes(text)).toBe(open)
     }
@@ -98,36 +98,39 @@ test('conflicts stay visible alongside live terminals and context controls appea
   }
 })
 
-test('without a terminal, conflicts and missing local transcripts expose recovery outside the menu', () => {
+test('without a terminal, conflicts and missing local transcripts expose recovery only in the menu', () => {
   const state = spyOn(pageState, 'useSessionsPage')
   try {
-    for (const attached of [['s', 'missing'], ['missing'], ['s']]) {
+    for (const prompt of [null, 'Confirm change']) for (const open of [false, true]) for (const attached of [['s', 'missing'], ['missing'], ['s']]) {
       state.mockReturnValue({
-        view: null, views: [], manageable: true, menu: { open: false },
+        open: () => {}, view: null, views: [], manageable: true, makeOwn() {}, menu: { open },
         here: { attached, sessions: [{ id: 's', label: 'Saved' }] },
-        others: [], extra: {}, prompt: attached.includes('missing') ? 'Confirm change' : null,
+        others: [], extra: {}, prompt,
       } as unknown as ReturnType<typeof pageState.useSessionsPage>)
       const props = {
         at: {}, hosted: {}, api: { assign() {} },
         parts: { header: {}, words: {}, placeId: () => 'here', components: { Button: () => null } },
       } as unknown as Parameters<typeof SessionsPage>[0]
       const html = renderToStaticMarkup(<SessionsPage {...props} />)
-      expect(html.includes('Keep attached')).toBe(attached.length > 1)
-      expect(html.includes('unavailable here')).toBe(attached.includes('missing'))
-      expect(html.includes('Confirm change')).toBe(attached.includes('missing'))
+      expect(html.includes('Confirm change')).toBe(open && Boolean(prompt))
+      expect(html.includes('Detach conversations')).toBe(open && !prompt)
+      expect(html.includes('Keep attached')).toBe(open && !prompt && attached.length > 1)
+      expect(html.includes('unavailable here')).toBe(open && attached.includes('missing'))
+      expect(html.includes('Resume')).toBe(open && !prompt && attached.length === 1 && attached[0] === 's')
+      expect(html.includes('Open Manage conversations')).toBe(!open)
     }
   } finally {
     state.mockRestore()
   }
 })
 
-test('closed terminals show recovery without granting assignment or hiding stale selections', () => {
+test('closed terminals gate recovery without granting assignment or hiding stale selections', () => {
   const state = spyOn(pageState, 'useSessionsPage')
   try {
-    for (const conflict of [true, false]) {
+    for (const open of [false, true]) for (const conflict of [true, false]) {
       const view = { n: 1, session: null, at: { parts: [], partNames: {} } }
       state.mockReturnValue({
-        view, views: [view], terminal: true, drawsFooter: true, manageable: true, menu: { open: false },
+        view, views: [view], terminal: true, drawsFooter: true, manageable: true, makeOwn() {}, menu: { open },
         here: { attached: conflict ? ['a', 'b'] : [], sessions: [] },
         recovery: { stale: conflict ? null : { id: 'old', clear() {} } },
         others: [], extra: {}, ended: { at: 'closed' }, standingNow: { at: 'closed' },
@@ -139,7 +142,8 @@ test('closed terminals show recovery without granting assignment or hiding stale
         } },
       } as unknown as Parameters<typeof SessionsPage>[0]
       const html = renderToStaticMarkup(<SessionsPage {...props} />)
-      expect(html).toContain(conflict ? 'Multiple conversations are attached' : 'Clear saved selection')
+      expect(html).toContain('Closed')
+      expect(html.includes(conflict ? 'Multiple conversations are attached' : 'Clear saved selection')).toBe(open)
       expect(html).not.toContain('Keep attached')
     }
   } finally {

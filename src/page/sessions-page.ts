@@ -1,5 +1,5 @@
 import { needsAttachmentChoice } from './sessions-core.js'
-import { AttachmentChoices, DetachRows, OthersHere } from './others-here.js'
+import { DetachRows, OthersHere } from './others-here.js'
 import { createElement as h } from 'react'
 import { NOT_COVERED } from 'kehikot-module-protocol/client'
 
@@ -41,33 +41,35 @@ export function SessionsPage<M extends PageTypes, I = unknown>(props: SessionsPa
        screen stays there when this module's server stops, and the words go in the strip below. */
     cover && cover !== 'waiting' && !(view || installing) && h(Cover, { state: cover, name, onRetry: parts.knock }),
     toldOpen && toldOpen.session === (view?.session ?? null) && h(ToldPanel, { told: toldOpen.told, error: toldOpen.error, onClose: () => setToldOpen(null), Button }),
-    !cover && at && refusal && !view && h('div', { className: 'relative min-h-0 flex-1 overflow-auto' },
+    !cover && at && refusal && !view && !recovering && !menu.open && h('div', { className: 'relative min-h-0 flex-1 overflow-auto' },
       trying ? h(Cover, { state: 'loading', name, detail: refusal }, parts.trying) : h(Cover, { state: 'refused', name, detail: refusal, onRetry: tryAgain })),
     !drawsFooter && farewellHere && farewell && h(DisconnectedRow, { Button, said: words.disconnected(farewell.title), onDismiss: () => setFarewell(null) }),
     !hosted && manageable && !menu.open && h('button', { type: 'button', className: 'relative z-20', onClick: menu.toggle }, menu.item.label),
-    manageable && (menu.open || recovering) && h('div', {
+    manageable && !menu.open && !view && !wanting && !stuck && (recovering || !refusal) &&
+      h('p', { role: 'status', className: 'p-2 text-sm' }, 'Open Manage conversations in the header to choose a conversation.'),
+    manageable && menu.open && h('div', {
       role: 'region', 'aria-label': 'Manage conversations', className: 'relative z-20 max-h-[50%] overflow-auto bg-background',
     },
-      menu.open && h('button', { type: 'button', autoFocus: true, onClick: menu.close }, 'Close conversation controls'),
-      !cover && at && prompt,
-      choose && h('p', { role: 'status' }, 'No conversation is attached. Choose a conversation from the header or start a new one.'),
-      conflict && !api.assign && h('p', { role: 'status' }, 'Multiple conversations are attached. Detach the ones you no longer want here to leave one attached.'),
-      !cover && at && here && api.assign && h(AttachmentChoices, { listing: here, keep: makeOwn, requestKeep: makeOwn }),
-      !cover && at && here && h(DetachRows, { key: `detach:${parts.placeId(at)}`, listing: here, Button, detach, recovery, requestDetach }),
-      !recovering && unconnected && h(NoConversationBar, { words: words.bar, Button, started: startedHere }),
-      menu.open && at && others.length > 0 && h(OthersHere, { key: parts.placeId(at), others, Button, ask: askDelete, onOpen: parts.header.reviewOthers ? session => open(session) : undefined }),
-      menu.open && terminal && view &&
-        view.session &&
-        !ended &&
-        standingNow?.at === 'live' &&
-        h(c.ContextLine, {
-          key: `${view.n}:${view.session}`,
-          context: contextOf(view.session),
-          ready: Object.hasOwn(readies, view.n) ? (readies[view.n] ?? null) : words.notReady,
-          answer: commanded[view.n] ?? null,
-          onCommand: (which) => commands.current?.(which) ?? false,
-          ...extra.line,
-        }),
+      h('button', { type: 'button', autoFocus: !prompt, onClick: menu.close }, 'Close conversation controls'),
+      prompt ?? h('div', null,
+        choose && h('p', { role: 'status' }, 'No conversation is attached. Choose a conversation from the header or start a new one.'),
+        conflict && !api.assign && h('p', { role: 'status' }, 'Multiple conversations are attached. Detach the ones you no longer want here to leave one attached.'),
+        !cover && at && here && h(DetachRows, { key: `detach:${parts.placeId(at)}`, listing: here, Button, detach, recovery, requestDetach, requestKeep: api.assign ? makeOwn : undefined, resume: !view || ended ? open : undefined }),
+        !recovering && unconnected && h(NoConversationBar, { words: words.bar, Button, started: startedHere }),
+        at && others.length > 0 && h(OthersHere, { key: parts.placeId(at), others, Button, ask: askDelete, onOpen: parts.header.reviewOthers ? session => open(session) : undefined }),
+        terminal && view &&
+          view.session &&
+          !ended &&
+          standingNow?.at === 'live' &&
+          h(c.ContextLine, {
+            key: `${view.n}:${view.session}`,
+            context: contextOf(view.session),
+            ready: Object.hasOwn(readies, view.n) ? (readies[view.n] ?? null) : words.notReady,
+            answer: commanded[view.n] ?? null,
+            onCommand: (which) => commands.current?.(which) ?? false,
+            ...extra.line,
+          }),
+      ),
     ),
     wanting &&
       here &&

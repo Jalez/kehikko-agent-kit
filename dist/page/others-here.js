@@ -70,7 +70,7 @@ export function detachmentFor(at, detach, detached) {
     };
 }
 /** Even an attachment with no local row must be removable without opening a terminal. */
-export function DetachRows({ listing, Button, detach, recovery, requestDetach, place }) {
+export function DetachRows({ listing, Button, detach, recovery, requestDetach, requestKeep, resume, place }) {
     const attached = listing.attached ?? (listing.own ? [listing.own] : []);
     const rows = new Map(listing.sessions.map(one => [one.id, one]));
     const ids = [...new Set([...attached, ...rows.keys()])].filter(id => {
@@ -85,7 +85,8 @@ export function DetachRows({ listing, Button, detach, recovery, requestDetach, p
         return null;
     return h('div', { role: 'group', 'aria-label': 'Detach conversations', className: 'max-h-[40%] shrink-0 overflow-auto border-b p-2 text-xs' }, stale && h('div', null, 'This browser remembers ', stale.id, ', which is no longer listed here. ', button(Button, { title: 'Clear the saved selection and keep history', onClick: stale.clear, data: 'data-clear-selection' }, 'Clear saved selection')), ids.length > 0 && h('p', null, 'Detach from this space and keep the conversation history.'), local.prompt, ...ids.map(id => {
         const row = rows.get(id);
-        return h('div', { key: id, className: 'flex items-center gap-2' }, h('span', { className: 'min-w-0 flex-1 break-all' }, row?.label, ' ', id, !row || row.missing ? ' (unavailable here)' : ''), button(Button, { title: `Detach ${id} and keep history`, onClick: () => requestDetach ? requestDetach(id) : local.ask('Detach', id), data: 'data-detach' }, 'Detach'));
+        const usable = row && !row.missing && !row.task && attached.includes(id);
+        return h('div', { key: id, className: 'flex items-center gap-2' }, h('span', { className: 'min-w-0 flex-1 break-all' }, row?.task && 'Task · ', row?.label, ' ', id, !row || row.missing ? ' (unavailable here)' : ''), usable && attached.length > 1 && requestKeep && h('button', { type: 'button', onClick: () => requestKeep(id) }, 'Keep attached'), usable && attached.length === 1 && resume && h('button', { type: 'button', onClick: () => resume(id) }, 'Resume'), button(Button, { title: `Detach ${id} and keep history`, onClick: () => requestDetach ? requestDetach(id) : local.ask('Detach', id), data: 'data-detach' }, 'Detach'));
     }));
 }
 export function AttachmentChoices({ listing, keep, place, requestKeep }) {

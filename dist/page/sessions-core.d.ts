@@ -217,6 +217,8 @@ export declare function useSessionsCore<M extends SessionsTypes, I = unknown, N 
         id: string;
         value: M["listing"];
     } | null>>;
+    markDetached: () => void;
+    awaitingChoice: boolean;
     recovery: {
         live: string | null;
         stale: {

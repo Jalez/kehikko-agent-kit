@@ -146,7 +146,9 @@ interface DetachListing {
 }
 
 /** Even an attachment with no local row must be removable without opening a terminal. */
-export function DetachRows({ listing, Button, detach, recovery, requestDetach, place }: {
+export function DetachRows({ listing, Button, detach, recovery, requestDetach, requestKeep, resume, place }: {
+  requestKeep?: (id: string) => void
+  resume?: (id: string) => void
   listing: DetachListing
   requestDetach?: (id: string) => void
   place?: string
@@ -171,8 +173,11 @@ export function DetachRows({ listing, Button, detach, recovery, requestDetach, p
     local.prompt,
     ...ids.map(id => {
       const row = rows.get(id)
+      const usable = row && !row.missing && !row.task && attached.includes(id)
       return h('div', { key: id, className: 'flex items-center gap-2' },
-        h('span', { className: 'min-w-0 flex-1 break-all' }, row?.label, ' ', id, !row || row.missing ? ' (unavailable here)' : ''),
+        h('span', { className: 'min-w-0 flex-1 break-all' }, row?.task && 'Task · ', row?.label, ' ', id, !row || row.missing ? ' (unavailable here)' : ''),
+        usable && attached.length > 1 && requestKeep && h('button', { type: 'button', onClick: () => requestKeep(id) }, 'Keep attached'),
+        usable && attached.length === 1 && resume && h('button', { type: 'button', onClick: () => resume(id) }, 'Resume'),
         button(Button, { title: `Detach ${id} and keep history`, onClick: () => requestDetach ? requestDetach(id) : local.ask('Detach', id), data: 'data-detach' }, 'Detach'))
     }))
 }

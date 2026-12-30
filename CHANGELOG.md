@@ -7,6 +7,12 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.40.2 — 2026-12-30
+
+Kind: fix
+
+Open Manage conversations from the header to recover missing history or resolve conflicts. Each row offers its own actions. Detaching from an empty view leaves the remaining conversation for you to resume.
+
 ## 0.40.1 — 2026-12-30
 
 Kind: fix

@@ -66,3 +66,20 @@ test('conflict identifies current and own without selecting it or offering unava
   expect(html.match(/disabled=/g)).toHaveLength(2)
   expect(html.match(/Keep attached/g)).toHaveLength(1)
 })
+
+test('three identical labels give one detach per ID and Keep only for usable personal history', () => {
+  const attached = ['first', 'second', 'third']
+  for (const allTasks of [true, false]) {
+    const html = renderToStaticMarkup(h(DetachRows, {
+      listing: { attached, sessions: attached.map((id, i) => ({
+        id, label: 'Same project', task: allTasks || i === 0, missing: i === 2,
+      })) },
+      Button: ({ title, children }) => h('button', { title }, children),
+      detach: async () => {}, requestDetach() {}, requestKeep() {}, resume() {},
+    }))
+    for (const id of attached) expect(html.split('Detach ' + id + ' and keep history')).toHaveLength(2)
+    expect(html.match(/Keep attached/g) ?? []).toHaveLength(allTasks ? 0 : 1)
+    expect(html).not.toContain('Resume')
+    expect(html).not.toContain('Choose one conversation')
+  }
+})
