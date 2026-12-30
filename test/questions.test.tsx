@@ -96,3 +96,26 @@ test('recovery and context controls appear only on request, with or without a ho
     state.mockRestore()
   }
 })
+
+test('without a terminal, conflicts and missing local transcripts expose recovery outside the menu', () => {
+  const state = spyOn(pageState, 'useSessionsPage')
+  try {
+    for (const attached of [['s', 'missing'], ['missing'], ['s']]) {
+      state.mockReturnValue({
+        view: null, views: [], manageable: true, menu: { open: false },
+        here: { attached, sessions: [{ id: 's', label: 'Saved' }] },
+        others: [], extra: {}, prompt: 'Confirm change',
+      } as unknown as ReturnType<typeof pageState.useSessionsPage>)
+      const props = {
+        at: {}, hosted: {}, api: { assign() {} },
+        parts: { header: {}, words: {}, placeId: () => 'here', components: { Button: () => null } },
+      } as unknown as Parameters<typeof SessionsPage>[0]
+      const html = renderToStaticMarkup(<SessionsPage {...props} />)
+      expect(html.includes('Keep attached')).toBe(attached.length > 1)
+      expect(html.includes('unavailable here')).toBe(attached.includes('missing'))
+      expect(html.includes('Confirm change')).toBe(attached.includes('missing'))
+    }
+  } finally {
+    state.mockRestore()
+  }
+})

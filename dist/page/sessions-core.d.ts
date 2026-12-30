@@ -31,10 +31,13 @@ export interface CorePlace {
 }
 /** One row of a place's list, as far as the page lays what was said since over it. */
 export interface CoreRow {
+    missing?: boolean;
     id: string;
     running?: boolean;
     label?: string;
 }
+/** A missing local transcript and competing attachments both need a person's choice. */
+export declare function needsAttachmentChoice(listing: SessionsTypes['listing'] | null): boolean;
 /** The module's own types, which the core carries through without reading further. */
 export interface SessionsTypes {
     place: CorePlace;

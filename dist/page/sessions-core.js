@@ -22,6 +22,11 @@ export function sameItems(a, b) {
 export function holdsActivity(answers) {
     return Array.isArray(answers) && answers.includes('activity.set');
 }
+/** A missing local transcript and competing attachments both need a person's choice. */
+export function needsAttachmentChoice(listing) {
+    const ids = listing?.attached;
+    return Boolean(ids?.length && (ids.length > 1 || !listing?.sessions.some(row => row.id === ids[0] && !row.missing)));
+}
 /** The state core of the Sessions page: everything the module's page draws, and what changes it. */
 export function useSessionsCore(input, parts) {
     const { at, api, settleMs, hosted, canvasEpic, containers, show, goTo } = input;
@@ -243,10 +248,22 @@ export function useSessionsCore(input, parts) {
         setTrying(true);
         setAgain((n) => n + 1);
     };
+    // A refused New has no session to resume. Let the refreshed listing show
+    // recovery instead of keeping a closed terminal above the choice.
+    const closed = view && standings[view.n]?.at === 'closed';
+    const needsChoice = needsAttachmentChoice(here);
+    useEffect(() => {
+        if (view && closed && needsChoice)
+            drop(view.n);
+    }, [view?.n, closed, needsChoice]);
     /** Put a session on screen for this place: null is a new one. `copy` is a person's answer to "it is open elsewhere". */
     const open = (session, copy = false, chosen = false) => {
         if (!at || id === null)
             return;
+        if (needsChoice) {
+            setAgain(n => n + 1);
+            return;
+        }
         setDetachedAt(null);
         setBlocked(null);
         const was = views.find((one) => one.n === shownBy[id]);
@@ -405,6 +422,10 @@ export function useSessionsCore(input, parts) {
             setListing(null);
             setAgain((n) => n + 1);
             return;
+        }
+        // Close reasons may be truncated by the socket. Recheck membership on close.
+        if (next.at === 'closed' && placeId(one.at) === id) {
+            setAgain(n => n + 1);
         }
         setStandings((all) => ({ ...all, [one.n]: next }));
     };

@@ -47,9 +47,16 @@ export interface CorePlace {
 
 /** One row of a place's list, as far as the page lays what was said since over it. */
 export interface CoreRow {
+  missing?: boolean
   id: string
   running?: boolean
   label?: string
+}
+
+/** A missing local transcript and competing attachments both need a person's choice. */
+export function needsAttachmentChoice(listing: SessionsTypes['listing'] | null) {
+  const ids = listing?.attached
+  return Boolean(ids?.length && (ids.length > 1 || !listing?.sessions.some(row => row.id === ids[0] && !row.missing)))
 }
 
 /** The module's own types, which the core carries through without reading further. */
@@ -395,9 +402,21 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
     setAgain((n) => n + 1)
   }
 
+  // A refused New has no session to resume. Let the refreshed listing show
+  // recovery instead of keeping a closed terminal above the choice.
+  const closed = view && standings[view.n]?.at === 'closed'
+  const needsChoice = needsAttachmentChoice(here)
+  useEffect(() => {
+    if (view && closed && needsChoice) drop(view.n)
+  }, [view?.n, closed, needsChoice])
+
   /** Put a session on screen for this place: null is a new one. `copy` is a person's answer to "it is open elsewhere". */
   const open = (session: string | null, copy = false, chosen = false) => {
     if (!at || id === null) return
+    if (needsChoice) {
+      setAgain(n => n + 1)
+      return
+    }
     setDetachedAt(null)
     setBlocked(null)
     const was = views.find((one) => one.n === shownBy[id])
@@ -545,6 +564,10 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
       setListing(null)
       setAgain((n) => n + 1)
       return
+    }
+    // Close reasons may be truncated by the socket. Recheck membership on close.
+    if (next.at === 'closed' && placeId(one.at) === id) {
+      setAgain(n => n + 1)
     }
     setStandings((all) => ({ ...all, [one.n]: next }))
   }
