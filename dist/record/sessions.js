@@ -1,7 +1,7 @@
 import { letGoOf } from './places.js';
 import { isKehikkoKey, placeKeys } from '../page/place.js';
 import { closeDecision, pendingDecisions, readDecisions } from '../run/decisions.js';
-import { ambiguousHome, AttachmentConflict, assertAvailable, attachedIds, belonging, isDetached } from './belong.js';
+import { ambiguousHome, AttachmentConflict, attachedIds, belonging, isDetached } from './belong.js';
 import { listedAt } from './reads.js';
 import { restartOf } from './restart.js';
 import { besideOf, PLACE_TOKEN } from './model.js';
@@ -70,8 +70,9 @@ export function sessionRecords(module, storage, policy = {}) {
             const target = homeOf(places, to);
             if (target && source !== target)
                 throw new AttachmentConflict();
-            if (source)
-                assertAvailable(places, source, from);
+            /* Following replaces the selected id in place. Only a competing start blocks it here. */
+            if (source && places.starting?.[source])
+                throw new AttachmentConflict();
             let moved = false;
             for (const entry of Object.values(places.places)) {
                 if (!entry.sessions.includes(from))

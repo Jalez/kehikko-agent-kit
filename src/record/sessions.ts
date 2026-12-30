@@ -2,7 +2,7 @@ import { letGoOf } from './places.js'
 import { isKehikkoKey, placeKeys, type Place, type SpaceStep } from '../page/place.js'
 import type { NamedPlace } from '../run/place.js'
 import { closeDecision, pendingDecisions, readDecisions } from '../run/decisions.js'
-import { ambiguousHome, AttachmentConflict, assertAvailable, attachedIds, belonging, isDetached, type AssignOptions, type BornAbout } from './belong.js'
+import { ambiguousHome, AttachmentConflict, attachedIds, belonging, isDetached, type AssignOptions, type BornAbout } from './belong.js'
 import { listedAt } from './reads.js'
 import { restartOf } from './restart.js'
 import { besideOf, PLACE_TOKEN, type CutKind, type Places as ProjectRecord, type SessionEntry as Session, type Result } from './model.js'
@@ -100,7 +100,8 @@ export function sessionRecords<K extends CutKind>(module: string, storage: Stora
       const source = homeOf(places, from)
       const target = homeOf(places, to)
       if (target && source !== target) throw new AttachmentConflict()
-      if (source) assertAvailable(places, source, from)
+      /* Following replaces the selected id in place. Only a competing start blocks it here. */
+      if (source && places.starting?.[source]) throw new AttachmentConflict()
       let moved = false
       for (const entry of Object.values(places.places)) {
         if (!entry.sessions.includes(from)) continue
