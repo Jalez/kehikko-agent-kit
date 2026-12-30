@@ -10,7 +10,7 @@ import { recordModel } from '../src/record/model.ts'
 import { sessionRecords } from '../src/record/sessions.ts'
 import { sessionDoors } from '../src/serve/session-doors.ts'
 
-for (const module of ['kehikot.codex', 'kehikot.claude', 'kehikot.opencode', 'kehikot.antigravity']) for (const target of ['active', 'inactive']) {
+for (const module of ['kehikot.codex', 'kehikot.claude', 'kehikot.opencode', 'kehikot.vibe', 'kehikot.antigravity']) for (const target of ['active', 'inactive']) {
   test(module + ' confirmed menu removal of ' + target, async () => {
     const { placeKey, readPlaceKey } = placeKeys(module)
     const key = placeKey({ epic: null, parts: [], kehikko: null })
@@ -86,6 +86,9 @@ for (const module of ['kehikot.codex', 'kehikot.claude', 'kehikot.opencode', 'ke
       await expect(detach(target)).rejects.toThrow()
       expect([recorded, refreshed]).toEqual([1, 2])
       // A missing local transcript still has a recorded attachment.
+      const missing = { attached: [other], sessions: [{ id: other, missing: true, lastActive: null }] }
+      expect(needsAttachmentChoice(missing)).toBe(true)
+      expect(record.sessionsAt(value, key)).toEqual(missing.attached)
       await detach(other)
       expect([recorded, refreshed]).toEqual([2, 3])
       expect(record.sessionsAt(value, key)).toEqual([])
