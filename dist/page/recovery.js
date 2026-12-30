@@ -1,4 +1,9 @@
 import { createElement as h, useState } from 'react';
+// A feed refresh may reorder rows without changing what the person confirmed.
+export function recoveryScope(place, listing) {
+    return JSON.stringify([place, listing?.attached?.slice().sort(), listing?.own,
+        listing?.sessions.map(row => JSON.stringify([row.id, row.missing, row.task])).sort()]);
+}
 /** A change of place or membership discards consent, even if the old list later returns. */
 export function useRecovery(scope, attached, apply) {
     const [request, set] = useState(null);

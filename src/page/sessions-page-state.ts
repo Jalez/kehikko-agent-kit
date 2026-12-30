@@ -1,4 +1,4 @@
-import { useRecovery } from './recovery.js'
+import { recoveryScope, useRecovery } from './recovery.js'
 import { WORKING_ELSEWHERE, workingItem, workingPress } from './working-elsewhere.js'
 import { optionDetail } from './conversations.js'
 import { deletionFor, detachmentFor, useConversationActions, useConversationMenu } from './others-here.js'
@@ -36,7 +36,7 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
     if (!size.tile) setInPlace(false)
   }, [size.tile])
   const {
-    views, standings, labels, states, setListing, recovery, refusal, blocked, setBlocked, hows, moves, dismissed, setDismissed, notMoved,
+    views, standings, labels, states, setListing, markDetached, awaitingChoice, recovery, refusal, blocked, setBlocked, hows, moves, dismissed, setDismissed, notMoved,
     setNotMoved, log, setLog, installing, setInstalling, setAgain, contexts, readies, commanded, commands, typer, doings,
     refolded, setRefolded, trying, count, id, here, view, drop, tryAgain, open, copyHere, stood, said,
   } = useSessionsCore<M, I, never>({ at, api, settleMs, hosted, canvasEpic, containers, show, goTo }, extra.onSaid ? { ...parts, onSaid: extra.onSaid } : parts)
@@ -55,7 +55,7 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
   const wanting = Boolean(at && here && !installing && !view && step?.do === 'install')
 
   /* Drawn without a terminal (protocol 2.70.0): what is on screen is words, not a session to wait for. */
-  const wordsOnly = Boolean((cover && cover !== 'waiting' && !(view || installing)) || (!cover && at && !view && (refusal || needsAttachmentChoice(here))) || wanting || questioning || leftAlone)
+  const wordsOnly = Boolean((cover && cover !== 'waiting' && !(view || installing)) || (!cover && at && !view && (refusal || awaitingChoice || needsAttachmentChoice(here))) || wanting || questioning || leftAlone)
   useEffect(() => {
     if (wordsOnly) onDrawn?.()
   }, [wordsOnly, onDrawn])
@@ -243,8 +243,8 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
   const askDelete = deletionFor(at, api.deleteOther?.bind(api), () => setAgain(n => n + 1))
   // The press may finish after a switch. Match the removed row against the view
   // shown at completion, including a row that was in the background when pressed.
-  const current = useRef({ id, views, drop })
-  current.current = { id, views, drop }
+  const current = useRef({ id, views, drop, markDetached, view })
+  current.current = { id, views, drop, markDetached, view }
   const detach = detachmentFor(at, api.detach.bind(api), session => {
     if (!at || id === null) return
     const remembered = parts.remembered.at(parts.projectOf(at))
@@ -253,6 +253,7 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
     const removed = now.views.find(one => one.session === session && parts.placeId(one.at) === id)
     if (removed) now.drop(removed.n)
     if (now.id !== id) return
+    if (!now.view) now.markDetached()
     if (removed) {
       setFarewell({ place: id, title: worded.find(one => one.id === session)?.label || label })
     }
@@ -260,8 +261,7 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
     setListing(was => was?.id === id ? null : was)
     setAgain(n => n + 1)
   })
-  const scope = JSON.stringify([at?.projectPath, at?.key, id, cover, view?.session, here?.attached, here?.own,
-    here?.sessions.map(one => [one.id, one.missing, one.task])])
+  const scope = recoveryScope([at?.projectPath, at?.key, id, cover, view?.n, view?.session], here)
   const manageable = Boolean(at && here && !cover && !installing)
   const menu = useConversationMenu(scope, manageable)
   const actions = useConversationActions({ at: manageable ? at : null, rows: worded, api, detach, refresh: () => setAgain(n => n + 1) })

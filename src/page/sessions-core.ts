@@ -682,6 +682,7 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
 
   return {
     views, setViews, shownBy, standings, labels, states, listing, setListing,
+    markDetached: () => setDetachedAt(id), awaitingChoice: detachedAt === id && !restore,
     recovery, refusal: refusal ?? (restore?.do === 'unavailable' ? restore.why : null), blocked, setBlocked, hows, moves, dismissed, setDismissed,
     notMoved, setNotMoved, log, setLog, installing, setInstalling, setAgain, contexts, readies, commanded, commands, typer, doings,
     refolded, setRefolded, trying, count, id, read, here, view, drop: (n: number) => {

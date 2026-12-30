@@ -1,3 +1,4 @@
+import { recoveryScope } from '../src/page/recovery.js'
 import { expect, test } from 'bun:test'
 import { createElement as h, type ComponentProps } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -65,4 +66,32 @@ test('conflict identifies current and own without selecting it or offering unava
   expect(html).toContain('All histories will be kept')
   expect(html.match(/disabled=/g)).toHaveLength(2)
   expect(html.match(/Keep attached/g)).toHaveLength(1)
+})
+
+test('three identical labels give one detach per ID and Keep only for usable personal history', () => {
+  const attached = ['first', 'second', 'third']
+  for (const allTasks of [true, false]) {
+    const html = renderToStaticMarkup(h(DetachRows, {
+      listing: { attached, sessions: attached.map((id, i) => ({
+        id, label: 'Same project', task: allTasks || i === 0, missing: i === 2,
+      })) },
+      Button: ({ title, children }) => h('button', { title }, children),
+      detach: async () => {}, requestDetach() {}, requestKeep() {}, resume() {},
+    }))
+    for (const id of attached) expect(html.split('Detach ' + id + ' and keep history')).toHaveLength(2)
+    expect(html.match(/Keep attached/g) ?? []).toHaveLength(allTasks ? 0 : 1)
+    expect(html).not.toContain('Resume')
+    expect(html).not.toContain('Choose one conversation')
+  }
+})
+
+test('reordering preserves confirmation while changes to its target invalidate it', () => {
+  const sessions = [{ id: 'a' }, { id: 'b' }]
+  const listing = { sessions, attached: ['a', 'b'] }
+  const scope = recoveryScope('here', listing)
+  expect(recoveryScope('here', { sessions: sessions.slice().reverse(), attached: ['b', 'a'] })).toBe(scope)
+  expect(recoveryScope('away', listing)).not.toBe(scope)
+  expect(recoveryScope('here', { ...listing, attached: ['a'] })).not.toBe(scope)
+  for (const row of [{ id: 'c' }, { id: 'b', missing: true }, { id: 'b', task: true }])
+    expect(recoveryScope('here', { ...listing, sessions: [{ id: 'a' }, row] })).not.toBe(scope)
 })

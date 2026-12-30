@@ -10,19 +10,22 @@ import { recordModel } from '../src/record/model.ts'
 import { sessionRecords } from '../src/record/sessions.ts'
 import { sessionDoors } from '../src/serve/session-doors.ts'
 
-for (const module of ['kehikot.codex', 'kehikot.claude']) for (const target of ['active', 'inactive']) {
+for (const module of ['kehikot.codex', 'kehikot.claude', 'kehikot.opencode', 'kehikot.vibe', 'kehikot.antigravity']) for (const target of ['active', 'inactive']) {
   test(module + ' confirmed menu removal of ' + target, async () => {
     const { placeKey, readPlaceKey } = placeKeys(module)
     const key = placeKey({ epic: null, parts: [], kehikko: null })
     const at = { projectPath: '/synthetic', key }
-    const rows = ['active', 'inactive'].map(id => ({ id, label: id, running: id === 'active', lastActive: null }))
+    const rows = ['active', 'inactive'].map(id => ({ id, label: 'Same project', running: id === 'active', lastActive: null }))
     const value = recordModel(module, { kinds: ['ended'] }).tidy({
       places: { [key]: { sessions: rows.map(r => r.id), current: 'active', own: 'active' } },
       sessions: { active: { home: key, label: 'active' }, inactive: { home: key, label: 'inactive' } },
     })
     const record = sessionRecords(module, {
       readPlaces: () => ({ ok: true, value }),
-      change(_, edit) { edit(value); return { ok: true, value } },
+      change(_, edit) {
+        try { edit(value); return { ok: true, value } }
+        catch (error) { return { ok: false, error: String(error) } }
+      },
     }, { durableViews: true, retireIds: true, disconnectByListing: module === 'kehikot.codex', explicitHomeOnly: module === 'kehikot.claude' })
     let busy = true
     let recorded = 0
@@ -75,6 +78,21 @@ for (const module of ['kehikot.codex', 'kehikot.claude']) for (const target of [
       expect(value.sessions[target]?.label).toBe(target)
       expect(await confirm()).toContain('Refresh')
       expect(recorded).toBe(1)
+      // A late terminal report cannot put the removed conversation back.
+      record.attach(at.projectPath, { epic: null, parts: [], kehikko: null }, target)
+      const other = target === 'active' ? 'inactive' : 'active'
+      expect(record.sessionsAt(value, key)).toEqual([other])
+      const detach = detachmentFor(at, api.detach, refresh)
+      await expect(detach(target)).rejects.toThrow()
+      expect([recorded, refreshed]).toEqual([1, 2])
+      // A missing local transcript still has a recorded attachment.
+      const missing = { attached: [other], sessions: [{ id: other, missing: true, lastActive: null }] }
+      expect(needsAttachmentChoice(missing)).toBe(true)
+      expect(record.sessionsAt(value, key)).toEqual(missing.attached)
+      await detach(other)
+      expect([recorded, refreshed]).toEqual([2, 3])
+      expect(record.sessionsAt(value, key)).toEqual([])
+      expect(value.sessions[other]?.detached).toBeTruthy()
     } finally {
       globalThis.fetch = original
       if (host === undefined) delete process.env.KEHIKOT_HOST

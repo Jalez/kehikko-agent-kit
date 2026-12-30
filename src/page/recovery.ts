@@ -1,5 +1,15 @@
 import { createElement as h, useState } from 'react'
 
+// A feed refresh may reorder rows without changing what the person confirmed.
+export function recoveryScope(place: unknown, listing?: {
+  attached?: readonly string[]
+  own?: string | null
+  sessions: readonly { id: string; missing?: boolean; task?: boolean }[]
+} | null) {
+  return JSON.stringify([place, listing?.attached?.slice().sort(), listing?.own,
+    listing?.sessions.map(row => JSON.stringify([row.id, row.missing, row.task])).sort()])
+}
+
 type Action = 'Keep' | 'Detach'
 type Request = { action: Action; id: string; scope: string; pending?: boolean; failure?: string }
 

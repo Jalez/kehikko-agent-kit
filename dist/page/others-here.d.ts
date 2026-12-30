@@ -63,7 +63,9 @@ interface DetachListing {
     }[];
 }
 /** Even an attachment with no local row must be removable without opening a terminal. */
-export declare function DetachRows({ listing, Button, detach, recovery, requestDetach, place }: {
+export declare function DetachRows({ listing, Button, detach, recovery, requestDetach, requestKeep, resume, place }: {
+    requestKeep?: (id: string) => void;
+    resume?: (id: string) => void;
     listing: DetachListing;
     requestDetach?: (id: string) => void;
     place?: string;
