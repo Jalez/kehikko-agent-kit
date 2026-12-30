@@ -12,7 +12,7 @@
         "@xterm/addon-fit": "^0.11.0",
         "@xterm/addon-search": "^0.16.0",
         "@xterm/xterm": "^6.0.0",
-        "kehikot-module-protocol": "git+https://github.com/Jalez/kehikko-protocol.git#v2.215.0",
+        "kehikot-module-protocol": "git+https://github.com/Jalez/kehikko-protocol.git#v2.219.0",
         "playwright-core": "^1.66.0",
         "react": "^19.2.8",
         "react-dom": "^19.2.8",
@@ -24,7 +24,7 @@
         "@xterm/addon-fit": "^0.11.0",
         "@xterm/addon-search": "^0.16.0",
         "@xterm/xterm": "^6.0.0",
-        "kehikot-module-protocol": ">=2.215.0 <3",
+        "kehikot-module-protocol": ">=2.219.0 <3",
         "react": "^19.0.0",
         "ws": "^8.21.3",
       },
@@ -59,7 +59,7 @@
 
     "csstype": ["csstype@3.2.4", "", {}, "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ=="],
 
-    "kehikot-module-protocol": ["kehikot-module-protocol@github:Jalez/kehikko-protocol#6fb27fb", { "peerDependencies": { "@radix-ui/react-collapsible": "^1.1.12", "@radix-ui/react-scroll-area": "^1.2.10", "@radix-ui/react-separator": "^1.1.8", "@radix-ui/react-slot": "^1.3.3", "@radix-ui/react-tooltip": "^1.2.16", "class-variance-authority": "^0.7.1", "clsx": "^2.1.1", "lucide-react": "^1.33.0", "react": "^18.0.0 || ^19.0.0", "react-dom": "^18.0.0 || ^19.0.0", "recharts": "^3.8.0", "tailwind-merge": "^3.6.0", "zod": "^3.23.8" }, "optionalPeers": ["@radix-ui/react-collapsible", "@radix-ui/react-scroll-area", "@radix-ui/react-separator", "@radix-ui/react-slot", "@radix-ui/react-tooltip", "class-variance-authority", "clsx", "lucide-react", "react", "react-dom", "recharts", "tailwind-merge"], "bin": { "kehikot-create": "./bin/create.ts", "kehikot-check-parts": "./bin/check-parts.ts", "kehikot-check-door": "./bin/check-door.ts", "kehikot-check-rows": "./bin/check-rows.ts", "kehikot-check-notes": "./bin/check-notes.ts", "kehikot-check-release-notes": "./bin/check-release-notes.ts", "kehikot-check-door-config": "./bin/check-door-config.ts", "kehikot-check-agent": "./bin/check-agent.ts", "kehikot-check-serving": "./bin/check-serving.ts", "kehikot-check-addresses": "./bin/check-addresses.ts", "kehikot-check-copies": "./bin/check-copies.ts", "kehikot-check-health": "./bin/check-health.ts", "kehikot-check-polling": "./bin/check-polling.ts", "kehikot-check-module": "./bin/check-module.ts", "kehikot-bundle": "./bin/bundle.ts" } }, "Jalez-kehikko-protocol-6fb27fb", "sha512-LhA+2AkCveT8oCyj/GvYBHJZ6iYfRjgY8ScC20k2+WK/5RvRxMtkdd1Pw0LizEsaILhzMd02N0Ow94TtPKwuSQ=="],
+    "kehikot-module-protocol": ["kehikot-module-protocol@github:Jalez/kehikko-protocol#294a660", { "peerDependencies": { "@radix-ui/react-collapsible": "^1.1.12", "@radix-ui/react-scroll-area": "^1.2.10", "@radix-ui/react-separator": "^1.1.8", "@radix-ui/react-slot": "^1.3.3", "@radix-ui/react-tooltip": "^1.2.16", "class-variance-authority": "^0.7.1", "clsx": "^2.1.1", "lucide-react": "^1.33.0", "react": "^18.0.0 || ^19.0.0", "react-dom": "^18.0.0 || ^19.0.0", "recharts": "^3.8.0", "tailwind-merge": "^3.6.0", "zod": "^3.23.8" }, "optionalPeers": ["@radix-ui/react-collapsible", "@radix-ui/react-scroll-area", "@radix-ui/react-separator", "@radix-ui/react-slot", "@radix-ui/react-tooltip", "class-variance-authority", "clsx", "lucide-react", "react", "react-dom", "recharts", "tailwind-merge"], "bin": { "kehikot-create": "./bin/create.ts", "kehikot-check-parts": "./bin/check-parts.ts", "kehikot-check-door": "./bin/check-door.ts", "kehikot-check-rows": "./bin/check-rows.ts", "kehikot-check-notes": "./bin/check-notes.ts", "kehikot-check-release-notes": "./bin/check-release-notes.ts", "kehikot-check-door-config": "./bin/check-door-config.ts", "kehikot-check-agent": "./bin/check-agent.ts", "kehikot-check-serving": "./bin/check-serving.ts", "kehikot-check-addresses": "./bin/check-addresses.ts", "kehikot-check-copies": "./bin/check-copies.ts", "kehikot-check-health": "./bin/check-health.ts", "kehikot-check-polling": "./bin/check-polling.ts", "kehikot-check-module": "./bin/check-module.ts", "kehikot-bundle": "./bin/bundle.ts" } }, "Jalez-kehikko-protocol-294a660", "sha512-d7Bad1ciSjC0Epu2BARmvHhzGyg0b9WiP2wvRGtvH+5lXD2cxnUostl+4Y79dk/J9cPHZowWwstAH5sR2oba3w=="],
 
     "playwright-core": ["playwright-core@1.66.0", "", { "bin": { "playwright-core": "cli.js" } }, "sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA=="],
 

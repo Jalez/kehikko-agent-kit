@@ -7,6 +7,12 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.40.0 — 2026-12-30
+
+Kind: breaking
+
+Requires protocol 2.219.0 or later within 2.x. Existing sessions receive shorter guidance once after upgrading. Turn reminders use the same short wording as the Stop hook. Agent pages accept the tertiary role.
+
 ## 0.39.1 — 2026-12-30
 
 Kind: fix
