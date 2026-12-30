@@ -262,7 +262,7 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
     () =>
       usable
         ? [
-            ...parts.header.items({ optionAction: actions.option, rows: worded, own: here ? here.own : undefined, viewing: view?.session ?? null, viewingLabel: label, viewingElsewhere: Boolean(how) && how?.word !== 'unchecked' && how?.word !== words.leftOut, now: Date.now() }),
+            ...parts.header.items({ choosing: !view, optionAction: actions.option, rows: worded, own: here ? here.own : undefined, viewing: view?.session ?? null, viewingLabel: label, viewingElsewhere: Boolean(how) && how?.word !== 'unchecked' && how?.word !== words.leftOut, now: Date.now() }),
             ...signal,
             ...parts.header.toggles.flatMap((one, n) => one.items(switches[n]!)),
           ]

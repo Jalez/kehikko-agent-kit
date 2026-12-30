@@ -74,3 +74,53 @@ test('a person’s one-time option proof binds module, place, action, id and nam
     expect(await verifiedOption(proof, 'test', 'edit', { ...body, ...change })).toBe(false)
   }
 })
+
+test('active Delete leaves the owner and most recent survivor for explicit selection', async () => {
+  const { afterDetach } = await import('../src/page/sessions-core.ts')
+  const { openStep } = await import('../src/page/open-step.ts')
+  const { actions, calls, press } = fixture()
+  const current = press('current')
+  expect(await actions.press(current)).toBe(true)
+  expect(calls).toEqual([['current', { pass: 'pass', token: current.token }]])
+  const listing = { sessions: rows.slice(1), program: { found: true, lacks: false } }
+  for (const place of [{ attached: ['old'], own: 'old' }, { own: null }]) {
+    const step = openStep({ ...listing, ...place })
+    expect(afterDetach(step, false)).toEqual({ do: 'open', session: 'old' })
+    expect(afterDetach(step, true)).toBeNull()
+  }
+  expect(afterDetach(openStep({ ...listing, sessions: [] }), true)).toEqual({ do: 'open', session: null })
+})
+
+test('no terminal selected offers New and surviving rows without opening either', async () => {
+  const { headerPress } = await import('../src/page/sessions-press.ts')
+  const { NOT_CONNECTED } = await import('../src/page/conversations.ts')
+  const survivors = rows.slice(1)
+  const item = viewHeader({ rows: survivors, own: 'old', viewing: null, choosing: true, now: 0 })[0]
+  if (item?.kind !== 'switch') throw Error('chooser missing')
+  expect(item.value).toBe(NOT_CONNECTED)
+  expect(item.options.map(one => one.id)).toEqual(['old', 'busy', NOT_CONNECTED, NEW])
+  const opened: string[] = []
+  const choose = (value: string) => headerPress(VIEW, value, {
+    ids: { view: VIEW, fresh: NEW, disconnect: DISCONNECT, notConnected: NOT_CONNECTED, told: 'told', makeOwn: 'own' },
+    session: null, rows: survivors, placed: false, at: true, toggles: [],
+    canSet: false, canTell: false, canAssign: false,
+    open: id => opened.push(id), openNew: () => opened.push(NEW),
+    disconnect() {}, set() {}, tell() {}, makeOwn() {},
+  })
+  choose(item.value)
+  choose('current')
+  expect(opened).toEqual([])
+  choose('old')
+  choose(NEW)
+  expect(opened).toEqual(['old', NEW])
+})
+
+test('cancel sends no press and leaves the same row available for edit', async () => {
+  const { item, actions, calls, press } = fixture()
+  expect(item.options[1]?.remove?.confirm).toBeTruthy()
+  expect(calls).toEqual([])
+  const edit = { ...press('old'), optionAction: 'edit' as const, text: 'Updated' }
+  expect(await actions.press(edit)).toBe(true)
+  expect(await actions.press(press('old'))).not.toBe(true)
+  expect(calls).toEqual([['/project', 'space', 'old', 'Updated', { pass: 'pass', token: edit.token }], 'refresh'])
+})
