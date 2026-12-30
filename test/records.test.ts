@@ -178,7 +178,7 @@ test('resuming a selected attachment replaces only its id without choosing an ow
   expect(disk).toEqual(before)
   fail = false
   expect(follow().ok).toBe(true)
-  expect(disk.places[key]).toEqual({ ...before.places[key], sessions: ['first', 'resumed', 'last'] })
+  expect(disk.places[key]).toEqual({ ...before.places[key]!, sessions: ['first', 'resumed', 'last'] })
   expect(disk.sessions.first).toEqual(before.sessions.first)
   expect(disk.sessions.last).toEqual(before.sessions.last)
   expect(disk.sessions.resumed).toMatchObject({ home: key, label: 'Selected', token })
