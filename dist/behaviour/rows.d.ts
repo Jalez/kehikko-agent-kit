@@ -31,8 +31,15 @@ export declare function conversationRows<L>(footerItems: (state: Omit<FooterStat
         options: {
             id: string;
             label: string;
+            remove?: {
+                confirm: string;
+            } | undefined;
+            token?: string | undefined;
             detail?: string | undefined;
             group?: string | undefined;
+            edit?: {
+                text: string;
+            } | undefined;
         }[];
         id: string;
         kind: "switch";
@@ -56,8 +63,15 @@ export declare function conversationRows<L>(footerItems: (state: Omit<FooterStat
         options: {
             id: string;
             label: string;
+            remove?: {
+                confirm: string;
+            } | undefined;
+            token?: string | undefined;
             detail?: string | undefined;
             group?: string | undefined;
+            edit?: {
+                text: string;
+            } | undefined;
         }[];
         id: string;
         kind: "go";
@@ -79,6 +93,7 @@ export declare function conversationRows<L>(footerItems: (state: Omit<FooterStat
         pinned?: boolean | undefined;
         result?: string | null | undefined;
         surface?: "fullscreen" | undefined;
+        confirm?: boolean | undefined;
         copy?: {
             plain: string;
             html?: string | undefined;
@@ -86,7 +101,6 @@ export declare function conversationRows<L>(footerItems: (state: Omit<FooterStat
         shortcut?: string | undefined;
         agents?: boolean | undefined;
         disabled?: string | null | undefined;
-        confirm?: boolean | undefined;
         signal?: {
             words: string;
             short: string;
