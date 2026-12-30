@@ -240,14 +240,23 @@ export function useSessionsPage(props) {
         }))
         : [];
     const askDelete = deletionFor(at, api.deleteOther?.bind(api), () => setAgain(n => n + 1));
+    // The press may finish after a switch. Match the removed row against the view
+    // shown at completion, including a row that was in the background when pressed.
+    const current = useRef({ id, views, drop });
+    current.current = { id, views, drop };
     const detach = detachmentFor(at, api.detach.bind(api), session => {
         if (!at || id === null)
             return;
         const remembered = parts.remembered.at(parts.projectOf(at));
         if (remembered.read(at.key) === session)
             remembered.keep(at.key, null);
-        if (view?.session === session) {
-            drop(view.n);
+        const now = current.current;
+        const removed = now.views.find(one => one.session === session && parts.placeId(one.at) === id);
+        if (removed)
+            now.drop(removed.n);
+        if (now.id !== id)
+            return;
+        if (removed) {
             setFarewell({ place: id, title: worded.find(one => one.id === session)?.label || label });
         }
         setBlocked(was => was?.place === id && was.session === session ? null : was);
