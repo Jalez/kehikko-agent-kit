@@ -1,5 +1,5 @@
 export { useConversationActions } from './conversation-actions.js';
-import { useRecovery } from './recovery.js';
+import { recoveryScope, useRecovery } from './recovery.js';
 import { createElement as h, useRef, useState } from 'react';
 /** A refusal at confirmation can mean the server now has a different question. */
 export function deletionFor(at, remove, refresh) {
@@ -21,7 +21,7 @@ export function OthersHere({ others, Button, ask, onOpen }) {
     const [open, setOpen] = useState(false);
     // The text and its exact review travel together. A late reply cannot replace only the snapshot.
     const pending = useRef(false);
-    const scope = JSON.stringify(others.map(one => [one.id, one.title, one.busy]));
+    const scope = JSON.stringify(others.map(one => JSON.stringify([one.id, one.title, one.busy])).sort());
     const [asking, setAsking] = useState(null);
     if (asking && asking.scope !== scope)
         setAsking(null);
@@ -80,7 +80,7 @@ export function DetachRows({ listing, Button, detach, recovery, requestDetach, r
         return !row?.task;
     });
     const stale = recovery?.stale;
-    const local = useRecovery(JSON.stringify([place, attached, ids]), attached, (_, id) => detach(id));
+    const local = useRecovery(recoveryScope(place, listing), attached, (_, id) => detach(id));
     if (!ids.length && !stale)
         return null;
     return h('div', { role: 'group', 'aria-label': 'Detach conversations', className: 'max-h-[40%] shrink-0 overflow-auto border-b p-2 text-xs' }, stale && h('div', null, 'This browser remembers ', stale.id, ', which is no longer listed here. ', button(Button, { title: 'Clear the saved selection and keep history', onClick: stale.clear, data: 'data-clear-selection' }, 'Clear saved selection')), ids.length > 0 && h('p', null, 'Detach from this space and keep the conversation history.'), local.prompt, ...ids.map(id => {
@@ -90,7 +90,7 @@ export function DetachRows({ listing, Button, detach, recovery, requestDetach, r
     }));
 }
 export function AttachmentChoices({ listing, keep, place, requestKeep }) {
-    const local = useRecovery(JSON.stringify([place, listing.attached, listing.sessions.map(row => [row.id, row.task, row.missing])]), listing.attached ?? [], (_, id) => keep(id));
+    const local = useRecovery(recoveryScope(place, listing), listing.attached ?? [], (_, id) => keep(id));
     if (!listing.attached || listing.attached.length < 2)
         return null;
     return h('div', { role: 'group', 'aria-label': 'Choose the attached conversation', className: 'flex flex-col gap-2 overflow-auto p-3' }, 'Choose one conversation to keep attached. The others will be disconnected. All histories will be kept.', local.prompt, ...listing.attached.map(id => {

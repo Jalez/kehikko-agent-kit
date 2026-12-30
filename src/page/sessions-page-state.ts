@@ -1,4 +1,4 @@
-import { useRecovery } from './recovery.js'
+import { recoveryScope, useRecovery } from './recovery.js'
 import { WORKING_ELSEWHERE, workingItem, workingPress } from './working-elsewhere.js'
 import { optionDetail } from './conversations.js'
 import { deletionFor, detachmentFor, useConversationActions, useConversationMenu } from './others-here.js'
@@ -261,8 +261,7 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
     setListing(was => was?.id === id ? null : was)
     setAgain(n => n + 1)
   })
-  const scope = JSON.stringify([at?.projectPath, at?.key, id, cover, view?.n, view?.session, here?.attached, here?.own,
-    here?.sessions.map(one => [one.id, one.missing, one.task])])
+  const scope = recoveryScope([at?.projectPath, at?.key, id, cover, view?.n, view?.session], here)
   const manageable = Boolean(at && here && !cover && !installing)
   const menu = useConversationMenu(scope, manageable)
   const actions = useConversationActions({ at: manageable ? at : null, rows: worded, api, detach, refresh: () => setAgain(n => n + 1) })

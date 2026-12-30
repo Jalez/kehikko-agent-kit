@@ -1,3 +1,4 @@
+import { recoveryScope } from '../src/page/recovery.js'
 import { expect, test } from 'bun:test'
 import { createElement as h, type ComponentProps } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -82,4 +83,15 @@ test('three identical labels give one detach per ID and Keep only for usable per
     expect(html).not.toContain('Resume')
     expect(html).not.toContain('Choose one conversation')
   }
+})
+
+test('reordering preserves confirmation while changes to its target invalidate it', () => {
+  const sessions = [{ id: 'a' }, { id: 'b' }]
+  const listing = { sessions, attached: ['a', 'b'] }
+  const scope = recoveryScope('here', listing)
+  expect(recoveryScope('here', { sessions: sessions.slice().reverse(), attached: ['b', 'a'] })).toBe(scope)
+  expect(recoveryScope('away', listing)).not.toBe(scope)
+  expect(recoveryScope('here', { ...listing, attached: ['a'] })).not.toBe(scope)
+  for (const row of [{ id: 'c' }, { id: 'b', missing: true }, { id: 'b', task: true }])
+    expect(recoveryScope('here', { ...listing, sessions: [{ id: 'a' }, row] })).not.toBe(scope)
 })

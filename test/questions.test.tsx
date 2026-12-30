@@ -103,7 +103,7 @@ test('without a terminal, conflicts and missing local transcripts expose recover
   try {
     for (const prompt of [null, 'Confirm change']) for (const open of [false, true]) for (const attached of [['s', 'missing'], ['missing'], ['s']]) {
       state.mockReturnValue({
-        open: () => {}, view: null, views: [], manageable: true, makeOwn() {}, menu: { open },
+        requestDetach() {}, open: () => {}, view: null, views: [], manageable: true, makeOwn() {}, menu: { open },
         here: { attached, sessions: [{ id: 's', label: 'Saved' }] },
         others: [], extra: {}, prompt,
       } as unknown as ReturnType<typeof pageState.useSessionsPage>)
@@ -115,7 +115,7 @@ test('without a terminal, conflicts and missing local transcripts expose recover
       expect(html.includes('Confirm change')).toBe(open && Boolean(prompt))
       expect(html.includes('Detach conversations')).toBe(open && !prompt)
       expect(html.includes('Keep attached')).toBe(open && !prompt && attached.length > 1)
-      expect(html.includes('unavailable here')).toBe(open && attached.includes('missing'))
+      expect(html.includes('unavailable here')).toBe(open && !prompt && attached.includes('missing'))
       expect(html.includes('Resume')).toBe(open && !prompt && attached.length === 1 && attached[0] === 's')
       expect(html.includes('Open Manage conversations')).toBe(!open)
     }
