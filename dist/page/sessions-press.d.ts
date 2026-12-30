@@ -62,6 +62,7 @@ export interface HeaderPress {
     ids: HeaderIds;
     /** The conversation on screen, or null for a new one or none. */
     session: string | null;
+    closed?: boolean;
     /** This kehikko's conversations, as the View menu lists them. */
     rows: readonly {
         id: string;

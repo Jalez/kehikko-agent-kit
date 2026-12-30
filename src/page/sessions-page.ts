@@ -1,3 +1,4 @@
+import { needsAttachmentChoice } from './sessions-core.js'
 import { AttachmentChoices, DetachRows, OthersHere } from './others-here.js'
 import { createElement as h } from 'react'
 import { NOT_COVERED } from 'kehikot-module-protocol/client'
@@ -28,6 +29,10 @@ export function SessionsPage<M extends PageTypes, I = unknown>(props: SessionsPa
     restartHere, notMoved, farewell, setFarewell, farewellHere, unconnected, startedHere, contextOf, fresh, footState,
     startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen,
   } = useSessionsPage(props)
+  const conflict = (here?.attached?.length ?? 0) > 1
+  const unassigned = here && !here.own && !here.attached?.length && here.sessions.filter(row => !row.task).length
+  const choose = Boolean(unassigned && (here.attached || unassigned > 1) && (!view || ended || !view.session))
+  const recovering = Boolean(needsAttachmentChoice(here) || recovery?.stale || prompt || choose)
   const bottom = !drawsFooter && terminal && view && !cover
   return h(
     'div',
@@ -40,16 +45,18 @@ export function SessionsPage<M extends PageTypes, I = unknown>(props: SessionsPa
       trying ? h(Cover, { state: 'loading', name, detail: refusal }, parts.trying) : h(Cover, { state: 'refused', name, detail: refusal, onRetry: tryAgain })),
     !drawsFooter && farewellHere && farewell && h(DisconnectedRow, { Button, said: words.disconnected(farewell.title), onDismiss: () => setFarewell(null) }),
     !hosted && manageable && !menu.open && h('button', { type: 'button', className: 'relative z-20', onClick: menu.toggle }, menu.item.label),
-    manageable && menu.open && h('div', {
+    manageable && (menu.open || recovering) && h('div', {
       role: 'region', 'aria-label': 'Manage conversations', className: 'relative z-20 max-h-[50%] overflow-auto bg-background',
     },
-      h('button', { type: 'button', autoFocus: true, onClick: menu.close }, 'Close conversation controls'),
+      menu.open && h('button', { type: 'button', autoFocus: true, onClick: menu.close }, 'Close conversation controls'),
       !cover && at && prompt,
-      !cover && at && here && h(DetachRows, { key: `detach:${parts.placeId(at)}`, listing: here, Button, detach, recovery, requestDetach }),
-      unconnected && h(NoConversationBar, { words: words.bar, Button, started: startedHere }),
+      choose && h('p', { role: 'status' }, 'No conversation is attached. Choose a conversation from the header or start a new one.'),
+      conflict && !api.assign && h('p', { role: 'status' }, 'Multiple conversations are attached. Detach the ones you no longer want here to leave one attached.'),
       !cover && at && here && api.assign && h(AttachmentChoices, { listing: here, keep: makeOwn, requestKeep: makeOwn }),
-      at && others.length > 0 && h(OthersHere, { key: parts.placeId(at), others, Button, ask: askDelete, onOpen: parts.header.reviewOthers ? session => open(session) : undefined }),
-      terminal && view &&
+      !cover && at && here && h(DetachRows, { key: `detach:${parts.placeId(at)}`, listing: here, Button, detach, recovery, requestDetach }),
+      !recovering && unconnected && h(NoConversationBar, { words: words.bar, Button, started: startedHere }),
+      menu.open && at && others.length > 0 && h(OthersHere, { key: parts.placeId(at), others, Button, ask: askDelete, onOpen: parts.header.reviewOthers ? session => open(session) : undefined }),
+      menu.open && terminal && view &&
         view.session &&
         !ended &&
         standingNow?.at === 'live' &&

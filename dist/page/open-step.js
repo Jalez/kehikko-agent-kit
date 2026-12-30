@@ -14,7 +14,7 @@ export function openStep(listing, showing = null) {
     const here = listing.sessions.filter((one) => !one.missing);
     const has = (id) => Boolean(id) && here.some((one) => one.id === id);
     if (owner) {
-        if (!has(owner) || listing.attached?.length === 0)
+        if (!has(owner) || here.some(row => row.id === owner && row.task) || listing.attached?.length === 0)
             return unavailable(owner);
         return { do: 'open', session: owner };
     }
@@ -31,8 +31,9 @@ export function openStep(listing, showing = null) {
         return { do: 'open', session: showing };
     if (persons.length === 0)
         return { do: 'open', session: null };
-    const latest = [...persons].sort((a, b) => (b.lastActive ?? 0) - (a.lastActive ?? 0))[0];
-    return { do: 'open', session: latest.id };
+    if (persons.length > 1)
+        return unavailable(persons.map(row => row.id).join(', '));
+    return { do: 'open', session: persons[0].id };
 }
 /**
  * The conversations of a place other than its own, the most recently active first: what the chooser lists under

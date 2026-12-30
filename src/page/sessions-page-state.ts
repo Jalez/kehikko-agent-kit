@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PressAnswer } from 'kehikot-module-protocol/client'
 
 import { chatControls, isChatCommand, SAID_MS, footerItems, type FooterState, type SessionState } from './footer.js'
-import { useSessionsCore } from './sessions-core.js'
+import { needsAttachmentChoice, useSessionsCore } from './sessions-core.js'
 import { footerPress, headerPress } from './sessions-press.js'
 import type { PageRow, PageTypes, SessionsPageProps } from './sessions-page-parts.js'
 import type { Told } from './told.js'
@@ -55,7 +55,7 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
   const wanting = Boolean(at && here && !installing && !view && step?.do === 'install')
 
   /* Drawn without a terminal (protocol 2.70.0): what is on screen is words, not a session to wait for. */
-  const wordsOnly = Boolean((cover && cover !== 'waiting' && !(view || installing)) || (!cover && at && refusal && !view) || wanting || questioning || leftAlone)
+  const wordsOnly = Boolean((cover && cover !== 'waiting' && !(view || installing)) || (!cover && at && !view && (refusal || needsAttachmentChoice(here))) || wanting || questioning || leftAlone)
   useEffect(() => {
     if (wordsOnly) onDrawn?.()
   }, [wordsOnly, onDrawn])
@@ -286,7 +286,13 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
   }, [hosted, headerSaid])
   const { ask, prompt } = useRecovery(JSON.stringify([scope, menu.open]), here?.attached ?? (here?.own ? [here.own] : []), async (action, session) => {
     if (!at || !here) throw new Error('Refresh the conversation list.')
-    if (action === 'Detach') return detach(session)
+    if (action === 'Detach') {
+      try { return await detach(session) }
+      catch (error) {
+        setAgain(n => n + 1)
+        throw error
+      }
+    }
     if (!api.assign) throw new Error('Assignment unavailable.')
     try {
       await api.assign(at.projectPath, at.key, session, true, at.kehikkoName, here.attached)
@@ -316,6 +322,7 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
       return headerPress(item, value, {
         ids: parts.header.ids,
         session,
+        closed: Boolean(ended),
         rows,
         placed: Boolean(at && view && id !== null),
         at: Boolean(at),

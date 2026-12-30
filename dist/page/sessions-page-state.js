@@ -4,7 +4,7 @@ import { optionDetail } from './conversations.js';
 import { deletionFor, detachmentFor, useConversationActions, useConversationMenu } from './others-here.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { chatControls, isChatCommand, SAID_MS, footerItems } from './footer.js';
-import { useSessionsCore } from './sessions-core.js';
+import { needsAttachmentChoice, useSessionsCore } from './sessions-core.js';
 import { footerPress, headerPress } from './sessions-press.js';
 /**
  * The state of an agent module's Sessions page beyond its core, and what it declares: the core
@@ -43,7 +43,7 @@ export function useSessionsPage(props) {
     const stuckLabel = stuck ? labels[stuck.session] || [...(here?.sessions ?? []), ...(here?.others ?? [])].find((one) => one.id === stuck.session)?.label || '' : '';
     const wanting = Boolean(at && here && !installing && !view && step?.do === 'install');
     /* Drawn without a terminal (protocol 2.70.0): what is on screen is words, not a session to wait for. */
-    const wordsOnly = Boolean((cover && cover !== 'waiting' && !(view || installing)) || (!cover && at && refusal && !view) || wanting || questioning || leftAlone);
+    const wordsOnly = Boolean((cover && cover !== 'waiting' && !(view || installing)) || (!cover && at && !view && (refusal || needsAttachmentChoice(here))) || wanting || questioning || leftAlone);
     useEffect(() => {
         if (wordsOnly)
             onDrawn?.();
@@ -286,8 +286,15 @@ export function useSessionsPage(props) {
     const { ask, prompt } = useRecovery(JSON.stringify([scope, menu.open]), here?.attached ?? (here?.own ? [here.own] : []), async (action, session) => {
         if (!at || !here)
             throw new Error('Refresh the conversation list.');
-        if (action === 'Detach')
-            return detach(session);
+        if (action === 'Detach') {
+            try {
+                return await detach(session);
+            }
+            catch (error) {
+                setAgain(n => n + 1);
+                throw error;
+            }
+        }
         if (!api.assign)
             throw new Error('Assignment unavailable.');
         try {
@@ -323,6 +330,7 @@ export function useSessionsPage(props) {
             return headerPress(item, value, {
                 ids: parts.header.ids,
                 session,
+                closed: Boolean(ended),
                 rows,
                 placed: Boolean(at && view && id !== null),
                 at: Boolean(at),

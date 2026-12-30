@@ -83,7 +83,8 @@ test('active Delete leaves the owner and most recent survivor for explicit selec
   expect(await actions.press(current)).toBe(true)
   expect(calls).toEqual([['current', { pass: 'pass', token: current.token }]])
   const listing = { sessions: rows.slice(1), program: { found: true, lacks: false } }
-  for (const place of [{ attached: ['old'], own: 'old' }, { own: null }]) {
+  expect(openStep({ ...listing, own: null }).do).toBe('unavailable')
+  for (const place of [{ attached: ['old'], own: 'old' }, { own: 'old' }]) {
     const step = openStep({ ...listing, ...place })
     expect(afterDetach(step, false)).toEqual({ do: 'open', session: 'old' })
     expect(afterDetach(step, true)).toBeNull()
@@ -100,9 +101,9 @@ test('no terminal selected offers New and surviving rows without opening either'
   expect(item.value).toBe(NOT_CONNECTED)
   expect(item.options.map(one => one.id)).toEqual(['old', 'busy', NOT_CONNECTED, NEW])
   const opened: string[] = []
-  const choose = (value: string) => headerPress(VIEW, value, {
+  const choose = (value: string, closed = false) => headerPress(VIEW, value, {
     ids: { view: VIEW, fresh: NEW, disconnect: DISCONNECT, notConnected: NOT_CONNECTED, told: 'told', makeOwn: 'own' },
-    session: null, rows: survivors, placed: false, at: true, toggles: [],
+    session: null, rows: survivors, placed: closed, closed, at: true, toggles: [],
     canSet: false, canTell: false, canAssign: false,
     open: id => opened.push(id), openNew: () => opened.push(NEW),
     disconnect() {}, set() {}, tell() {}, makeOwn() {},
@@ -112,7 +113,8 @@ test('no terminal selected offers New and surviving rows without opening either'
   expect(opened).toEqual([])
   choose('old')
   choose(NEW)
-  expect(opened).toEqual(['old', NEW])
+  choose(NEW, true)
+  expect(opened).toEqual(['old', NEW, NEW])
 })
 
 test('cancel sends no press and leaves the same row available for edit', async () => {

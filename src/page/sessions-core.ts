@@ -47,15 +47,25 @@ export interface CorePlace {
 
 /** One row of a place's list, as far as the page lays what was said since over it. */
 export interface CoreRow {
+  task?: boolean
+  missing?: boolean
   id: string
   running?: boolean
   label?: string
 }
 
+/** A missing local transcript and competing attachments both need a person's choice. */
+export function needsAttachmentChoice(listing: SessionsTypes['listing'] | null) {
+  if (!listing) return false
+  const ids = listing.attached ?? (listing.own ? [listing.own] : [])
+  if (!ids.length) return Boolean(listing.own) || listing.sessions.some(row => !row.task && row.missing)
+  return ids.length > 1 || !listing.sessions.some(row => row.id === ids[0] && !row.missing && !row.task)
+}
+
 /** The module's own types, which the core carries through without reading further. */
 export interface SessionsTypes {
   place: CorePlace
-  listing: { attached?: readonly string[]; sessions: readonly CoreRow[]; others?: readonly CoreRow[] }
+  listing: { own?: string | null; attached?: readonly string[]; sessions: readonly CoreRow[]; others?: readonly CoreRow[] }
   state: unknown
   context: unknown
   elsewhere: Holder
@@ -395,6 +405,8 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
     setAgain((n) => n + 1)
   }
 
+  const needsChoice = needsAttachmentChoice(here)
+
   /** Put a session on screen for this place: null is a new one. `copy` is a person's answer to "it is open elsewhere". */
   const open = (session: string | null, copy = false, chosen = false) => {
     if (!at || id === null) return
@@ -426,13 +438,13 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
    */
   const opened = useRef(open)
   opened.current = open
-  const selection = at && here && !view ? remembered.at(projectOf(at)).read(at.key) : null
+  const selection = at && here ? remembered.at(projectOf(at)).read(at.key) : null
   const restore = at && here && !view && !installing && (here.attached?.length ?? 0) <= 1
     ? afterDetach(decide(here, selection), detachedAt === id) : null
   const recovery = {
     live: view && standings[view.n]?.at === 'live' ? view.session : null,
     // A browser preference alone grants no permission to touch a server record.
-    stale: at && here && selection && !here.attached?.length && !here.sessions.some(one => one.id === selection)
+    stale: at && here && selection && !(view?.session === selection && standings[view.n]?.at === 'live') && !here.own && !here.attached?.length && !here.sessions.some(one => one.id === selection && !one.missing)
       ? { id: selection, clear: () => {
           const saved = remembered.at(projectOf(at))
           if (saved.read(at.key) === selection) saved.keep(at.key, null)
@@ -442,7 +454,7 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
       : null,
   }
   useEffect(() => {
-    if (!at || !here || view || installing || (here.attached?.length ?? 0) > 1) return
+    if (!at || !here || view || installing || needsChoice) return
     /* Asked about, and not answered with "open it": nothing opens here by itself. */
     if (blocked && blocked.place === id) return
     const step = restore
@@ -469,10 +481,10 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
 
   /* The server refused a session the person already chose a copy of, while the same process has it: the copy, again, unasked. */
   useEffect(() => {
-    if (!at || !here || view || installing || !blocked?.copy || blocked.place !== id) return
+    if (!at || !here || view || installing || needsChoice || !blocked?.copy || blocked.place !== id) return
     opened.current(blocked.session, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blocked, view === null, installing === null])
+  }, [blocked, view === null, installing === null, needsChoice])
 
   /*
    * A conversation connected to this place while something else is on screen:
@@ -490,7 +502,7 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
       if (view.session !== switchTo.session) opened.current(switchTo.session)
       return
     }
-    if (view.session !== null || view.kept || view.chosen || !ids.length) return
+    if (needsChoice || (selection && !here.attached?.length && !here.own) || view.session !== null || view.kept || view.chosen || !ids.length) return
     const step = decide(here, null)
     if (step.do === 'open' && step.session) opened.current(step.session)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -545,6 +557,10 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
       setListing(null)
       setAgain((n) => n + 1)
       return
+    }
+    // Close reasons may be truncated by the socket. Recheck membership on close.
+    if (next.at === 'closed' && placeId(one.at) === id) {
+      setAgain(n => n + 1)
     }
     setStandings((all) => ({ ...all, [one.n]: next }))
   }

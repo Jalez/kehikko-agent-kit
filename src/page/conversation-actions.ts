@@ -60,7 +60,10 @@ export function conversationActions({ at, rows, api, detach, refresh }: Inputs, 
         options.delete(p.value)
         return true
       } catch (error) {
-        return error instanceof Error ? error.message : String(error)
+        // A refusal can mean membership or busy state changed since the menu opened.
+        refresh()
+        const why = error instanceof Error ? error.message : String(error)
+        return p.optionAction === 'delete' ? 'Could not remove this conversation. ' + why : why
       } finally {
         lock.current = false
       }

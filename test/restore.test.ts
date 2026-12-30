@@ -26,3 +26,10 @@ test('a missing or ambiguous attachment never asks for a fresh terminal', () => 
     expect(openStep({ program, sessions: [missing, extra], attached }, extra.id).do).toBe('unavailable')
   }
 })
+
+test('legacy lists require a choice among multiple histories, even with a recent extra', () => {
+  const listing = { program, sessions: [row, extra] }
+  expect(openStep(listing).do).toBe('unavailable')
+  expect(openStep(listing, row.id)).toEqual({ do: 'open', session: row.id })
+  expect(openStep({ ...listing, sessions: [{ ...row, task: true }, extra], attached: [row.id] }).do).toBe('unavailable')
+})
