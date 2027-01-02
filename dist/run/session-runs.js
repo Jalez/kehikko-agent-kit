@@ -94,7 +94,7 @@ export class SessionRuns extends ForegroundRuns {
             log: (line) => this.log(`${this.policy.prefix}: ${line}`),
         });
         this.recount(run.projectPath);
-        if (run.settled)
+        if (run.settled && !port.exact)
             this.remember(run, place);
         this.follow(run);
         return run;
@@ -740,6 +740,7 @@ export class LocalRuns extends SessionRuns {
             runs: this.runs,
             refused: CLOSED.refused,
             freshToken: this.services.freshToken,
+            exact: request.exact,
             read: this.services.readPlaces,
             change: this.services.changeAttachment,
         });

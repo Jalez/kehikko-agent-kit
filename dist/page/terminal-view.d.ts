@@ -73,6 +73,7 @@ export type Target = {
     session: string | null;
     /** The person chose to open a copy of a session another process has open. Said in the opening frame, as a word. */
     copy?: boolean;
+    exact?: true;
 }
 /**
  * One conversation the server already runs, by its id alone: attached to, never started, and filed nowhere

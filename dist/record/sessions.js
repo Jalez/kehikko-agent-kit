@@ -2,6 +2,7 @@ import { letGoOf } from './places.js';
 import { isKehikkoKey, placeKeys } from '../page/place.js';
 import { closeDecision, pendingDecisions, readDecisions } from '../run/decisions.js';
 import { ambiguousHome, AttachmentConflict, attachedIds, belonging, isDetached } from './belong.js';
+import { canViewBesideAttachment } from './attachment.js';
 import { listedAt } from './reads.js';
 import { restartOf } from './restart.js';
 import { besideOf, PLACE_TOKEN } from './model.js';
@@ -27,7 +28,7 @@ export function sessionRecords(module, storage, policy = {}) {
     }
     function attach(projectPath, place, id, about = {}, now = Date.now()) {
         return change(projectPath, (places) => {
-            if (isDetached(places, id))
+            if (isDetached(places, id) || canViewBesideAttachment(places, placeKey(place), id))
                 return false;
             /* What was opened here last is what opens here next. Viewing a conversation here does not make it the
                place's own: that is a person's say (`assign`). */

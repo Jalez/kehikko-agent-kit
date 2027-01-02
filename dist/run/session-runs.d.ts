@@ -316,7 +316,9 @@ export declare abstract class SessionRuns<Run extends Session, Places extends Re
         } | null;
         keepGuards: (one: string, guards: PlacedGuard[]) => void;
     };
-    protected announce(run: Run, place: NamedPlace, port: Omit<Parameters<typeof announceSession>[1], 'readPlaces' | 'log' | 'watch'>): Run;
+    protected announce(run: Run, place: NamedPlace, port: Omit<Parameters<typeof announceSession>[1], 'readPlaces' | 'log' | 'watch'> & {
+        exact?: true;
+    }): Run;
     protected abstract follow(run: Run): void;
     protected abstract remember(run: Run, place: NamedPlace): void;
     protected promptBegan(run: Run): void;

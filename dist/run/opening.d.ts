@@ -31,6 +31,7 @@ export type Opening<Task = {}> = {
     place: NamedPlace;
     session: string | null;
     copy?: true;
+    exact?: true;
     unwatched?: true;
     folder?: string;
     cols: number;

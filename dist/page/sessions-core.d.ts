@@ -32,6 +32,7 @@ export interface CorePlace {
 /** One row of a place's list, as far as the page lays what was said since over it. */
 export interface CoreRow {
     task?: boolean;
+    attention?: true;
     missing?: boolean;
     id: string;
     running?: boolean;
@@ -91,6 +92,7 @@ export interface CoreView<P extends CorePlace = CorePlace> {
     copy?: boolean;
     started?: true;
     chosen?: true;
+    exact?: true;
 }
 /** What the core asks of the module's server. */
 export interface SessionsApi<M extends SessionsTypes> {
@@ -284,7 +286,7 @@ export declare function useSessionsCore<M extends SessionsTypes, I = unknown, N 
     view: CoreView<M["place"]> | null;
     drop: (n: number) => void;
     tryAgain: () => void;
-    open: (session: string | null, copy?: boolean, chosen?: boolean) => void;
+    open: (session: string | null, copy?: boolean, chosen?: boolean, exact?: boolean) => void;
     copyHere: (stuck: {
         session: string;
         there: M["elsewhere"] | null;

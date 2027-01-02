@@ -61,7 +61,7 @@ export declare function useSessionsPage<M extends PageTypes, I = unknown>(props:
     here: M["listing"] | null;
     view: import("./sessions-core.js").CoreView<M["place"]> | null;
     tryAgain: () => void;
-    open: (session: string | null, copy?: boolean, chosen?: boolean) => void;
+    open: (session: string | null, copy?: boolean, chosen?: boolean, exact?: boolean) => void;
     copyHere: (stuck: {
         session: string;
         there: M["elsewhere"] | null;
@@ -83,6 +83,7 @@ export declare function useSessionsPage<M extends PageTypes, I = unknown>(props:
     } | null;
     questioning: boolean;
     leftAlone: boolean;
+    choosingTask: boolean;
     stuckLabel: string;
     wanting: boolean;
     terminal: boolean;

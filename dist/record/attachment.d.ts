@@ -10,6 +10,12 @@ type AttachmentRecord = {
     }>;
 };
 export declare function ambiguousHome(record: AttachmentRecord, id: string): boolean;
+/** Pending decisions can still be reached at their verified home after a listing is removed. */
+export declare function hasDecisionAt(record: AttachmentRecord, key: string, id: string): boolean;
+/** An exact view is scoped to the destination and never claims an unassigned conversation. */
+export declare function canOpenExactAt(record: AttachmentRecord, key: string, id: string): boolean;
+/** Viewing these conversations leaves the personal attachment and placement alone. */
+export declare function canViewBesideAttachment(record: AttachmentRecord, key: string, id: string): boolean;
 export declare class AttachmentConflict extends Error {
     constructor();
 }

@@ -19,7 +19,7 @@ export function SessionsPage(props) {
     const { parts, theme, at, cover = null, api, hosted = null, covered = NOT_COVERED, visible = true, finder, onFound, onDrawn, goTo } = props;
     const { words, components: c, closed, name } = parts;
     const { Button, Cover } = c;
-    const { menu, manageable, others, askDelete, detach, recovery, makeOwn, requestDetach, prompt, drawsFooter, extra, size, setInPlace, views, refusal, setBlocked, log, setLog, installing, setInstalling, setAgain, readies, commanded, commands, typer, doings, trying, count, here, view, tryAgain, open, copyHere, stood, said, ended, standingNow, stuck, questioning, leftAlone, stuckLabel, wanting, terminal, label, working, movedTo, tiled, doorsLine, restartForDoors, foldersLine, restartForFolders, restartHere, notMoved, farewell, setFarewell, farewellHere, unconnected, startedHere, contextOf, fresh, footState, startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen, } = useSessionsPage(props);
+    const { menu, manageable, others, askDelete, detach, recovery, makeOwn, requestDetach, prompt, drawsFooter, extra, size, setInPlace, views, refusal, setBlocked, log, setLog, installing, setInstalling, setAgain, readies, commanded, commands, typer, doings, trying, count, here, view, tryAgain, open, copyHere, stood, said, ended, standingNow, stuck, questioning, leftAlone, choosingTask, stuckLabel, wanting, terminal, label, working, movedTo, tiled, doorsLine, restartForDoors, foldersLine, restartForFolders, restartHere, notMoved, farewell, setFarewell, farewellHere, unconnected, startedHere, contextOf, fresh, footState, startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen, } = useSessionsPage(props);
     const conflict = (here?.attached?.length ?? 0) > 1;
     const unassigned = here && !here.own && !here.attached?.length && here.sessions.filter(row => !row.task).length;
     const choose = Boolean(unassigned && (here.attached || unassigned > 1) && (!view || ended || !view.session));
@@ -28,7 +28,8 @@ export function SessionsPage(props) {
     return h('div', { 'data-kehikot-page': true, className: 'text-foreground relative flex h-dvh min-h-0 flex-col' }, 
     /* The shared cover, whole, only while there is no session to look at. Once one has been on screen its last
        screen stays there when this module's server stops, and the words go in the strip below. */
-    cover && cover !== 'waiting' && !(view || installing) && h(Cover, { state: cover, name, onRetry: parts.knock }), toldOpen && toldOpen.session === (view?.session ?? null) && h(ToldPanel, { told: toldOpen.told, error: toldOpen.error, onClose: () => setToldOpen(null), Button }), !cover && at && refusal && !view && !recovering && !menu.open && h('div', { className: 'relative min-h-0 flex-1 overflow-auto' }, trying ? h(Cover, { state: 'loading', name, detail: refusal }, parts.trying) : h(Cover, { state: 'refused', name, detail: refusal, onRetry: tryAgain })), !drawsFooter && farewellHere && farewell && h(DisconnectedRow, { Button, said: words.disconnected(farewell.title), onDismiss: () => setFarewell(null) }), !hosted && manageable && !menu.open && h('button', { type: 'button', className: 'relative z-20', onClick: menu.toggle }, menu.item.label), manageable && !menu.open && !view && !wanting && !stuck && (recovering || !refusal) &&
+    cover && cover !== 'waiting' && !(view || installing) && h(Cover, { state: cover, name, onRetry: parts.knock }), toldOpen && toldOpen.session === (view?.session ?? null) && h(ToldPanel, { told: toldOpen.told, error: toldOpen.error, onClose: () => setToldOpen(null), Button }), !cover && at && refusal && !view && !recovering && !menu.open && h('div', { className: 'relative min-h-0 flex-1 overflow-auto' }, trying ? h(Cover, { state: 'loading', name, detail: refusal }, parts.trying) : h(Cover, { state: 'refused', name, detail: refusal, onRetry: tryAgain })), !drawsFooter && farewellHere && farewell && h(DisconnectedRow, { Button, said: words.disconnected(farewell.title), onDismiss: () => setFarewell(null) }), !hosted && manageable && !menu.open && h('button', { type: 'button', className: 'relative z-20', onClick: menu.toggle }, menu.item.label), choosingTask && !menu.open &&
+        h('p', { role: 'status', className: 'p-2 text-sm' }, 'Choose the conversation waiting for you in the View menu.'), manageable && !menu.open && !view && !choosingTask && !wanting && !stuck && (recovering || !refusal) &&
         h('p', { role: 'status', className: 'p-2 text-sm' }, 'Open Manage conversations in the header to choose a conversation.'), manageable && menu.open && h('div', {
         role: 'region', 'aria-label': 'Manage conversations', className: 'relative z-20 max-h-[50%] overflow-auto bg-background',
     }, h('button', { type: 'button', autoFocus: !prompt, onClick: menu.close }, 'Close conversation controls'), prompt ?? h('div', null, choose && h('p', { role: 'status' }, 'No conversation is attached. Choose a conversation from the header or start a new one.'), conflict && !api.assign && h('p', { role: 'status' }, 'Multiple conversations are attached. Detach the ones you no longer want here to leave one attached.'), !cover && at && here && h(DetachRows, { key: `detach:${parts.placeId(at)}`, listing: here, Button, detach, recovery, requestDetach, requestKeep: api.assign ? makeOwn : undefined, resume: !view || ended ? open : undefined }), !recovering && unconnected && h(NoConversationBar, { words: words.bar, Button, started: startedHere }), at && others.length > 0 && h(OthersHere, { key: parts.placeId(at), others, Button, ask: askDelete, onOpen: parts.header.reviewOthers ? session => open(session) : undefined }), terminal && view &&
@@ -130,14 +131,16 @@ export function SessionsPage(props) {
                     ...(one.at.space ? { space: one.at.space } : {}),
                 },
                 session: one.session,
+                ...(one.exact ? { exact: true } : {}),
                 ...(one.copy ? { copy: true } : {}),
             },
             shown,
             covered: shown ? covered : undefined,
-            watched: visible && one.n === view?.n,
+            onScreen: visible,
+            watched: visible && one.n === view?.n && (!one.exact || !tiled),
             onStanding: (next) => stood(one, next),
             onSaid: (heard) => said(one, heard),
-            ...(shown ? { commands, typer, finder, onFound, ...(goTo ? { lander: goTo.lander } : {}) } : {}),
+            ...(shown ? { commands, typer, finder, onFound, ...(goTo && visible && !tiled ? { lander: goTo.lander } : {}) } : {}),
             onDrawn,
             background: shown && tiled,
         }));

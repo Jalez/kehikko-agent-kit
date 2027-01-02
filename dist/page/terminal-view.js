@@ -84,6 +84,7 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
     const replying = useRef(false);
     const inputVersion = useRef(0);
     const line = useRef(null);
+    const drawnLine = useRef(null);
     const looking = useRef(watched);
     looking.current = watched;
     /* Held in refs and read inside the effect rather than listed as
@@ -219,13 +220,14 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
                 live.send(JSON.stringify(asked.what === 'install'
                     ? { ticket: ticket(), install: true, cols: terminal.cols, rows: terminal.rows }
                     : asked.what === 'watch'
-                        ? { ticket: ticket(), watch: named ?? asked.session, ...(looking.current ? {} : { w: false }), cols: terminal.cols, rows: terminal.rows }
+                        ? { ticket: ticket(), watch: asked.session, ...(looking.current ? {} : { w: false }), cols: terminal.cols, rows: terminal.rows }
                         : {
                             ticket: ticket(),
                             projectPath: asked.projectPath,
                             ...(asked.projectId ? { projectId: asked.projectId } : {}),
                             place: asked.place,
                             session: named ?? asked.session,
+                            ...(asked.exact ? { exact: true } : {}),
                             ...(asked.copy ? { copy: true } : {}),
                             /* Not on screen as it opens (behind another view, or the host keeps the page hidden): attaching is not a look. */
                             ...(looking.current ? {} : { w: false }),
@@ -264,19 +266,27 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
                     if (attached) {
                         output.forget();
                         terminal.reset();
-                        terminal.write(bytes);
+                        terminal.write(bytes, () => { drawnLine.current = live; });
                         return;
                     }
                     attached = true;
                     /* Drawn wherever the view is: the host takes its cover off a page once they are (`onDrawn`), and a
                        page whose cover is up is one the host keeps hidden. */
-                    terminal.write(bytes, () => drawnNow.current?.());
+                    terminal.write(bytes, () => {
+                        drawnLine.current = live;
+                        drawnNow.current?.();
+                    });
                     return;
                 }
                 try {
                     const heard = JSON.parse(event.data);
                     if (typeof heard === 'object' && heard !== null) {
                         const session = heard.session;
+                        const target = start.current;
+                        if (target.what === 'session' && target.exact && typeof session === 'string' && session !== target.session) {
+                            live.close(4003, 'The terminal changed conversations.');
+                            return;
+                        }
                         if (typeof session === 'string' && session)
                             named = session;
                         said.current?.(heard);
@@ -498,7 +508,7 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
             return;
         const land = (question, live) => {
             const emulator = term.current;
-            if (!emulator || !line.current || line.current.readyState !== WebSocket.OPEN)
+            if (!visible.current || behind.current || document.visibilityState === 'hidden' || !emulator || !line.current || drawnLine.current !== line.current || line.current.readyState !== WebSocket.OPEN)
                 return null;
             gate.current.arm();
             return landOn(emulator, scrollback.current, question, { live });
