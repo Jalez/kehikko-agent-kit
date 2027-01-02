@@ -219,6 +219,16 @@ export abstract class SessionRuns<Run extends Session, Places extends RecordOfSe
     return run
   }
 
+  /** An exact resume retains its recorded scope without claiming a new placement. */
+  protected announceOpening(
+    run: Run,
+    asked: Pick<Extract<Opening, { what: 'session' }>, 'place' | 'exact'>,
+    port: Omit<Parameters<typeof announceSession>[1], 'readPlaces' | 'log' | 'watch'>,
+  ) {
+    if (asked.exact) run.place = null
+    return this.announce(run, asked.place, { ...port, exact: asked.exact })
+  }
+
   protected abstract follow(run: Run): void
 
   protected abstract remember(run: Run, place: NamedPlace): void

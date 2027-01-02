@@ -479,6 +479,10 @@
       "types": "./dist/behaviour/conformance.d.ts",
       "default": "./dist/behaviour/conformance.js"
     },
+    "./behaviour/test/space-here": {
+      "types": "./dist/behaviour/test/space-here.d.ts",
+      "default": "./dist/behaviour/test/space-here.js"
+    },
     "./behaviour/test/decision-door": {
       "types": "./dist/behaviour/test/decision-door.d.ts",
       "default": "./dist/behaviour/test/decision-door.js"
