@@ -53,3 +53,34 @@ test('simultaneous resumes share one launch and refuse competing starts', async 
   expect(await Promise.all([start('B'), start('B'), start(null), start('A')])).toEqual(['opened', 'opened', 'refused', 'refused'])
   expect(launches).toBe(1)
 })
+
+test('ordinary opening offers waiting tasks in a task-only space', () => {
+  const listing = {
+    program: { found: 'bin', lacks: null }, own: null, attached: ['A'],
+    sessions: [{ id: 'A', task: true, attention: true as const, lastActive: 123 }],
+  }
+  expect(openStep(listing)).toEqual({ do: 'choose' })
+  expect(openStep({ ...listing, sessions: [{ ...listing.sessions[0]!, missing: true }] }).do).toBe('choose')
+  expect(openStep({ ...listing, sessions: [...listing.sessions, { ...listing.sessions[0]!, id: 'C' }] }).do).toBe('choose')
+})
+
+test('an explicit Go to it targets the asker alongside a personal chat', async () => {
+  const { itemSession, showStep } = await import('../src/page/conversations.js')
+  const listing = {
+    program: { found: 'bin', lacks: null }, attached: ['B'], own: 'B',
+    sessions: [
+      { id: 'A', task: true, running: false, lastActive: 1, label: 'Task' },
+      { id: 'B', running: true, lastActive: 2, label: 'Personal' },
+    ],
+  }
+  expect(openStep(listing)).toEqual({ do: 'open', session: 'B' })
+  const show = { subject: 'agent-session', id: itemSession('A:decision:one')!, at: 'first' }
+  const isNews = (ask: typeof show, acted: { at?: string | null } | null) => ask.at !== acted?.at
+  const stepped = (rows: typeof listing | null, acted: typeof show | null = null) =>
+    showStep(show, acted, rows, (ask, was) => isNews({ ...ask, at: ask.at ?? '' }, was))
+  expect(stepped(null)).toEqual({ do: 'wait' })
+  expect(stepped(listing)).toEqual({ do: 'switch', session: 'A' })
+  expect(showStep(show, null, { ...listing, homes: { A: 'Another space' } }, () => true)).toEqual({ do: 'not-here' })
+  expect(stepped(listing, show)).toEqual({ do: 'none' })
+  expect(stepped({ ...listing, sessions: listing.sessions.slice(1) })).toEqual({ do: 'not-here' })
+})

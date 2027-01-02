@@ -6,13 +6,13 @@ import React from 'react'
 import {createRoot} from 'react-dom/client'
 import {useSessionsPage} from './src/page/sessions-page-state.ts'
 import {openStep} from './src/page/open-step.ts'
-import {viewHeader, VIEW, NEW, NOT_CONNECTED} from './src/page/conversations.ts'
+import {viewHeader, showStep, itemSession, VIEW, NEW, NOT_CONNECTED} from './src/page/conversations.ts'
 const root = createRoot(document.body)
 const at = {key:'here', projectPath:'/test', parts:[]}
 const hosted = {presses:{}, header:items=>window.menu=items.find(i=>i.id===VIEW)}
-let ids, saved, gate, visit
+let ids, saved, gate, visit, request, taskFixture
 const api = {
-  place:async(p,key)=>({program:{found:true,name:'Test'}, own:key==="here"?ids[0]:"other", attached:key==="here"?ids.slice(0,1):["other"],
+  place:async(p,key)=>taskFixture ?? ({program:{found:true,name:'Test'}, own:key==="here"?ids[0]:"other", attached:key==="here"?ids.slice(0,1):["other"],
     sessions:(key==="here"?ids:["other"]).map(id=>({id,label:id}))}),
   detach:async(p,k,id)=>{ await gate; ids=ids.filter(i=>i!==id) }
 }
@@ -22,22 +22,44 @@ const parts = {
     footer:{marks:{},noneConnected:'None',startedHere:'Started',hereCommand:'here'}},
   header:{items:viewHeader,ids:{view:VIEW,fresh:NEW,notConnected:NOT_CONNECTED},toggles:[]},
   connected:list=>list?.sessions??[], placeId:a=>a.key, projectOf:a=>a.projectPath,
-  relinked:()=>null,surplus:()=>[],showStep:()=>({do:'none'}),
+  relinked:()=>null,surplus:()=>[],showStep:(show,acted,list)=>showStep(show,acted,list,(ask,was)=>ask.at!==was?.at),
   answers:{read:()=>null},remembered:{at:()=>({read:()=>saved,keep:(k,s)=>saved=s})},
   decide:openStep
 }
 function Page({at}){
-  const state=useSessionsPage({at,api,parts,hosted,settleMs:10})
+  const state=useSessionsPage({at,api,parts,hosted,settleMs:10,show:request})
   window.state=state
   const shown=state.view ? state.view.session??'new' : 'chooser'
   if (historyLog.at(-1)!==shown) historyLog.push(shown)
   return state.prompt
 }
 window.start=(rows,selected)=>{
-  ids=rows; saved=selected; gate=null; window.historyLog=[]
+  ids=rows; saved=selected; gate=null; request=null; taskFixture=null; window.historyLog=[]
   visit=crypto.randomUUID()
   move("here")
 }
+window.taskCase=(item, personal, missing=false)=>{
+  taskFixture = {
+    program:{found:true,name:'Test'}, own:personal?'personal':null, attached:personal?['personal']:[],
+    sessions:[
+      {id:'task',label:'Task',task:true,attention:true,...(missing?{missing:true}:{})},
+      ...(personal?[{id:'personal',label:'Personal'}]:[]),
+    ],
+  }
+  window.historyLog=[]
+  visit=crypto.randomUUID()
+  window.jump(item)
+}
+window.remount=()=>{
+  window.historyLog=[]
+  visit=crypto.randomUUID()
+  move('here')
+}
+window.jump=item=>{
+  request=item?{subject:'agent-session',id:itemSession(item),at: 'inbox-'+crypto.randomUUID()}:null
+  move('here')
+}
+window.failOpen=()=>state.stood(state.view,{at:'closed',code:43})
 window.move=key=>root.render(<Page key={visit} at={{...at,key}}/>)
 window.pick=value=>hosted.presses.current({item:VIEW,value:value==='new'?NEW:value})
 window.removeRow=(value,delay=false)=>{
@@ -123,4 +145,35 @@ try {
   await page.evaluate(()=>finish())
   await check(['chooser','owner','second','chooser','other'])
   assert.deepEqual(await page.evaluate(()=>state.views.map(v=>v.session)),['other'])
+
+  // Normal opening and remount have no navigation request.
+  await page.evaluate(()=>taskCase(null,false))
+  await page.waitForFunction(()=>state.choosingTask && menu?.options.some(row=>row.id==='task'))
+  await page.waitForTimeout(80)
+  assert.deepEqual(await page.evaluate(()=>historyLog),['chooser'])
+  await page.evaluate(()=>pick('task'))
+  await shown('task')
+  assert.equal(await page.evaluate(()=>state.view.exact),true)
+  await page.evaluate(()=>taskCase(null,true))
+  await shown('personal')
+  await page.evaluate(()=>jump('task:decision:one'))
+  await shown('task')
+  assert.deepEqual(await page.evaluate(()=>historyLog),['chooser','personal','task'])
+
+  // A Go to it carried on initial mount must win before ordinary restore.
+  await page.evaluate(()=>taskCase('task:decision:one',true))
+  await shown('task')
+  assert.deepEqual(await page.evaluate(()=>historyLog),['chooser','task'])
+  assert.equal(await page.evaluate(()=>state.view.exact),true)
+  await page.evaluate(()=>remount())
+  await shown('task')
+  assert.deepEqual(await page.evaluate(()=>historyLog),['chooser','task'])
+  await page.evaluate(()=>failOpen())
+  await shown('chooser')
+  await page.waitForTimeout(80)
+  assert.deepEqual(await page.evaluate(()=>historyLog),['chooser','task','chooser'])
+  await page.evaluate(()=>taskCase('task:decision:one',true,true))
+  await page.waitForFunction(()=>Boolean(state.here))
+  await page.waitForTimeout(80)
+  assert.deepEqual(await page.evaluate(()=>historyLog),['chooser'])
 } finally { await browser.close() }

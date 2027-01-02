@@ -7,6 +7,17 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.41.1 — 2027-01-02
+
+Kind: fix
+
+Go to it opens the conversation that asked the question, including when a
+personal chat is already attached. When a space has only a waiting task, the
+View menu offers that task without starting a fresh chat.
+
+A task view attaches to the terminal instance and place it looked up. A stale
+view cannot reopen the conversation or change where it belongs.
+
 ## 0.41.0 — 2027-01-02
 
 Kind: feature

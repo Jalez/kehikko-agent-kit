@@ -3,6 +3,7 @@ import { isKehikkoKey, placeKeys, type Place, type SpaceStep } from '../page/pla
 import type { NamedPlace } from '../run/place.js'
 import { closeDecision, pendingDecisions, readDecisions } from '../run/decisions.js'
 import { ambiguousHome, AttachmentConflict, attachedIds, belonging, isDetached, type AssignOptions, type BornAbout } from './belong.js'
+import { canViewBesideAttachment } from './attachment.js'
 import { listedAt } from './reads.js'
 import { restartOf } from './restart.js'
 import { besideOf, PLACE_TOKEN, type CutKind, type Places as ProjectRecord, type SessionEntry as Session, type Result } from './model.js'
@@ -60,7 +61,7 @@ export function sessionRecords<K extends CutKind>(module: string, storage: Stora
     now = Date.now(),
   ): Result<Places> {
     return change(projectPath, (places) => {
-      if (isDetached(places, id)) return false
+      if (isDetached(places, id) || canViewBesideAttachment(places, placeKey(place), id)) return false
       /* What was opened here last is what opens here next. Viewing a conversation here does not make it the
          place's own: that is a person's say (`assign`). */
       belong.listAt(places, place, id)

@@ -134,6 +134,8 @@ export interface Row<Context> {
     missing?: true;
     /** A run Kehikot started for the space: listed while it is not done, and never what the place opens. */
     task?: true;
+    /** Whether a recorded conversation here is waiting on a decision. No question content is included. */
+    attention?: true;
     /**
      * Set when the program is running it in a process this module did not
      * start, as the program itself said a moment ago (the provider’s process check):

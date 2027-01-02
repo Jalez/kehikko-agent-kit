@@ -1,7 +1,7 @@
 import { sessionDoors, foregroundSession, SessionLaunches, type RunLifecycle } from './lifecycle.js'
 import { TELL_ENV, TERM, ASLEEP_FOR, RESUME_SETTING, CUTOFF_TAIL } from '../serve/session-server.js'
 import { announceSession, type ForegroundRun } from './session.js'
-import { releaseStart } from '../record/attachment.js'
+import { canOpenExactAt, releaseStart } from '../record/attachment.js'
 import {
   turnReminder,
   type WorkQueue,
@@ -49,7 +49,7 @@ import type { State, WatchActive, Running, Read, Written, Unviewed } from './wat
 import type { Refusal, RecordedPlace } from './project.js'
 import { heldNow } from './held.js'
 import { ToolCalls } from './tool-calls.js'
-import { CLOSED, type Follower, type Showing, type Opening } from './opening.js'
+import { CLOSED, type Follower, type Showing, type Opening, type WatchOpening, type TaskWatch } from './opening.js'
 
 type WorkFacts = NonNullable<SessionFacts['work']>[number]
 type Session = ForegroundRun<State, Told, Found, WatchActive, unknown> & ViewedRun
@@ -193,7 +193,19 @@ export abstract class SessionRuns<Run extends Session, Places extends RecordOfSe
     }
   }
 
-  protected announce(run: Run, place: NamedPlace, port: Omit<Parameters<typeof announceSession>[1], 'readPlaces' | 'log' | 'watch'>) {
+  /** Recheck a scoped resume at the spawn boundary after preparing the terminal. */
+  protected exactLaunchRefusal(projectPath: string, asked: Extract<Opening, { what: 'session' }>): Refusal | null {
+    if (!asked.exact) return null
+    const read = this.services.readPlaces(projectPath)
+    const projectId = asked.projectId ? projectIdAt(projectPath) : null
+    if (!asked.session || asked.copy || (projectId && projectId !== asked.projectId) ||
+        !read.ok || !canOpenExactAt(read.value, this.services.tokens.placeKey(asked.place), asked.session)) {
+      return { code: CLOSED.refused, why: 'That conversation is unavailable at this space.' }
+    }
+    return null
+  }
+
+  protected announce(run: Run, place: NamedPlace, port: Omit<Parameters<typeof announceSession>[1], 'readPlaces' | 'log' | 'watch'> & { exact?: true }) {
     this.runs.set(run.id, run)
     announceSession(run, {
       ...port,
@@ -202,9 +214,19 @@ export abstract class SessionRuns<Run extends Session, Places extends RecordOfSe
       log: (line) => this.log(`${this.policy.prefix}: ${line}`),
     })
     this.recount(run.projectPath)
-    if (run.settled) this.remember(run, place)
+    if (run.settled && !port.exact) this.remember(run, place)
     this.follow(run)
     return run
+  }
+
+  /** An exact resume retains its recorded scope without claiming a new placement. */
+  protected announceOpening(
+    run: Run,
+    asked: Pick<Extract<Opening, { what: 'session' }>, 'place' | 'exact'>,
+    port: Omit<Parameters<typeof announceSession>[1], 'readPlaces' | 'log' | 'watch'>,
+  ) {
+    if (asked.exact) run.place = null
+    return this.announce(run, asked.place, { ...port, exact: asked.exact })
   }
 
   protected abstract follow(run: Run): void
@@ -544,6 +566,72 @@ export abstract class SessionRuns<Run extends Session, Places extends RecordOfSe
       resolve: (project, session, edit) => this.resolve(project, session, edit),
       keepDecision: (project, session, question) => this.keepDecision(project, session, question),
     }))
+  }
+
+  private readonly taskWatches = new Map<string, {
+    run: WeakRef<Run>
+    session: string
+    settled: string | null
+    projectPath: string
+    projectId: string | null
+    key: string | null
+    viewedAt: string | null
+    home: string | null
+  }>()
+
+  private taskRun(session: string): Run | null {
+    const run = this.find(session)
+    if (!run || run.ended || run.switchedTo || run.copyOf) return null
+    if ((run.settled ?? run.id) === session) return run
+    return run.id === session && this.taskIds.has(session) ? run : null
+  }
+
+  private taskPlace(run: Run): string | null {
+    const place = run.at ?? run.place
+    if (!place) return null
+    const kehikko = place.kehikko
+    const canvas = kehikko ? ('key' in kehikko ? kehikko.key : kehikko.id) : null
+    return JSON.stringify([this.services.tokens.placeKey(place), canvas])
+  }
+
+  /** Permit a task view to attach to this exact terminal instance and scope. */
+  taskWatch(session: string, projectPath: string | null): TaskWatch | null {
+    const run = this.taskRun(session)
+    if (!run) return null
+    if (projectPath) {
+      const root = this.services.tokens.root(projectPath)
+      if (!root.ok || root.value !== run.projectPath) return null
+    }
+    const read = this.services.readPlaces(run.projectPath)
+    if (!read.ok) return null
+    const handle = crypto.randomUUID()
+    this.taskWatches.set(handle, {
+      run: new WeakRef(run), session, settled: run.settled, projectPath: run.projectPath, projectId: run.projectId,
+      key: run.key, viewedAt: this.taskPlace(run), home: this.services.tokens.homeOf(read.value, run.settled ?? session),
+    })
+    if (this.taskWatches.size > 512) this.taskWatches.delete(this.taskWatches.keys().next().value!)
+    return { watch: handle, watchSession: run.settled }
+  }
+
+  /** A stale watch cannot reopen a terminal or change placement. */
+  watchOne(asked: WatchOpening, viewer: Viewer): Run | Refusal {
+    const watch = this.taskWatches.get(asked.handle)
+    const run = watch?.run.deref()
+    const refused = { code: CLOSED.refused, why: 'That conversation is not running here now.' }
+    if (!watch || !run || this.taskRun(watch.session) !== run ||
+        run.projectPath !== watch.projectPath || run.projectId !== watch.projectId ||
+        run.key !== watch.key || this.taskPlace(run) !== watch.viewedAt ||
+        (watch.settled && run.settled !== watch.settled)) return refused
+    const read = this.services.readPlaces(run.projectPath)
+    if (!read.ok) return refused
+    const home = this.services.tokens.homeOf(read.value, run.settled ?? watch.session)
+    // An unsettled task can acquire its first durable ID and home in the same terminal.
+    const firstHome = !watch.settled && !watch.home && run.settled && home === watch.key
+    if (home !== watch.home && !firstHome) return refused
+    watch.settled = run.settled
+    watch.home = home
+    this.attach(run, viewer, asked.cols, asked.rows, 'attached', !asked.unwatched)
+    return run
   }
 
   abstract sessionOf(asked: string): string
@@ -945,14 +1033,18 @@ export abstract class LocalRuns<Run extends Session, Places extends RecordOfSess
   protected localSpawn(
     file: string,
     args: string[],
-    asked: { cols: number; rows: number },
+    asked: Extract<Opening, { what: 'session' }>,
     cwd: string,
     projectPath: string,
     name: string,
     plugin: string | null,
     environment: () => NodeJS.ProcessEnv,
   ) {
-    return this.lifecycle.spawnSession(file, args, asked, { cwd, projectPath, name, environment, rollback: () => this.services.removeKit(plugin) })
+    return this.lifecycle.spawnSession(file, args, asked, {
+      cwd, projectPath, name, environment,
+      beforeSpawn: () => this.exactLaunchRefusal(projectPath, asked),
+      rollback: () => this.services.removeKit(plugin),
+    })
   }
 
   protected async establish(run: Run) {
@@ -987,6 +1079,7 @@ export abstract class LocalRuns<Run extends Session, Places extends RecordOfSess
       runs: this.runs,
       refused: CLOSED.refused,
       freshToken: this.services.freshToken,
+      exact: request.exact,
       read: this.services.readPlaces,
       change: this.services.changeAttachment,
     })

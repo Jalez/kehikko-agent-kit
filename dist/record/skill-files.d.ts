@@ -18,6 +18,10 @@ export declare function readSkills<S extends string>(dir: string | null, states:
 /** Whether a process by this id is running (and is this user's to ask about). */
 declare function alive(pid: number): boolean;
 export declare function sweepSessionFolders(root: string, prefix: string, removeKit: (dir: string) => void, directoriesOnly?: boolean, running?: typeof alive): number;
+/** Read a shipped skill from the provider's plugin directory. */
+export declare function readSkillTemplate(pluginDir: string, name: string): string;
+/** Give a skill installation check its own folder under the supplied test root. */
+export declare function withSkillTestFolder(root: string, check: (base: string) => Promise<void>): Promise<void>;
 export declare function sessionFolder(base: string): string;
 export declare function removeKit(dir: string | null): void;
 /** Bind each provider's accepted states once. Unknown states fall back to callable. */

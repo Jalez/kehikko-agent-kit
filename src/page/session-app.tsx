@@ -7,7 +7,7 @@ import { LAND_WITHIN_MS } from './session-view.js'
 import type { Shown as SharedShow } from './sessions-core.js'
 import { held, probeServer } from 'kehikot-module-protocol/client'
 import { answers as keptAnswers, answerFor, stillAnswered } from './answers.js'
-import { DISCONNECT, MAKE_OWN, NOT_CONNECTED, RESUME, TOLD, VIEW, asksLive, connected, itemSession, landingStep, resumeToggle, showStep, viewHeader, NEW, UNTITLED } from './conversations.js'
+import { DISCONNECT, MAKE_OWN, NOT_CONNECTED, RESUME, TOLD, VIEW, asksLive, connected, itemSession, resumeToggle, showStep, viewHeader, NEW, UNTITLED } from './conversations.js'
 import type { Landed } from './land-on.js'
 import { MOST_VIEWS, relinked, surplus, brief, leftSaid, COPY_HERE, NEW_HERE, SETTLE_MS, type Standing, type standing as readStanding } from './places.js'
 import { onOpenedLand, NOT_OPENED } from './session-view.js'
@@ -163,16 +163,14 @@ export function sessionApp<M extends PageTypes & { place: Standing }, N>(module:
     const finder = useMemo(findSlot, [])
     /* What to show: the newest of the host's `context.show` and an item the person opened. */
     const openedSeq = useRef(0)
-    const [shown, setShown] = useState<SharedShow | null>(null)
+    const lastContextShow = useRef<SharedShow | null>(null)
+    const [openedShow, setOpenedShow] = useState<{ show: SharedShow; context: SharedShow | null } | null>(null)
     /* Go to it (protocol 2.120.0): what lands on the question in the view on screen (`TerminalView`), and
        what the page and the Inbox's item last said, read when the conversation has come on screen. */
     const goTo = useMemo<GoTo>(() => ({ lander: { current: null }, view: { current: null }, doings: { current: [] } }), [])
     const { lander, view: viewNow, doings: doingsNow } = goTo
-    const landingTimer = useRef<ReturnType<typeof setInterval> | null>(null)
-    /* One conversation on its own, for one of Kehikot's tasks or the host's Spaces Map (`agent.tasks`' view): no greeting needed. */
-    useEffect(() => () => { if (landingTimer.current) clearInterval(landingTimer.current) }, [])
-    const stopTaskLanding = useRef<(() => void) | null>(null)
-    useEffect(() => () => stopTaskLanding.current?.(), [])
+    const stopLanding = useRef<(() => void) | null>(null)
+    useEffect(() => () => stopLanding.current?.(), [])
     const host = useHost(ID, {
       /* Answered at once and always no: a terminal holds a session, not a
          document with anchors, and silence would make every reference pointing
@@ -189,39 +187,42 @@ export function sessionApp<M extends PageTypes & { place: Standing }, N>(module:
          it, and its "needs you" goes. One of another place is left alone. */
       onOpened: (opened) => {
         const { item, go, land } = opened
+        stopLanding.current?.()
+        stopLanding.current = null
         /* The view of one conversation (protocol 2.121.0): the host sends it only its own conversation's items. The
            question is at the foot for the session's own item; anything else is landed in the conversation, saying where
            the question is. Once it is on screen (`onOpenedLand`), or said why not. Nothing is typed. */
         if (task) {
-          stopTaskLanding.current?.()
-          stopTaskLanding.current = null
           if (!go) return
-          const live = itemSession(item) === task && asksLive(item)
-          stopTaskLanding.current = onOpenedLand(opened, () => lander.current?.(null, live) ?? null, { gate: keyGate, notOpened: NOT_OPENED, within: LAND_WITHIN_MS })
+          if (itemSession(item) !== task) {
+            land('none', NOT_OPENED)
+            return
+          }
+          const live = asksLive(item)
+          stopLanding.current = onOpenedLand(opened, () => lander.current?.(null, live) ?? null, { gate: keyGate, notOpened: NOT_OPENED, within: LAND_WITHIN_MS })
           return
         }
         const session = itemSession(item)
-        if (session) setShown({ subject: 'agent-session', id: session, at: `opened-${Date.now()}-${++openedSeq.current}` })
+        const context = lastContextShow.current
+        if (session && (context?.subject !== 'agent-session' || context.id !== session)) {
+          viewNow.current = null
+          setOpenedShow({
+            show: { subject: 'agent-session', id: session, at: `opened-${Date.now()}-${++openedSeq.current}` },
+            context,
+          })
+        }
         /* Go to it (protocol 2.120.0): once that conversation is on screen, the question is landed on where
            its screen allows, and where it landed is said, once. Nothing is typed. */
         if (!go) return
-        keyGate.arm()
-        if (landingTimer.current) clearInterval(landingTimer.current)
         if (!session) {
           land('none', NOT_OPENED)
           return
         }
-        const started = Date.now()
-        landingTimer.current = setInterval(() => {
+        stopLanding.current = onOpenedLand(opened, () => {
+          if (viewNow.current !== session) return null
           const question = doingsNow.current.find((one) => one.id === item)?.question?.text ?? null
-          const landed = viewNow.current === session && lander.current ? lander.current(question, asksLive(item)) : null
-          const said = landingStep(landed, Date.now() - started)
-          if (!said) return
-          if (landingTimer.current) clearInterval(landingTimer.current)
-          landingTimer.current = null
-          if (said.landed === 'question') land('question')
-          else land(said.landed, said.why)
-        }, 250)
+          return lander.current?.(question, asksLive(item)) ?? null
+        }, { gate: keyGate })
       },
     }, {
       /* The kept view (protocol 2.70.0): every switch and toggle here is either which conversation is on
@@ -232,7 +233,8 @@ export function sessionApp<M extends PageTypes & { place: Standing }, N>(module:
       keepView: { except: [VIEW, RESUME, ...toggles.map(toggle => toggle.id)] },
     })
     const contextShow = host.context?.show ?? null
-    useEffect(() => setShown(contextShow), [contextShow])
+    lastContextShow.current = contextShow
+    const shown = openedShow && openedShow.context === contextShow ? openedShow.show : contextShow
     /* The parts as one steady value: the same array until the list changes by
        value, so the place below moves when a part is picked and not every time
        the host speaks. */
@@ -299,7 +301,11 @@ export function useTaskHost(useHost: UseHost, id: string, session: string) {
       stop.current?.()
       stop.current = null
       if (!opened.go) return
-      const live = itemSession(opened.item) === session && asksLive(opened.item)
+      if (itemSession(opened.item) !== session) {
+        opened.land('none', NOT_OPENED)
+        return
+      }
+      const live = asksLive(opened.item)
       stop.current = onOpenedLand(opened, () => lander.current?.(null, live) ?? null, { gate: keyGate, notOpened: NOT_OPENED, within: LAND_WITHIN_MS })
     },
   })

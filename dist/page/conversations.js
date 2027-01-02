@@ -72,7 +72,7 @@ export function optionDetail(row, now) {
     const when = row.lastActive ? ago(row.lastActive, now) : '';
     /* Another process has it: one this module only looks at (a background session, a copy), or one it is not running at all. */
     const away = row.as || (row.elsewhere && !row.running) ? '(running elsewhere)' : '';
-    return cut([stateWord(row.state), when, away].filter(Boolean).join(' · '), DETAIL);
+    return cut([stateWord(row.attention ? 'needs-you' : row.state), when, away].filter(Boolean).join(' · '), DETAIL);
 }
 /**
  * The header: the chooser over this place's conversations and, for the one on screen, the runs beside
@@ -129,7 +129,7 @@ export function showStep(show, actedOn, listing, isNews) {
         return { do: 'not-here' };
     if (!listing)
         return { do: 'wait' };
-    return connected(listing).some((one) => one.id === show.id) ? { do: 'switch', session: show.id } : { do: 'not-here' };
+    return !Object.hasOwn(listing.homes ?? {}, show.id) && connected(listing).some((one) => one.id === show.id) ? { do: 'switch', session: show.id } : { do: 'not-here' };
 }
 /**
  * The conversation an Inbox item of this module is about, from the item's id as `activityRows` and

@@ -126,6 +126,21 @@ export function sweepSessionFolders(root: string, prefix: string, removeKit: (di
 }
 
 
+/** Read a shipped skill from the provider's plugin directory. */
+export function readSkillTemplate(pluginDir: string, name: string): string {
+  return readFileSync(join(pluginDir, 'skills', name, 'SKILL.md'), 'utf8')
+}
+
+/** Give a skill installation check its own folder under the supplied test root. */
+export async function withSkillTestFolder(root: string, check: (base: string) => Promise<void>): Promise<void> {
+  const base = mkdtempSync(join(root, 'connection-skills-'))
+  try {
+    await check(base)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+}
+
 export function sessionFolder(base: string): string {
   mkdirSync(base, { recursive: true, mode: 0o700 })
   chmodSync(base, 0o700)

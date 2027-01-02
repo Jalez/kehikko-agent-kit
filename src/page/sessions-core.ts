@@ -48,6 +48,7 @@ export interface CorePlace {
 /** One row of a place's list, as far as the page lays what was said since over it. */
 export interface CoreRow {
   task?: boolean
+  attention?: true
   missing?: boolean
   id: string
   running?: boolean
@@ -103,6 +104,7 @@ export interface CoreView<P extends CorePlace = CorePlace> {
   copy?: boolean
   started?: true
   chosen?: true
+  exact?: true
 }
 
 /** What the core asks of the module's server. */
@@ -408,19 +410,22 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
   const needsChoice = needsAttachmentChoice(here)
 
   /** Put a session on screen for this place: null is a new one. `copy` is a person's answer to "it is open elsewhere". */
-  const open = (session: string | null, copy = false, chosen = false) => {
+  const open = (session: string | null, copy = false, chosen = false, exact = false) => {
     if (!at || id === null) return
     setDetachedAt(null)
     setBlocked(null)
     const was = views.find((one) => one.n === shownBy[id])
-    if (was && session && was.session === session && standings[was.n]?.at !== 'closed') return
+    if (was && session && was.session === session && standings[was.n]?.at !== 'closed' && (!exact || was.exact)) return
     count.current += 1
-    const next: View = { n: count.current, at, session, shownAt: Date.now(), kept: false, ...(copy && session ? { copy: true } : {}), ...(session ? {} : { started: true as const }), ...(chosen && !session ? { chosen: true as const } : {}) }
+    const row = here?.sessions.find(row => row.id === session)
+    const task = Boolean(row?.task)
+    const exactView = exact || Boolean(!copy && (task || row?.attention && !here?.attached?.includes(row.id)))
+    const next: View = { n: count.current, at, session, shownAt: Date.now(), kept: false, ...(exactView ? { exact: true as const } : {}), ...(copy && session ? { copy: true } : {}), ...(session ? {} : { started: true as const }), ...(chosen && !session ? { chosen: true as const } : {}) }
     const kept = [...views.filter((one) => one.n !== was?.n), next]
     const gone = surplus(kept, next.n, parts.mostViews).map((one) => one.n)
     setViews(kept.filter((one) => !gone.includes(one.n)))
     setShownBy((all) => ({ ...Object.fromEntries(Object.entries(all).filter(([, shown]) => !gone.includes(shown))), [id]: next.n }))
-    if (session) remembered.at(projectOf(at)).keep(at.key, session)
+    if (session && !exactView) remembered.at(projectOf(at)).keep(at.key, session)
   }
 
   /** "Open a copy": kept as the answer for as long as the same process has the conversation, then opened. */
@@ -439,7 +444,19 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
   const opened = useRef(open)
   opened.current = open
   const selection = at && here ? remembered.at(projectOf(at)).read(at.key) : null
-  const restore = at && here && !view && !installing && (here.attached?.length ?? 0) <= 1
+  const showActed = useRef<{ show: Shown; place: string | null } | null>(null)
+  useEffect(() => {
+    if (showActed.current && showActed.current.place !== id) showActed.current.place = null
+  }, [id])
+  const acted = showActed.current
+  const showStep = parts.showStep(show, acted?.show ?? null, here)
+  const addressed = show?.at?.startsWith('inbox-') || show?.at?.startsWith('opened-')
+  const actedHere = acted?.place === id && acted.show.subject === 'agent-session'
+  const requestedHere = show?.subject === 'agent-session'
+    ? showStep.do === 'switch' || showStep.do === 'wait' || (addressed && showStep.do === 'not-here') ||
+      (actedHere && acted.show.id === show.id && acted.show.at === show.at)
+    : !show && actedHere
+  const restore = !requestedHere && at && here && !view && !installing && (here.attached?.length ?? 0) <= 1
     ? afterDetach(decide(here, selection), detachedAt === id) : null
   const recovery = {
     live: view && standings[view.n]?.at === 'live' ? view.session : null,
@@ -454,7 +471,7 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
       : null,
   }
   useEffect(() => {
-    if (!at || !here || view || installing || needsChoice) return
+    if (!at || !here || view || installing || requestedHere) return
     /* Asked about, and not answered with "open it": nothing opens here by itself. */
     if (blocked && blocked.place === id) return
     const step = restore
@@ -477,14 +494,14 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
     const waited = setTimeout(() => opened.current(null, false, detachedAt === id), settleMs)
     return () => clearTimeout(waited)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [here, view === null, installing === null, blocked === null])
+  }, [id, here, view === null, installing === null, blocked === null, requestedHere, restore?.do, restore?.do === 'open' ? restore.session : null])
 
   /* The server refused a session the person already chose a copy of, while the same process has it: the copy, again, unasked. */
   useEffect(() => {
-    if (!at || !here || view || installing || needsChoice || !blocked?.copy || blocked.place !== id) return
+    if (!at || !here || view || installing || requestedHere || needsChoice || !blocked?.copy || blocked.place !== id) return
     opened.current(blocked.session, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blocked, view === null, installing === null, needsChoice])
+  }, [blocked, view === null, installing === null, needsChoice, requestedHere])
 
   /*
    * A conversation connected to this place while something else is on screen:
@@ -495,33 +512,26 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
    * Nothing else is switched away from: a conversation the person is in stays on screen.
    */
   useEffect(() => {
-    if (!at || !here || !view || installing || id === null) return
+    if (!at || !here || !view || installing || id === null || requestedHere) return
     const ids = connected(here).map((one) => one.id)
     if (switchTo && switchTo.place === id && ids.includes(switchTo.session)) {
       setSwitchTo(null)
       if (view.session !== switchTo.session) opened.current(switchTo.session)
       return
     }
-    if (needsChoice || (selection && !here.attached?.length && !here.own) || view.session !== null || view.kept || view.chosen || !ids.length) return
+    if ((selection && !here.attached?.length && !here.own) || view.session !== null || view.kept || view.chosen || !ids.length) return
     const step = decide(here, null)
     if (step.do === 'open' && step.session) opened.current(step.session)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [here, switchTo, view?.n])
+  }, [here, switchTo, view?.n, requestedHere])
 
-  /*
-   * Another module asked for one of this place's conversations to be shown (`context.show`): Test
-   * runs going to the session that queued a run. Once this place's list is read, a conversation
-   * connected here is switched to as one connected from inside it is (`switchTo`); one that is not
-   * this place's is left alone — it may be another module's, or another place's — and the ask is spent either way.
-   */
-  const showActed = useRef<{ subject: string; id: string; at?: string } | null>(null)
+  /* An exact host request takes precedence even before a terminal exists.
+   * Keep it spent for this visit so a failed open cannot restore another chat. */
   useEffect(() => {
-    const step = parts.showStep(show, showActed.current, here)
-    if (step.do === 'none' || step.do === 'wait' || !show) return
-    showActed.current = show
-    if (step.do === 'switch' && id !== null) setSwitchTo({ place: id, session: step.session })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show, here, id])
+    if (!show || id === null || installing || showStep.do === 'none' || showStep.do === 'wait') return
+    showActed.current = { show, place: addressed || showStep.do === 'switch' ? id : null }
+    if (showStep.do === 'switch') opened.current(showStep.session, false, false, true)
+  }, [show, showStep.do, id, installing, addressed])
 
   /* Looked at again: this is the most recently shown, for when views are let go. */
   useEffect(() => {
@@ -539,6 +549,10 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
       /* The server put a waiting process away behind this view. Nothing is
          drawn about it: the view is let go, and the place opens its session
          again — resumed — when it is next stood on. */
+      drop(one.n)
+      return
+    }
+    if (one.exact && next.at === 'closed' && next.code !== codes.moved && next.code !== codes.rested) {
       drop(one.n)
       return
     }
@@ -574,6 +588,7 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
     parts.onSaid?.(heard)
     if (heard.commanded) setCommanded((all) => ({ ...all, [one.n]: { ...(heard.commanded as { which: M['command']; ok: boolean; why?: string }), at: Date.now() } }))
     if (heard.elsewhere) {
+      if (one.exact) return
       const session = heard.session ?? one.session
       if (session) {
         const scope = projectOf(one.at)
@@ -592,7 +607,7 @@ export function useSessionsCore<M extends SessionsTypes, I = unknown, N = never>
     const session = heard.session
     if (session) {
       setViews((all) => all.map((each) => (each.n === one.n && each.session !== session ? { ...each, session } : each)))
-      remembered.at(projectOf(one.at)).keep(one.at.key, session)
+      if (!one.exact) remembered.at(projectOf(one.at)).keep(one.at.key, session)
       if (heard.label) setLabels((all) => ({ ...all, [session]: heard.label! }))
       if (heard.state !== undefined) setStates((all) => ({ ...all, [session]: { state: (heard.state ?? null) as M['state'] | null, since: heard.since ?? Date.now() } }))
       /* A session that has come to exist since the list was read — a new one somebody has now spoken

@@ -1,5 +1,5 @@
 import { onStartingHost } from '../serve/host-place.js';
-import { ambiguousHome, attachedIds, AttachmentConflict, releaseStart, reserveStart, SessionStarts } from '../record/attachment.js';
+import { ambiguousHome, attachedIds, canOpenExactAt, canViewBesideAttachment, AttachmentConflict, releaseStart, reserveStart, SessionStarts } from '../record/attachment.js';
 import { isDetached } from '../record/belong.js';
 import { emptyPrompt } from '../page/input.js';
 import { resumeFolder, startFolder } from '../serve/folder.js';
@@ -91,6 +91,12 @@ export class RunLifecycle {
     async spawnSession(file, args, size, options) {
         try {
             const screen = await this.port.screen(size.cols, size.rows);
+            const refused = options.beforeSpawn?.();
+            if (refused) {
+                screen.dispose();
+                options.rollback();
+                return refused;
+            }
             const pty = await this.port.spawn(file, args, {
                 cwd: options.cwd, cols: size.cols, rows: size.rows, env: options.environment(),
             });
@@ -249,8 +255,11 @@ export async function launchFolder(project, settled, file, asked, port) {
     let unchecked = null;
     if (settled) {
         const running = await port.running(file);
-        if (!running.known)
+        if (!running.known) {
+            if (asked.exact)
+                return { code: port.closed.refused, why: 'Could not verify whether that conversation is already open.' };
             unchecked = running.why;
+        }
         const { open } = port.others(running, settled);
         if (open && asked.copy)
             copyOf = open;
@@ -278,18 +287,24 @@ export class SessionLaunches {
             const read = port.read(projectPath);
             if (!read.ok)
                 return { code: port.refused, why: read.error };
+            if (port.exact && (!session || !canOpenExactAt(read.value, key, session)))
+                return refused();
             const ids = attachedIds(read.value, key);
             if (!session && ids.length)
                 return refused();
             if (session && ambiguousHome(read.value, session))
                 return refused();
-            if (session && ids.length && !ids.includes(session) && !isDetached(read.value, session))
+            const alongside = session && canViewBesideAttachment(read.value, key, session);
+            if (session && ids.length && !ids.includes(session) && !alongside && !isDetached(read.value, session))
                 return refused();
             for (const run of port.runs.values()) {
                 if (run.ended || run.what !== 'session' || run.projectPath !== projectPath || run.key !== key || run.placeless)
                     continue;
-                if (!run.settled)
+                if (!run.settled) {
+                    if (alongside)
+                        continue;
                     return task || session ? refused() : run;
+                }
                 if (session === run.settled)
                     return run;
             }
@@ -352,10 +367,10 @@ export async function foregroundLaunch(project, id, asked, port) {
     if (asked.session) {
         if (!settled)
             return { code: closed.refused, why: `${program.name} has no session by that id on this computer.` };
-        if (settled !== asked.session && !port.repair) {
+        if (settled !== asked.session && (asked.exact || !port.repair)) {
             return { code: closed.refused, why: `${program.name} returned a different conversation. Nothing was started.` };
         }
-        const refusal = port.repair?.(settled);
+        const refusal = asked.exact ? undefined : port.repair?.(settled);
         if (refusal)
             return refusal;
     }

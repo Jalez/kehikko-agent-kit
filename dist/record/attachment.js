@@ -1,8 +1,32 @@
 import { PLACE_TOKEN } from 'kehikot-module-protocol';
+import { pendingDecisions, readDecisions } from '../run/decisions.js';
 import { listedAt } from './reads.js';
 export function ambiguousHome(record, id) {
     const entry = Object.hasOwn(record.sessions, id) ? record.sessions[id] : undefined;
     return !entry?.home && !entry?.detached && !entry?.task && listedAt(record, id).length > 1;
+}
+/** Pending decisions can still be reached at their verified home after a listing is removed. */
+export function hasDecisionAt(record, key, id) {
+    const entry = Object.hasOwn(record.sessions, id) ? record.sessions[id] : undefined;
+    return Boolean(entry?.home === key && !entry.detached && !entry.ignored && pendingDecisions(readDecisions(entry)).length);
+}
+/** An exact view is scoped to the destination and never claims an unassigned conversation. */
+export function canOpenExactAt(record, key, id) {
+    const entry = Object.hasOwn(record.sessions, id) ? record.sessions[id] : undefined;
+    if (entry?.detached || entry?.ignored || (entry?.task && !entry.home) || (entry?.home && entry.home !== key))
+        return false;
+    if (hasDecisionAt(record, key, id))
+        return true;
+    return !entry?.cleared && !ambiguousHome(record, id) &&
+        Object.hasOwn(record.places, key) && record.places[key].sessions.includes(id);
+}
+/** Viewing these conversations leaves the personal attachment and placement alone. */
+export function canViewBesideAttachment(record, key, id) {
+    const entry = Object.hasOwn(record.sessions, id) ? record.sessions[id] : undefined;
+    const listed = Object.hasOwn(record.places, key) && record.places[key].sessions.includes(id);
+    if (listed && entry?.task && !entry.kept && entry.home === key && !entry.detached && !entry.cleared && !entry.ignored)
+        return true;
+    return !listed && hasDecisionAt(record, key, id);
 }
 export class AttachmentConflict extends Error {
     constructor() {

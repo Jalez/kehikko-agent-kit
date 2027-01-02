@@ -3,6 +3,8 @@ import { isCleared, isDetached, listedAt, type sessionRecords } from '../record/
 import type { CutKind, Places, Result, SessionEntry } from '../record/model.js'
 import { elsewhereOf, type Elsewhere } from '../run/project.js'
 import type { PlaceKeys } from '../page/place.js'
+import { hasDecisionAt } from '../record/attachment.js'
+import { isRun } from '../record/runs.js'
 import type { Waiting } from './needs-you.js'
 
 type State = keyof typeof DOING
@@ -102,6 +104,8 @@ export interface Row<Context> {
   missing?: true
   /** A run Kehikot started for the space: listed while it is not done, and never what the place opens. */
   task?: true
+  /** Whether a recorded conversation here is waiting on a decision. No question content is included. */
+  attention?: true
   /**
    * Set when the program is running it in a process this module did not
    * start, as the program itself said a moment ago (the provider’s process check):
@@ -334,6 +338,8 @@ export function sessionListing<Run extends SessionRun, Recorded extends Transcri
     const holding = new Set<string>([...(running.known ? running.active.map((one) => one.session) : []), ...runs.sessions().flatMap((run) => (run.settled ? [run.settled] : []))])
     let read = recorded
     for (const id of sessionsAt(recorded.value, key)) {
+      // The Inbox still addresses this decision by its original session id.
+      if (hasDecisionAt(read.value, key, id)) continue
       const head = headOf(id, known, holding)
       if (head === id) continue
       const moved = follow(root.value, id, head, { label: policy.followLabel ? policy.followLabel(known.get(head), recorded.value.sessions[id]) : known.get(head)?.label, lastActive: known.get(head)?.lastActive })
@@ -410,6 +416,10 @@ export function sessionListing<Run extends SessionRun, Recorded extends Transcri
       if (ours(run) && keyNow(run) === key && !here.includes(id) && !isDetached(read.value, id) && !isCleared(read.value, id)) here.push(id)
     }
 
+    const included = new Set(here)
+    for (const id of Object.keys(read.value.sessions)) {
+      if (!included.has(id) && hasDecisionAt(read.value, key, id)) here.push(id)
+    }
     const attached = attachedIds(read.value, key)
     const install = program.install()
     return {
@@ -428,6 +438,7 @@ export function sessionListing<Run extends SessionRun, Recorded extends Transcri
         here.map(async (id) => {
           const one = row(id)
           const entry = read.value.sessions[id]
+          if (hasDecisionAt(read.value, key, id)) one.attention = true
           if (policy.origin && Object.hasOwn(read.value.sessions, id) && entry) one.origin = policy.origin(entry)
           const context = one.missing ? null : await runs.contextOf(root.value, id).catch(() => null)
           return context ? { ...one, context } : one
@@ -446,7 +457,7 @@ export function sessionListing<Run extends SessionRun, Recorded extends Transcri
           return saved && attached.includes(saved) ? saved : null
         }
         const own = ownOf(read.value, key)
-        return own && here.includes(own) ? own : null
+        return own && here.includes(own) && !isRun(read.value, own) ? own : null
       })(),
       homes: Object.fromEntries(
         here.flatMap((id) => {

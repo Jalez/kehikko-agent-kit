@@ -24,7 +24,7 @@ import type { ViewedRun } from './viewers.js';
 import type { State, WatchActive, Running, Read, Written, Unviewed } from './watch.js';
 import type { Refusal, RecordedPlace } from './project.js';
 import { ToolCalls } from './tool-calls.js';
-import { type Follower, type Showing, type Opening } from './opening.js';
+import { type Follower, type Showing, type Opening, type WatchOpening, type TaskWatch } from './opening.js';
 type WorkFacts = NonNullable<SessionFacts['work']>[number];
 type Session = ForegroundRun<State, Told, Found, WatchActive, unknown> & ViewedRun;
 type RecordOfSessions = TokensRecord & {
@@ -316,7 +316,17 @@ export declare abstract class SessionRuns<Run extends Session, Places extends Re
         } | null;
         keepGuards: (one: string, guards: PlacedGuard[]) => void;
     };
-    protected announce(run: Run, place: NamedPlace, port: Omit<Parameters<typeof announceSession>[1], 'readPlaces' | 'log' | 'watch'>): Run;
+    /** Recheck a scoped resume at the spawn boundary after preparing the terminal. */
+    protected exactLaunchRefusal(projectPath: string, asked: Extract<Opening, {
+        what: 'session';
+    }>): Refusal | null;
+    protected announce(run: Run, place: NamedPlace, port: Omit<Parameters<typeof announceSession>[1], 'readPlaces' | 'log' | 'watch'> & {
+        exact?: true;
+    }): Run;
+    /** An exact resume retains its recorded scope without claiming a new placement. */
+    protected announceOpening(run: Run, asked: Pick<Extract<Opening, {
+        what: 'session';
+    }>, 'place' | 'exact'>, port: Omit<Parameters<typeof announceSession>[1], 'readPlaces' | 'log' | 'watch'>): Run;
     protected abstract follow(run: Run): void;
     protected abstract remember(run: Run, place: NamedPlace): void;
     protected promptBegan(run: Run): void;
@@ -424,6 +434,13 @@ export declare abstract class SessionRuns<Run extends Session, Places extends Re
     activity(project?: string | null): ActivityRow[];
     private decisions?;
     protected get questions(): RunDecisions;
+    private readonly taskWatches;
+    private taskRun;
+    private taskPlace;
+    /** Permit a task view to attach to this exact terminal instance and scope. */
+    taskWatch(session: string, projectPath: string | null): TaskWatch | null;
+    /** A stale watch cannot reopen a terminal or change placement. */
+    watchOne(asked: WatchOpening, viewer: Viewer): Run | Refusal;
     abstract sessionOf(asked: string): string;
     abstract end(id: string): boolean;
     protected outlived(row: ActivityRow): boolean;
@@ -534,10 +551,9 @@ export declare abstract class LocalRuns<Run extends Session, Places extends Reco
     protected topOf(projectPath: string, id: string): Promise<Top | Refusal | null>;
     /** Detached sessions stay detached. Opening a placeless task at root never claims it. */
     protected remember(run: Run, place: NamedPlace): void;
-    protected localSpawn(file: string, args: string[], asked: {
-        cols: number;
-        rows: number;
-    }, cwd: string, projectPath: string, name: string, plugin: string | null, environment: () => NodeJS.ProcessEnv): Promise<Refusal | {
+    protected localSpawn(file: string, args: string[], asked: Extract<Opening, {
+        what: 'session';
+    }>, cwd: string, projectPath: string, name: string, plugin: string | null, environment: () => NodeJS.ProcessEnv): Promise<Refusal | {
         pty: Pty;
         screen: Screen;
     }>;

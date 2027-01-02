@@ -21,7 +21,7 @@ function Page() {
   return h(
     'div',
     { style: { height: '100%' }, hidden: !shown },
-    h(TerminalView, { theme: 'dark', target: { what: 'watch', session: 'drive' }, shown, watched: shown }),
+    h(TerminalView, { theme: 'dark', target: { what: 'watch', session: 'drive', handle: 'drive', settled: 'drive' }, shown, watched: shown }),
   )
 }
 

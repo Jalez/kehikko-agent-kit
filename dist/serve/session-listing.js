@@ -1,6 +1,8 @@
 import { attachedIds } from '../record/belong.js';
 import { isCleared, isDetached, listedAt } from '../record/sessions.js';
 import { elsewhereOf } from '../run/project.js';
+import { hasDecisionAt } from '../record/attachment.js';
+import { isRun } from '../record/runs.js';
 /**
  * The run that is running conversation `id` now: the one whose process is on it. A run is on the
  * conversation it last settled on — after `/clear` or `/resume` in it, the new one — so the
@@ -133,6 +135,9 @@ export function sessionListing(liveModule, provider, record, keys, FOLDERED, pla
         const holding = new Set([...(running.known ? running.active.map((one) => one.session) : []), ...runs.sessions().flatMap((run) => (run.settled ? [run.settled] : []))]);
         let read = recorded;
         for (const id of sessionsAt(recorded.value, key)) {
+            // The Inbox still addresses this decision by its original session id.
+            if (hasDecisionAt(read.value, key, id))
+                continue;
             const head = headOf(id, known, holding);
             if (head === id)
                 continue;
@@ -203,6 +208,11 @@ export function sessionListing(liveModule, provider, record, keys, FOLDERED, pla
             if (ours(run) && keyNow(run) === key && !here.includes(id) && !isDetached(read.value, id) && !isCleared(read.value, id))
                 here.push(id);
         }
+        const included = new Set(here);
+        for (const id of Object.keys(read.value.sessions)) {
+            if (!included.has(id) && hasDecisionAt(read.value, key, id))
+                here.push(id);
+        }
         const attached = attachedIds(read.value, key);
         const install = program.install();
         return {
@@ -220,6 +230,8 @@ export function sessionListing(liveModule, provider, record, keys, FOLDERED, pla
             sessions: await Promise.all(here.map(async (id) => {
                 const one = row(id);
                 const entry = read.value.sessions[id];
+                if (hasDecisionAt(read.value, key, id))
+                    one.attention = true;
                 if (policy.origin && Object.hasOwn(read.value.sessions, id) && entry)
                     one.origin = policy.origin(entry);
                 const context = one.missing ? null : await runs.contextOf(root.value, id).catch(() => null);
@@ -238,7 +250,7 @@ export function sessionListing(liveModule, provider, record, keys, FOLDERED, pla
                     return saved && attached.includes(saved) ? saved : null;
                 }
                 const own = ownOf(read.value, key);
-                return own && here.includes(own) ? own : null;
+                return own && here.includes(own) && !isRun(read.value, own) ? own : null;
             })(),
             homes: Object.fromEntries(here.flatMap((id) => {
                 const home = homeOf(read.value, id);

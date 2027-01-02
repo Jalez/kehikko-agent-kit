@@ -1,6 +1,6 @@
 {
   "name": "kehikot-agent-kit",
-  "version": "0.41.0",
+  "version": "0.41.1",
   "private": true,
   "description": "What Kehikot's agent modules share: page code with no program, vendor or module in it.",
   "license": "MIT",
@@ -478,6 +478,10 @@
     "./behaviour/conformance": {
       "types": "./dist/behaviour/conformance.d.ts",
       "default": "./dist/behaviour/conformance.js"
+    },
+    "./behaviour/test/space-here": {
+      "types": "./dist/behaviour/test/space-here.d.ts",
+      "default": "./dist/behaviour/test/space-here.js"
     },
     "./behaviour/test/decision-door": {
       "types": "./dist/behaviour/test/decision-door.d.ts",

@@ -3,6 +3,8 @@
 export type OpenStep = {
     do: 'unavailable';
     why: string;
+} | {
+    do: 'choose';
 }
 /** The program is missing, or too old: one sentence and one press. */
  | {
@@ -25,6 +27,8 @@ export interface OpenListing {
         missing?: boolean;
         lastActive: number | null;
         task?: boolean;
+        attention?: true;
+        state?: string;
     }[];
     /** The place's own conversation, null for none; undefined from a server that does not say. */
     attached?: readonly string[];

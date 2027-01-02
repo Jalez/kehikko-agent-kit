@@ -52,10 +52,11 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
   /* Answered "Leave it": nothing is on screen, and one sentence says so. */
   const leftAlone = Boolean(at && here && !installing && stuck?.left)
   const stuckLabel = stuck ? labels[stuck.session] || [...(here?.sessions ?? []), ...(here?.others ?? [])].find((one) => one.id === stuck.session)?.label || '' : ''
+  const choosingTask = step?.do === 'choose'
   const wanting = Boolean(at && here && !installing && !view && step?.do === 'install')
 
   /* Drawn without a terminal (protocol 2.70.0): what is on screen is words, not a session to wait for. */
-  const wordsOnly = Boolean((cover && cover !== 'waiting' && !(view || installing)) || (!cover && at && !view && (refusal || awaitingChoice || needsAttachmentChoice(here))) || wanting || questioning || leftAlone)
+  const wordsOnly = Boolean((cover && cover !== 'waiting' && !(view || installing)) || (!cover && at && !view && (refusal || awaitingChoice || needsAttachmentChoice(here))) || wanting || questioning || leftAlone || choosingTask || (here && !view && show?.subject === 'agent-session'))
   useEffect(() => {
     if (wordsOnly) onDrawn?.()
   }, [wordsOnly, onDrawn])
@@ -275,7 +276,7 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
           ]
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [usable, actions.nonce, JSON.stringify(signal), JSON.stringify(worded.map((one) => [one.id, one.label, (one as { state?: string }).state ?? '', (one as { lastActive?: unknown }).lastActive, (one as { running?: boolean }).running, (one as { elsewhere?: unknown }).elsewhere ?? null, (one as { as?: unknown }).as ?? null])), here?.own, view?.session, label, how?.word, switches.join()],
+    [usable, actions.nonce, JSON.stringify(signal), JSON.stringify(worded.map((one) => [one.id, one.label, one.attention, (one as { state?: string }).state ?? '', (one as { lastActive?: unknown }).lastActive, (one as { running?: boolean }).running, (one as { elsewhere?: unknown }).elsewhere ?? null, (one as { as?: unknown }).as ?? null])), here?.own, view?.session, label, how?.word, switches.join()],
   )
 
   const header = [...items, ...(manageable ? [menu.item] : []), ...controls.header]
@@ -355,7 +356,7 @@ export function useSessionsPage<M extends PageTypes, I = unknown>(props: Session
   return {
     drawsFooter, extra, size, inPlace, setInPlace, views, standings, labels, refusal, setBlocked, log, setLog, installing, setInstalling,
     setAgain, readies, commanded, commands, typer, doings, trying, count, id, here, view, tryAgain, open, copyHere, stood, said, ended,
-    standingNow, stuck, questioning, leftAlone, stuckLabel, wanting, terminal, label, working, movedTo, tiled, doorsLine, restartForDoors,
+    standingNow, stuck, questioning, leftAlone, choosingTask, stuckLabel, wanting, terminal, label, working, movedTo, tiled, doorsLine, restartForDoors,
     foldersLine, restartForFolders, restartHere, notMoved, farewell, setFarewell, farewellHere, unconnected, hostCopies, startedHere,
     menu, manageable, others, askDelete, detach, recovery, makeOwn, requestDetach, prompt, contextOf, fresh, footState, startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen,
   }

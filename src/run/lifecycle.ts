@@ -1,5 +1,5 @@
 import { onStartingHost, type DoorsAsked, type HostPlace, type SessionDoor } from '../serve/host-place.js'
-import { ambiguousHome, attachedIds, AttachmentConflict, releaseStart, reserveStart, SessionStarts } from '../record/attachment.js'
+import { ambiguousHome, attachedIds, canOpenExactAt, canViewBesideAttachment, AttachmentConflict, releaseStart, reserveStart, SessionStarts } from '../record/attachment.js'
 import { isDetached, type BelongRecord } from '../record/belong.js'
 import { emptyPrompt } from '../page/input.js'
 import type { Pty, Screen, Spawn, Viewer } from './pty.js'
@@ -151,11 +151,18 @@ export class RunLifecycle<R extends TerminalRun> {
       projectPath: string
       name: string
       environment(): NodeJS.ProcessEnv
+      beforeSpawn?(): Refusal | null
       rollback(): void
     },
   ): Promise<{ pty: Pty; screen: Screen } | Refusal> {
     try {
       const screen = await this.port.screen(size.cols, size.rows)
+      const refused = options.beforeSpawn?.()
+      if (refused) {
+        screen.dispose()
+        options.rollback()
+        return refused
+      }
       const pty = await this.port.spawn(file, args, {
         cwd: options.cwd, cols: size.cols, rows: size.rows, env: options.environment(),
       })
@@ -305,7 +312,7 @@ type Running = { known: true } | { known: false; why: 'too-old' | 'failed' }
  * recorded folder only after consent, never substitute a newly requested one. */
 export async function launchFolder<A extends Active, T extends Running>(
   project: string, settled: string | null, file: string,
-  asked: { copy?: boolean; folder?: unknown },
+  asked: { copy?: boolean; exact?: boolean; folder?: unknown },
   port: {
     name: string
     running(file: string): Promise<T>
@@ -320,7 +327,10 @@ export async function launchFolder<A extends Active, T extends Running>(
   let unchecked: 'too-old' | 'failed' | null = null
   if (settled) {
     const running = await port.running(file)
-    if (!running.known) unchecked = running.why
+    if (!running.known) {
+      if (asked.exact) return { code: port.closed.refused, why: 'Could not verify whether that conversation is already open.' }
+      unchecked = running.why
+    }
     const { open } = port.others(running, settled)
     if (open && asked.copy) copyOf = open
     else if (open) {
@@ -349,6 +359,7 @@ export class SessionLaunches<R extends Pick<TerminalRun, 'ended' | 'what' | 'set
     port: {
       runs: Map<string, R>
       refused: number
+      exact?: true
       freshToken(): string
       read(project: string): { ok: true; value: BelongRecord } | { ok: false; error: string }
       change(project: string, edit: (record: BelongRecord) => void | boolean, durable: true): { ok: true } | { ok: false; error: string }
@@ -358,13 +369,18 @@ export class SessionLaunches<R extends Pick<TerminalRun, 'ended' | 'what' | 'set
     return this.launches.start(projectPath, key, session, task, async () => {
       const read = port.read(projectPath)
       if (!read.ok) return { code: port.refused, why: read.error }
+      if (port.exact && (!session || !canOpenExactAt(read.value, key, session))) return refused()
       const ids = attachedIds(read.value, key)
       if (!session && ids.length) return refused()
       if (session && ambiguousHome(read.value, session)) return refused()
-      if (session && ids.length && !ids.includes(session) && !isDetached(read.value, session)) return refused()
+      const alongside = session && canViewBesideAttachment(read.value, key, session)
+      if (session && ids.length && !ids.includes(session) && !alongside && !isDetached(read.value, session)) return refused()
       for (const run of port.runs.values()) {
         if (run.ended || run.what !== 'session' || run.projectPath !== projectPath || run.key !== key || run.placeless) continue
-        if (!run.settled) return task || session ? refused() : run
+        if (!run.settled) {
+          if (alongside) continue
+          return task || session ? refused() : run
+        }
         if (session === run.settled) return run
       }
       if (session) return launch()
@@ -434,7 +450,7 @@ export async function sessionDoors(
 /** One foreground launch gate, inside the caller's reservation. Recovery and
  * provider lineage repair must finish before checking for another process. */
 export async function foregroundLaunch<A extends Active, T extends Running, B extends { reads?: boolean }>(
-  project: string, id: string, asked: { session?: string | null; copy?: boolean; folder?: unknown },
+  project: string, id: string, asked: { session?: string | null; copy?: boolean; exact?: boolean; folder?: unknown },
   port: {
     program: {
       name: string
@@ -466,10 +482,10 @@ export async function foregroundLaunch<A extends Active, T extends Running, B ex
   const settled = await program.settled(project, id, 0)
   if (asked.session) {
     if (!settled) return { code: closed.refused, why: `${program.name} has no session by that id on this computer.` } satisfies Refusal
-    if (settled !== asked.session && !port.repair) {
+    if (settled !== asked.session && (asked.exact || !port.repair)) {
       return { code: closed.refused, why: `${program.name} returned a different conversation. Nothing was started.` } satisfies Refusal
     }
-    const refusal = port.repair?.(settled)
+    const refusal = asked.exact ? undefined : port.repair?.(settled)
     if (refusal) return refusal
   }
   const launch = await launchFolder(project, settled, file, asked, {

@@ -3,7 +3,7 @@ import { answersQuestion } from './answer-wake.js'
 import { deliveryOf, type DeliveryRuns } from './delivery.js'
 import { sessionServers, type SocketRuns } from './sockets.js'
 import { fenced } from '../run/fence.js'
-import type { Opening } from '../run/opening.js'
+import { CLOSED, type Opening, type WatchOpening } from '../run/opening.js'
 import { type Viewer, type Screen, type Spawn } from '../run/pty.js'
 import type { Refusal } from '../run/project.js'
 import { askHost, hostPlace, watchKnownProjects, type KnownProjectsOptions, type KnownProjects } from 'kehikot-module-protocol/serve'
@@ -148,19 +148,22 @@ export interface UpgradeServer<Request, Socket, Head> {
 
 export function localServer<
   R extends object,
-  O extends Opening,
+  O extends Opening | WatchOpening,
   T extends Server &
     Pick<SocketRuns<R, O>, 'detach' | 'type' | 'look' | 'command' | 'resize'> & {
       port: () => number | null
       install(request: Extract<Opening, { what: 'install' }>, viewer: Viewer): Promise<R | Refusal>
       open(request: Extract<Opening, { what: 'session' }>, viewer: Viewer): Promise<R | Refusal>
+      watchOne?(request: WatchOpening, viewer: Viewer): R | Refusal
     },
 >(module: string, opening: (raw: string) => O | string, port: Parameters<typeof serverFor<T>>[1]) {
   const server = serverFor<T>(module, port)
   const name = module.slice(module.lastIndexOf('.') + 1)
-  const sockets = sessionServers<R, O, T>(name, SOCKET, fenced, server.theRuns, opening, (runs, said, viewer) =>
-    said.what === 'install' ? runs.install(said, viewer) : runs.open(said, viewer),
-  )
+  const sockets = sessionServers<R, O, T>(name, SOCKET, fenced, server.theRuns, opening, async (runs, said, viewer) => {
+    if (said.what === 'install') return runs.install(said, viewer)
+    if (said.what === 'watch') return runs.watchOne?.(said, viewer) ?? { code: CLOSED.refused, why: 'This module does not support a terminal watch.' }
+    return runs.open(said, viewer)
+  })
   return { ...server, ...sockets }
 }
 
@@ -177,7 +180,7 @@ export function terminalLibraries(
 
 export function terminalServer<
   R extends object,
-  O extends Opening,
+  O extends Opening | WatchOpening,
   T extends Server &
     DeliveryRuns &
     Pick<SocketRuns<R, O>, 'detach' | 'type' | 'look' | 'command' | 'resize'> & {
@@ -185,6 +188,7 @@ export function terminalServer<
       port: () => number | null
       install(request: Extract<Opening, { what: 'install' }>, viewer: Viewer): Promise<R | Refusal>
       open(request: Extract<Opening, { what: 'session' }>, viewer: Viewer): Promise<R | Refusal>
+      watchOne?(request: WatchOpening, viewer: Viewer): R | Refusal
       delivery: { tick(sessions?: readonly string[]): Promise<number> } | null
     },
 >(

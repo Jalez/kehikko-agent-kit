@@ -1,4 +1,4 @@
-import { attachedIds } from '../record/belong.js';
+import { attachedIds } from '../record/attachment.js';
 import { type Top } from '../serve/top.js';
 import type { Refusal } from './project.js';
 import type { Viewer } from './pty.js';
@@ -11,9 +11,15 @@ interface Request {
     cols: number;
     rows: number;
     unwatched?: boolean;
+    exact?: boolean;
+    copy?: boolean;
 }
 interface Live {
     switchedTo?: string;
+    ended?: boolean;
+    key?: string | null;
+    projectPath?: string;
+    projectId?: string | null;
     joined: unknown;
     owned: boolean;
     copyOf: unknown;

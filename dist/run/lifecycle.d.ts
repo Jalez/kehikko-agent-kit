@@ -172,6 +172,7 @@ export declare class RunLifecycle<R extends TerminalRun> {
         projectPath: string;
         name: string;
         environment(): NodeJS.ProcessEnv;
+        beforeSpawn?(): Refusal | null;
         rollback(): void;
     }): Promise<{
         pty: Pty;
@@ -195,6 +196,7 @@ type Running = {
  * recorded folder only after consent, never substitute a newly requested one. */
 export declare function launchFolder<A extends Active, T extends Running>(project: string, settled: string | null, file: string, asked: {
     copy?: boolean;
+    exact?: boolean;
     folder?: unknown;
 }, port: {
     name: string;
@@ -226,6 +228,7 @@ export declare class SessionLaunches<R extends Pick<TerminalRun, 'ended' | 'what
     start(projectPath: string, key: string, id: string, session: string | null, task: boolean, launch: (token?: string) => Promise<R | Refusal>, port: {
         runs: Map<string, R>;
         refused: number;
+        exact?: true;
         freshToken(): string;
         read(project: string): {
             ok: true;
@@ -308,6 +311,7 @@ export declare function foregroundLaunch<A extends Active, T extends Running, B 
 }>(project: string, id: string, asked: {
     session?: string | null;
     copy?: boolean;
+    exact?: boolean;
     folder?: unknown;
 }, port: {
     program: {

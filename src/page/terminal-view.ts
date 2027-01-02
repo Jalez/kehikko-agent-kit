@@ -115,13 +115,12 @@ export type Target =
       session: string | null
       /** The person chose to open a copy of a session another process has open. Said in the opening frame, as a word. */
       copy?: boolean
+      exact?: true
     }
   /**
-   * One conversation the server already runs, by its id alone: attached to, never started, and filed nowhere
-   * (`agent.tasks`' view, where a server answers `watch` in its opening frame). A module whose task view opens
-   * the conversation at its place instead never asks for this.
+   * A view of one running terminal instance. Keep the requested conversation ID separate from its watch handle.
    */
-  | { what: 'watch'; session: string }
+  | { what: 'watch'; session: string; handle: string; settled: string | null }
 
 export interface TerminalViewProps<S extends SaidTyped = SaidTyped, C extends string = string> {
   /**
@@ -225,6 +224,7 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
   const replying = useRef(false)
   const inputVersion = useRef(0)
   const line = useRef<WebSocket | null>(null)
+  const drawnLine = useRef<WebSocket | null>(null)
   const looking = useRef(watched)
   looking.current = watched
 
@@ -329,6 +329,8 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
     /* The session the server said this view is on (a new one has an id once it is started): what the view
        asks for when it attaches again, so a lost connection never starts another conversation. */
     let named: string | null = null
+    const initial = start.current
+    let watchedSession = initial.what === 'watch' ? initial.settled : null
     /* Lost connections in a row, and the attempt waiting to be made: see `RECONNECT_FIRST_MS`. */
     let lost = 0
     let again: ReturnType<typeof setTimeout> | null = null
@@ -365,13 +367,14 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
             asked.what === 'install'
               ? { ticket: ticket(), install: true, cols: terminal.cols, rows: terminal.rows }
               : asked.what === 'watch'
-                ? { ticket: ticket(), watch: named ?? asked.session, ...(looking.current ? {} : { w: false }), cols: terminal.cols, rows: terminal.rows }
+                ? { ticket: ticket(), watch: asked.handle, ...(looking.current ? {} : { w: false }), cols: terminal.cols, rows: terminal.rows }
                 : {
                   ticket: ticket(),
                   projectPath: asked.projectPath,
                   ...(asked.projectId ? { projectId: asked.projectId } : {}),
                   place: asked.place,
                   session: named ?? asked.session,
+                  ...(asked.exact ? { exact: true } : {}),
                   ...(asked.copy ? { copy: true } : {}),
                   /* Not on screen as it opens (behind another view, or the host keeps the page hidden): attaching is not a look. */
                   ...(looking.current ? {} : { w: false }),
@@ -408,20 +411,32 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
           if (attached) {
             output.forget()
             terminal.reset()
-            terminal.write(bytes)
+            terminal.write(bytes, () => { drawnLine.current = live })
             return
           }
           attached = true
           /* Drawn wherever the view is: the host takes its cover off a page once they are (`onDrawn`), and a
              page whose cover is up is one the host keeps hidden. */
-          terminal.write(bytes, () => drawnNow.current?.())
+          terminal.write(bytes, () => {
+            drawnLine.current = live
+            drawnNow.current?.()
+          })
           return
         }
         try {
           const heard: unknown = JSON.parse(event.data)
           if (typeof heard === 'object' && heard !== null) {
-            const session = (heard as { session?: unknown }).session
-            if (typeof session === 'string' && session) named = session
+            const { session, exists } = heard as { session?: unknown; exists?: unknown }
+            const target = start.current
+            if (typeof session === 'string' && session) {
+              const expected = target.what === 'watch' ? watchedSession : target.what === 'session' && target.exact ? target.session : null
+              if (expected && session !== expected) {
+                live.close(4003, 'The terminal changed conversations.')
+                return
+              }
+              if (target.what === 'watch' && exists === true) watchedSession = session
+              named = session
+            }
             said.current?.(heard as S)
           }
         } catch {
@@ -625,7 +640,7 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
     if (!lander) return
     const land = (question: string | null, live: boolean): Landed | null => {
       const emulator = term.current
-      if (!emulator || !line.current || line.current.readyState !== WebSocket.OPEN) return null
+      if (!visible.current || behind.current || document.visibilityState === 'hidden' || !emulator || !line.current || drawnLine.current !== line.current || line.current.readyState !== WebSocket.OPEN) return null
       gate.current.arm()
       return landOn(emulator, scrollback.current, question, { live })
     }
@@ -721,10 +736,14 @@ export interface SessionMessage<State, Elsewhere, Command, Context, Limits = nev
 export function taskTarget(at: {
   projectPath: string
   projectId?: string | null
+  watch?: string
+  watchSession?: string | null
+  exact?: true
   place: { epic: string | null; parts: string[]; kehikko: Kehikko | null; kehikkoName?: string | null }
 }, session: string): Target {
+  if (at.watch) return { what: 'watch', session, handle: at.watch, settled: at.watchSession ?? null }
   return {
-    what: 'session', projectPath: at.projectPath, session,
+    what: 'session', projectPath: at.projectPath, session, exact: at.exact,
     ...(at.projectId ? { projectId: at.projectId } : {}),
     place: { epic: at.place.epic, parts: at.place.parts, kehikko: at.place.kehikko, kehikkoName: at.place.kehikkoName ?? '' },
   }

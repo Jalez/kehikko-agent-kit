@@ -68,6 +68,7 @@ export interface ConversationRow {
     /** Whether this module is running it now. */
     running: boolean;
     state?: ConversationState;
+    attention?: true;
     /** The program has no record of it on this computer. */
     missing?: true;
     /** Another process has it (the module's own description of which); only whether it is there is read. */
@@ -79,6 +80,7 @@ export interface ConversationRow {
 export interface ConversationListing {
     sessions: readonly ConversationRow[];
     own?: string | null;
+    homes?: Readonly<Record<string, string>>;
 }
 /** A header item this file declares, in the protocol's header shape: a switch, a run or a toggle. */
 export type HeaderItem = {
@@ -161,7 +163,7 @@ export declare function chooserLabel(title: string): string;
  * One conversation's second line: what it is doing, when it was last active, and "(running
  * elsewhere)" when another process has it.
  */
-export declare function optionDetail(row: Pick<ConversationRow, 'state' | 'lastActive' | 'running' | 'elsewhere' | 'as'>, now: number): string;
+export declare function optionDetail(row: Pick<ConversationRow, 'state' | 'attention' | 'lastActive' | 'running' | 'elsewhere' | 'as'>, now: number): string;
 /**
  * The header: the chooser over this place's conversations and, for the one on screen, the runs beside
  * it. Nothing at all while nothing is connected and a new conversation is on screen: the footer (or

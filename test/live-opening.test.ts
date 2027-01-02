@@ -3,16 +3,18 @@ import { expect, test } from 'bun:test'
 import { opening, placementCache, singlePlace } from '../src/run/opening.js'
 import { tailOfFile } from '../src/record/live-files.js'
 import { SessionTitles, withAddress } from '../src/run/session-runs.js'
+import { SessionOpener } from '../src/run/open.js'
 import { mintTicket } from 'kehikot-module-protocol/serve'
 
 test('a ticket is required even for a watch, and watching is opt-in', () => {
   const ticket = mintTicket()
   const program = { isId: (id: string) => id === 'known' }
-  const raw = JSON.stringify({ ticket, watch: 'known', w: false, task: true, prompt: 'ignored' })
+  const handle = '37d555b7-4304-4073-88e8-a53bd38b8757'
+  const raw = JSON.stringify({ ticket, watch: handle, w: false, task: true, prompt: 'ignored' })
   expect(typeof opening(raw, mintTicket(), program, true)).toBe('string')
   expect(typeof opening(raw, ticket, program)).toBe('string')
-  expect(opening(raw, ticket, program, true)).toEqual({ what: 'watch', session: 'known', unwatched: true, cols: 80, rows: 24 })
-  expect(typeof opening(raw.replace('known', 'invalid'), ticket, program, true)).toBe('string')
+  expect(opening(raw, ticket, program, true)).toEqual({ what: 'watch', handle, unwatched: true, cols: 80, rows: 24 })
+  expect(typeof opening(raw.replace(handle, 'known'), ticket, program, true)).toBe('string')
 })
 
 test('placement caches refresh the oldest token without sharing state', () => {
@@ -106,4 +108,63 @@ test('each headless screen owns a distinct emulator and serializer', async () =>
   first.dispose()
   expect(second.serialize()).toBe('second')
   second.dispose()
+})
+
+test('exact opening rejects a new session or copy and carries the requested id', () => {
+  const ticket = mintTicket()
+  const frame = { ticket, projectPath: '/project', place: {}, exact: true }
+  const parse = (extra: object) => opening(JSON.stringify({ ...frame, ...extra }), ticket, { isId: id => id === 'asker' })
+  expect(parse({ session: 'asker' })).toMatchObject({ exact: true, session: 'asker' })
+  expect(typeof parse({ session: null })).toBe('string')
+  expect(typeof parse({ session: 'asker', copy: true })).toBe('string')
+})
+
+test('exact opening can resume an unlisted pending asker only at its recorded home', async () => {
+  const place = { epic: null, parts: [], kehikko: null }
+  const record = {
+    places: { space: { ...place, sessions: ['personal'], own: 'personal', current: 'personal' } },
+    sessions: {
+      asker: { task: true as const, home: 'space', cleared: 'then', decision: { at: 1, text: 'Continue?', choices: [] } },
+      personal: { home: 'space' },
+    },
+  }
+  const before = structuredClone(record)
+  const run = { settled: 'asker', projectPath: '/project', key: 'space', ended: false, joined: null, owned: true, copyOf: null }
+  let live: typeof run | null = null
+  let key = 'space'
+  const calls: string[] = []
+  const opener = new SessionOpener<typeof run>()
+  const open = () => opener.open({ exact: true, session: 'asker', projectPath: '/project', place, cols: 80, rows: 24 }, {
+    say() { throw Error('exact opening rewrote the id') },
+    output() {}, close() {},
+  }, {
+    CLOSED: { refused: 1, orphaned: 2 },
+    projectRoot: path => ({ ok: true, value: path }),
+    readPlaces: () => ({ ok: true, value: record }),
+    placeKey: () => key,
+    know() {},
+    find: () => live,
+    async topOf() { throw Error('exact opening looked for a replacement') },
+    claim: () => true,
+    remember() { throw Error('exact opening changed placement') },
+    attach: (held) => calls.push('attach ' + held.settled),
+    newId() { throw Error('exact opening created a chat') },
+    async start(_path, id, request) {
+      expect(request.exact).toBe(true)
+      calls.push('resume ' + id)
+      return run
+    },
+  })
+  expect(await open()).toBe(run)
+  live = run
+  expect(await open()).toBe(run)
+  key = 'other'
+  expect(await open()).toMatchObject({ code: 1 })
+  key = 'space'
+  for (const mismatch of [{ settled: 'other' }, { ended: true }, { switchedTo: 'other' }, { projectPath: '/other' }, { key: 'other' }]) {
+    live = { ...run, ...mismatch }
+    expect(await open()).toMatchObject({ code: 1 })
+  }
+  expect(calls).toEqual(['resume asker', 'attach asker', 'attach asker'])
+  expect(record).toEqual(before)
 })

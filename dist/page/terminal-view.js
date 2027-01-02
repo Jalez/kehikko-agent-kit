@@ -84,6 +84,7 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
     const replying = useRef(false);
     const inputVersion = useRef(0);
     const line = useRef(null);
+    const drawnLine = useRef(null);
     const looking = useRef(watched);
     looking.current = watched;
     /* Held in refs and read inside the effect rather than listed as
@@ -184,6 +185,8 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
         /* The session the server said this view is on (a new one has an id once it is started): what the view
            asks for when it attaches again, so a lost connection never starts another conversation. */
         let named = null;
+        const initial = start.current;
+        let watchedSession = initial.what === 'watch' ? initial.settled : null;
         /* Lost connections in a row, and the attempt waiting to be made: see `RECONNECT_FIRST_MS`. */
         let lost = 0;
         let again = null;
@@ -219,13 +222,14 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
                 live.send(JSON.stringify(asked.what === 'install'
                     ? { ticket: ticket(), install: true, cols: terminal.cols, rows: terminal.rows }
                     : asked.what === 'watch'
-                        ? { ticket: ticket(), watch: named ?? asked.session, ...(looking.current ? {} : { w: false }), cols: terminal.cols, rows: terminal.rows }
+                        ? { ticket: ticket(), watch: asked.handle, ...(looking.current ? {} : { w: false }), cols: terminal.cols, rows: terminal.rows }
                         : {
                             ticket: ticket(),
                             projectPath: asked.projectPath,
                             ...(asked.projectId ? { projectId: asked.projectId } : {}),
                             place: asked.place,
                             session: named ?? asked.session,
+                            ...(asked.exact ? { exact: true } : {}),
                             ...(asked.copy ? { copy: true } : {}),
                             /* Not on screen as it opens (behind another view, or the host keeps the page hidden): attaching is not a look. */
                             ...(looking.current ? {} : { w: false }),
@@ -264,21 +268,33 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
                     if (attached) {
                         output.forget();
                         terminal.reset();
-                        terminal.write(bytes);
+                        terminal.write(bytes, () => { drawnLine.current = live; });
                         return;
                     }
                     attached = true;
                     /* Drawn wherever the view is: the host takes its cover off a page once they are (`onDrawn`), and a
                        page whose cover is up is one the host keeps hidden. */
-                    terminal.write(bytes, () => drawnNow.current?.());
+                    terminal.write(bytes, () => {
+                        drawnLine.current = live;
+                        drawnNow.current?.();
+                    });
                     return;
                 }
                 try {
                     const heard = JSON.parse(event.data);
                     if (typeof heard === 'object' && heard !== null) {
-                        const session = heard.session;
-                        if (typeof session === 'string' && session)
+                        const { session, exists } = heard;
+                        const target = start.current;
+                        if (typeof session === 'string' && session) {
+                            const expected = target.what === 'watch' ? watchedSession : target.what === 'session' && target.exact ? target.session : null;
+                            if (expected && session !== expected) {
+                                live.close(4003, 'The terminal changed conversations.');
+                                return;
+                            }
+                            if (target.what === 'watch' && exists === true)
+                                watchedSession = session;
                             named = session;
+                        }
                         said.current?.(heard);
                     }
                 }
@@ -498,7 +514,7 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
             return;
         const land = (question, live) => {
             const emulator = term.current;
-            if (!emulator || !line.current || line.current.readyState !== WebSocket.OPEN)
+            if (!visible.current || behind.current || document.visibilityState === 'hidden' || !emulator || !line.current || drawnLine.current !== line.current || line.current.readyState !== WebSocket.OPEN)
                 return null;
             gate.current.arm();
             return landOn(emulator, scrollback.current, question, { live });
@@ -539,8 +555,10 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
 }
 /** A task lookup can lack the optional project identity and kehikko name. */
 export function taskTarget(at, session) {
+    if (at.watch)
+        return { what: 'watch', session, handle: at.watch, settled: at.watchSession ?? null };
     return {
-        what: 'session', projectPath: at.projectPath, session,
+        what: 'session', projectPath: at.projectPath, session, exact: at.exact,
         ...(at.projectId ? { projectId: at.projectId } : {}),
         place: { epic: at.place.epic, parts: at.place.parts, kehikko: at.place.kehikko, kehikkoName: at.place.kehikkoName ?? '' },
     };

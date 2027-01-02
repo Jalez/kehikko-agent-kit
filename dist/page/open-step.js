@@ -7,10 +7,16 @@ export function openStep(listing, showing = null) {
         do: 'unavailable',
         why: `Cannot restore conversation ${id} here. Retry or choose a conversation explicitly.`,
     });
-    // The conflict chooser handles multiple attachments before opening a terminal.
+    const owner = listing.attached?.[0] ?? listing.own;
+    // Ordinary entry keeps its personal conversation. With only a waiting task,
+    // leave the View menu available without opening a fresh terminal.
+    if (!listing.sessions.some(row => !row.task) &&
+        listing.sessions.some(row => row.task && (row.attention || row.state === 'needs-you')) &&
+        (!owner || listing.sessions.some(row => row.id === owner && row.task)))
+        return { do: 'choose' };
+    // The conflict chooser handles multiple personal attachments.
     if (listing.attached && listing.attached.length > 1)
         return unavailable(listing.attached.join(', '));
-    const owner = listing.attached?.[0] ?? listing.own;
     const here = listing.sessions.filter((one) => !one.missing);
     const has = (id) => Boolean(id) && here.some((one) => one.id === id);
     if (owner) {

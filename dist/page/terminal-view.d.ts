@@ -73,15 +73,16 @@ export type Target = {
     session: string | null;
     /** The person chose to open a copy of a session another process has open. Said in the opening frame, as a word. */
     copy?: boolean;
+    exact?: true;
 }
 /**
- * One conversation the server already runs, by its id alone: attached to, never started, and filed nowhere
- * (`agent.tasks`' view, where a server answers `watch` in its opening frame). A module whose task view opens
- * the conversation at its place instead never asks for this.
+ * A view of one running terminal instance. Keep the requested conversation ID separate from its watch handle.
  */
  | {
     what: 'watch';
     session: string;
+    handle: string;
+    settled: string | null;
 };
 export interface TerminalViewProps<S extends SaidTyped = SaidTyped, C extends string = string> {
     /**
@@ -212,6 +213,9 @@ export interface SessionMessage<State, Elsewhere, Command, Context, Limits = nev
 export declare function taskTarget(at: {
     projectPath: string;
     projectId?: string | null;
+    watch?: string;
+    watchSession?: string | null;
+    exact?: true;
     place: {
         epic: string | null;
         parts: string[];

@@ -31,6 +31,7 @@ export type Opening<Task = {}> = {
     place: NamedPlace;
     session: string | null;
     copy?: true;
+    exact?: true;
     unwatched?: true;
     folder?: string;
     cols: number;
@@ -42,9 +43,13 @@ export type TaskFields<Key extends string> = Partial<Record<Key, string>> & {
     task?: true;
     placeless?: true;
 };
+export interface TaskWatch {
+    watch: string;
+    watchSession: string | null;
+}
 export type WatchOpening = {
     what: 'watch';
-    session: string;
+    handle: string;
     unwatched?: true;
     cols: number;
     rows: number;
