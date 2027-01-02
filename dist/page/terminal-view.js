@@ -185,6 +185,8 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
         /* The session the server said this view is on (a new one has an id once it is started): what the view
            asks for when it attaches again, so a lost connection never starts another conversation. */
         let named = null;
+        const initial = start.current;
+        let watchedSession = initial.what === 'watch' ? initial.settled : null;
         /* Lost connections in a row, and the attempt waiting to be made: see `RECONNECT_FIRST_MS`. */
         let lost = 0;
         let again = null;
@@ -220,7 +222,7 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
                 live.send(JSON.stringify(asked.what === 'install'
                     ? { ticket: ticket(), install: true, cols: terminal.cols, rows: terminal.rows }
                     : asked.what === 'watch'
-                        ? { ticket: ticket(), watch: asked.session, ...(looking.current ? {} : { w: false }), cols: terminal.cols, rows: terminal.rows }
+                        ? { ticket: ticket(), watch: asked.handle, ...(looking.current ? {} : { w: false }), cols: terminal.cols, rows: terminal.rows }
                         : {
                             ticket: ticket(),
                             projectPath: asked.projectPath,
@@ -281,14 +283,18 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
                 try {
                     const heard = JSON.parse(event.data);
                     if (typeof heard === 'object' && heard !== null) {
-                        const session = heard.session;
+                        const { session, exists } = heard;
                         const target = start.current;
-                        if (target.what === 'session' && target.exact && typeof session === 'string' && session !== target.session) {
-                            live.close(4003, 'The terminal changed conversations.');
-                            return;
-                        }
-                        if (typeof session === 'string' && session)
+                        if (typeof session === 'string' && session) {
+                            const expected = target.what === 'watch' ? watchedSession : target.what === 'session' && target.exact ? target.session : null;
+                            if (expected && session !== expected) {
+                                live.close(4003, 'The terminal changed conversations.');
+                                return;
+                            }
+                            if (target.what === 'watch' && exists === true)
+                                watchedSession = session;
                             named = session;
+                        }
                         said.current?.(heard);
                     }
                 }
@@ -549,8 +555,10 @@ export function TerminalView({ theme, target, shown, watched = shown, onScreen =
 }
 /** A task lookup can lack the optional project identity and kehikko name. */
 export function taskTarget(at, session) {
+    if (at.watch)
+        return { what: 'watch', session, handle: at.watch, settled: at.watchSession ?? null };
     return {
-        what: 'session', projectPath: at.projectPath, session,
+        what: 'session', projectPath: at.projectPath, session, exact: at.exact,
         ...(at.projectId ? { projectId: at.projectId } : {}),
         place: { epic: at.place.epic, parts: at.place.parts, kehikko: at.place.kehikko, kehikkoName: at.place.kehikkoName ?? '' },
     };

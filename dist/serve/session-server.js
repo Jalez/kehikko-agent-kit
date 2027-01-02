@@ -3,6 +3,7 @@ import { answersQuestion } from './answer-wake.js';
 import { deliveryOf } from './delivery.js';
 import { sessionServers } from './sockets.js';
 import { fenced } from '../run/fence.js';
+import { CLOSED } from '../run/opening.js';
 import {} from '../run/pty.js';
 import { askHost, hostPlace, watchKnownProjects } from 'kehikot-module-protocol/serve';
 import { stepRecorder } from '../record/turns.js';
@@ -80,7 +81,13 @@ export function tellCommand(defaultScript) {
 export function localServer(module, opening, port) {
     const server = serverFor(module, port);
     const name = module.slice(module.lastIndexOf('.') + 1);
-    const sockets = sessionServers(name, SOCKET, fenced, server.theRuns, opening, (runs, said, viewer) => said.what === 'install' ? runs.install(said, viewer) : runs.open(said, viewer));
+    const sockets = sessionServers(name, SOCKET, fenced, server.theRuns, opening, async (runs, said, viewer) => {
+        if (said.what === 'install')
+            return runs.install(said, viewer);
+        if (said.what === 'watch')
+            return runs.watchOne?.(said, viewer) ?? { code: CLOSED.refused, why: 'This module does not support a terminal watch.' };
+        return runs.open(said, viewer);
+    });
     return { ...server, ...sockets };
 }
 export function localDelivery(module) {

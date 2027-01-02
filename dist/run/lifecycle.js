@@ -91,6 +91,12 @@ export class RunLifecycle {
     async spawnSession(file, args, size, options) {
         try {
             const screen = await this.port.screen(size.cols, size.rows);
+            const refused = options.beforeSpawn?.();
+            if (refused) {
+                screen.dispose();
+                options.rollback();
+                return refused;
+            }
             const pty = await this.port.spawn(file, args, {
                 cwd: options.cwd, cols: size.cols, rows: size.rows, env: options.environment(),
             });
@@ -249,8 +255,11 @@ export async function launchFolder(project, settled, file, asked, port) {
     let unchecked = null;
     if (settled) {
         const running = await port.running(file);
-        if (!running.known)
+        if (!running.known) {
+            if (asked.exact)
+                return { code: port.closed.refused, why: 'Could not verify whether that conversation is already open.' };
             unchecked = running.why;
+        }
         const { open } = port.others(running, settled);
         if (open && asked.copy)
             copyOf = open;

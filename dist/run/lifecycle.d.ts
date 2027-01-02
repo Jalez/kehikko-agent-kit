@@ -172,6 +172,7 @@ export declare class RunLifecycle<R extends TerminalRun> {
         projectPath: string;
         name: string;
         environment(): NodeJS.ProcessEnv;
+        beforeSpawn?(): Refusal | null;
         rollback(): void;
     }): Promise<{
         pty: Pty;
@@ -195,6 +196,7 @@ type Running = {
  * recorded folder only after consent, never substitute a newly requested one. */
 export declare function launchFolder<A extends Active, T extends Running>(project: string, settled: string | null, file: string, asked: {
     copy?: boolean;
+    exact?: boolean;
     folder?: unknown;
 }, port: {
     name: string;

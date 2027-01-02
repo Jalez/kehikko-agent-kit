@@ -37,11 +37,11 @@ export function opening(raw, ticket, program, watch = false) {
         return 'An exact opening requires a session.';
     if (held.install === true)
         return { what: 'install', cols, rows };
-    /* One running conversation, by its id alone (the `agent.tasks` view): attached to, never started. */
+    /* A server-issued handle for one running terminal in the `agent.tasks` view. */
     if (watch && held.watch !== undefined) {
-        if (typeof held.watch !== 'string' || !program.isId(held.watch))
-            return 'That is not a session id.';
-        return { what: 'watch', session: held.watch, ...(held.w === false ? { unwatched: true } : {}), cols, rows };
+        if (typeof held.watch !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(held.watch))
+            return 'That is not a terminal watch handle.';
+        return { what: 'watch', handle: held.watch, ...(held.w === false ? { unwatched: true } : {}), cols, rows };
     }
     if (typeof held.projectPath !== 'string' || !held.projectPath)
         return 'A session belongs to a project, and no project was named.';
