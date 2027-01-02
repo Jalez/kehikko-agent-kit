@@ -270,7 +270,7 @@ export class Viewers<R extends ViewedRun, P extends WatchRecord, F extends Viewe
   /**
    * What a framed page has open, as it says (`POST /api/showing`): its project, the place it
    * stands on, and whether this module's container is on the open kehikko. Kept until the page says
-   * otherwise or its last feed closes (`feeds`); what `$kehikot-here` takes as "on screen".
+   * otherwise or its last feed closes (`feeds`); what `$space-here` takes as "on screen".
    */
   show(page: string, showing: Omit<S, 'since'> | null): boolean {
     if (!showing) {
@@ -307,18 +307,16 @@ export class Viewers<R extends ViewedRun, P extends WatchRecord, F extends Viewe
     this.showing.delete(page)
   }
 
-  /** The places a page has on screen in this project (resolved), with this module's container there: the latest first, one per place. */
+  /** The places a page has on screen in this project (resolved), with this module's container there: the latest first. */
   showingIn(projectPath: string): S[] {
-    const seen = new Set<string>()
     return [...this.showing.values()]
       .filter((one) => one.onScreen && one.projectPath === projectPath)
       .sort((a, b) => b.since - a.since)
-      .filter((one) => (seen.has(one.key) ? false : (seen.add(one.key), true)))
   }
 
   /**
    * Every page following this project reads its list again: the record changed under it. `assigned`
-   * is `$kehikot-here` having connected a conversation to a place: the page on that place puts it on screen.
+   * is `$space-here` having connected a conversation to a place: the page on that place puts it on screen.
    */
   told(projectPath: string, assigned?: { key: string; session: string }): void {
     this.port.changed()

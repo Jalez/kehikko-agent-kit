@@ -1,3 +1,4 @@
+import { LEGACY_SPACE_HERE, SPACE_HERE, spaceHereCommand } from '../page/space-here.js';
 import { skillPath, skillTextIssue } from 'kehikot-module-protocol';
 import { askedHosts, launchSecretFile, originFor, preferred } from 'kehikot-module-protocol/serve';
 export const ORIGIN_SLOT = '{{origin}}';
@@ -27,6 +28,44 @@ function initialOrigin(port) {
 export function hereSkill(port, summary, options) {
     return skillTemplates({ ...options, port, offered: [{ name: 'kehikot-here', summary }] });
 }
+/**
+ * Offer a person-invoked command and its old name using the same provider template.
+ * Provider adapters apply their existing invocation policy to both names.
+ */
+export function spaceHereSkill(port, prefix, options) {
+    const commands = [SPACE_HERE, LEGACY_SPACE_HERE];
+    const offered = commands.map((name) => {
+        const command = prefix + name;
+        const action = 'Connect this conversation to the space on screen in Kehikot, or disconnect it with off.';
+        const alias = name === LEGACY_SPACE_HERE ? ` Alias for ${spaceHereCommand(prefix)}.` : '';
+        return { name, summary: `${action}${alias} Only a person runs it, by typing ${command}.` };
+    });
+    return skillTemplates({
+        ...options,
+        port,
+        offered,
+        read(name) {
+            const template = options.read(LEGACY_SPACE_HERE);
+            const front = FRONT.exec(template);
+            const lines = front?.[1];
+            const summary = offered.find((skill) => skill.name === name)?.summary;
+            if (!front || !lines || !summary || !/^name: kehikot-here[ \t]*$/m.test(lines) || !/^description: .+$/m.test(lines)) {
+                throw new Error('Expected the module’s named kehikot-here skill template');
+            }
+            const header = lines
+                .replace(/^name: kehikot-here[ \t]*$/m, `name: ${name}`)
+                .replace(/^description: .+$/m, () => `description: ${yamlString(summary)}`);
+            const instructions = template.slice(front[0].length).trimStart()
+                .replaceAll('`' + prefix + LEGACY_SPACE_HERE, '`' + prefix + name)
+                .replaceAll('to the kehikko they have on screen in Kehikot', 'to the space they have on screen in Kehikot')
+                .replaceAll('both, or nothing', 'both, `off` alone, or nothing');
+            return `---\n${header}\n---\n\n${spaceHereScope}\n\n${instructions}`;
+        },
+    });
+}
+const spaceHereScope = `The conversation belongs to a space across its layouts, including Root (the project itself). With no arguments, use the space on screen in this conversation’s project. Use \`kehikko: <key>\` to select a layout. If a layout shows more than one space, open it on the space you mean and run the command again.
+
+Add \`own\` to make this the space’s own conversation. A newly connected conversation becomes the space’s own if the space has none. If it already has one, that conversation stays its own unless you add \`own\`. Use \`off\` alone to disconnect this conversation while keeping its history.`;
 export function skillTemplates({ port, onOrigin, offered, read, sha256, launchKey }) {
     let served = initialOrigin(port);
     const servedOrigin = () => served;

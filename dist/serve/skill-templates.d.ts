@@ -1,3 +1,4 @@
+import { type SpaceHerePrefix } from '../page/space-here.js';
 import { type ModuleSkill } from 'kehikot-module-protocol';
 export declare const ORIGIN_SLOT = "{{origin}}";
 export declare const VERSION_SLOT = "{{version}}";
@@ -23,6 +24,26 @@ interface Templates {
     launchKey?: () => string;
 }
 export declare function hereSkill(port: number, summary: string, options: Omit<Templates, 'offered' | 'port'>): {
+    servedOrigin: () => string;
+    serveFrom: (origin: string) => void;
+    skillTemplate: (name: string) => string | null;
+    fill: (template: string, origin: string, key?: string | undefined) => {
+        text: string;
+        version: string;
+    };
+    skillText: (name: string, origin?: string) => string | null;
+    skillDeclarations: (origin?: string) => ModuleSkill[];
+    skillAt: (path: string) => {
+        name: string;
+        text: string;
+    } | null;
+    isSkillPath: (path: string) => boolean;
+};
+/**
+ * Offer a person-invoked command and its old name using the same provider template.
+ * Provider adapters apply their existing invocation policy to both names.
+ */
+export declare function spaceHereSkill(port: number, prefix: SpaceHerePrefix, options: Omit<Templates, 'offered' | 'port'>): {
     servedOrigin: () => string;
     serveFrom: (origin: string) => void;
     skillTemplate: (name: string) => string | null;

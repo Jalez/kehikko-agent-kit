@@ -2,10 +2,11 @@ import { issuePlaceToken } from 'kehikot-module-protocol/serve'
 import { placeTokenLine } from 'kehikot-module-protocol'
 
 import { isKehikkoKey } from '../page/place.js'
+import { LEGACY_SPACE_HERE, spaceHereCommand } from '../page/space-here.js'
 
 /**
- * The module's "here" command (`/kehikot-here`, or however the program spells a command): a person types it
- * in a conversation, and that conversation is assigned to the kehikko they have on screen. The answer, and
+ * The module's "here" command (`/space-here`, or however the program spells a command): a person types it
+ * in a conversation, and that conversation is filed under the space they have on screen. The answer, and
  * what it writes, are the same in every agent module; what is the program's is passed in (`HerePort`):
  *
  * - its words: the program's name, a container of it, its command, and what is said when it cannot be
@@ -42,7 +43,7 @@ export interface HereRecord<E extends HereEntry = HereEntry> {
 
 /** What the module says in its program's words. */
 export interface HereWords {
-  /** The command as a person types it: `/kehikot-here`. */
+  /** The command as a person types it: `/space-here`. */
   command: string
   /** A conversation of the program, with its article: “a <program> conversation”. */
   aConversation: string
@@ -116,13 +117,29 @@ const listed = (lines: readonly string[]): string => lines.map((line) => `\n  ${
 
 /**
  * Do what the command with `say` asks for the conversation `id`, and say what was done in one answer for the
- * person — always starting with `SAID`. Nothing is written unless it says "Assigned".
+ * person — always starting with `SAID`. Only an assignment or disconnection changes the place record.
  */
 export async function answerHere<P extends HerePlace, E extends HereEntry, R extends HereRecord<E>>(id: string, say: string, port: HerePort<P, E, R>): Promise<string> {
   const entries = (record: R | null): E[] => Object.values((record?.places ?? {}) as Record<string, E>)
-  const { command, aConversation, aContainer, notFound } = port.words
-  /** A place in words: "writing · space Thesis (sub-spaces Methods + Results)". */
-  const placeWords = (place: P): string => `${place.kehikkoName || 'the kehikko'} · ${port.placeSpace(place)}`
+  const { command: configured, aConversation, aContainer, notFound } = port.words
+  const command = configured === '/' + LEGACY_SPACE_HERE || configured === '$' + LEGACY_SPACE_HERE
+    ? spaceHereCommand(configured.startsWith('$') ? '$' : '/')
+    : configured
+  /** Root is represented by an empty space path. */
+  const spaceWords = (place: P | E): string => {
+    const label = port.placeSpace(place)
+    return label === 'no space' ? 'Root' : label
+  }
+  const placeWords = (place: P): string => `${spaceWords(place)} · ${place.kehikkoName || 'the kehikko'}`
+  const distinctSpaces = (views: readonly { place: P }[]) => {
+    const seen = new Set<string>()
+    return views.filter(({ place }) => {
+      const key = port.placeKey(place)
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+  }
   const titleOf = (places: R, one: string): string => {
     const label = Object.hasOwn(places.sessions, one) ? places.sessions[one]?.label : ''
     return label ? `“${label}”` : 'an untitled conversation'
@@ -173,40 +190,45 @@ export async function answerHere<P extends HerePlace, E extends HereEntry, R ext
     const listedHere = entries(before).some((entry) => entry.sessions.includes(id))
     if (!home && !listedHere) {
       return port.isDetached(before, id)
-        ? `${SAID} This conversation is already disconnected from every kehikko. Nothing changed; type ${command} in it to connect it to the kehikko on screen.`
-        : `${SAID} This conversation is not connected to any kehikko. Nothing changed.`
+        ? `${SAID} This conversation is already disconnected from every space. Nothing changed; type ${command} in it to connect it to the space on screen.`
+        : `${SAID} This conversation is not connected to any space. Nothing changed.`
     }
     const written = port.disconnect(project, id)
     if (!written.ok) return `${SAID} The record could not be written (${written.error}), so nothing was disconnected.`
     port.told(project)
-    const from = home && Object.hasOwn(before.places, home) ? placeWords(port.placeOf((before.places as Record<string, E>)[home]!)) : 'its kehikko'
-    return `${SAID} Disconnected from ${from}. It belongs to no kehikko now, and nothing connects it again on its own; type ${command} in it to connect it to the kehikko on screen.`
+    const entry = home && Object.hasOwn(before.places, home) ? before.places[home] : null
+    const from = entry ? spaceWords(entry) : 'its space'
+    return `${SAID} Disconnected from ${from}. It belongs to no space now, and nothing connects it again on its own; type ${command} in it to connect it to the space on screen.`
   }
 
   const showing = port.showingIn(project)
+  const spacesOnScreen = distinctSpaces(showing)
   let place: P | null = null
   if (asked.kehikko) {
     const key = asked.kehikko
-    const shown = showing.filter((one) => keyOf(one.place.kehikko) === key)
-    if (shown.length) place = shown[0]!.place
+    const shown = distinctSpaces(showing.filter((one) => keyOf(one.place.kehikko) === key))
+    if (shown.length > 1) {
+      return `${SAID} The kehikko ${key} is on screen in more than one space (${shown.map(({ place }) => spaceWords(place)).join('; ')}), so nothing was assigned. Open it on just the space you mean, and type ${command} again.`
+    }
+    if (shown.length === 1) place = shown[0]!.place
     else {
       const kept = entries(places).filter((entry) => keyOf(entry.kehikko) === key)
       if (kept.length === 1) place = { ...port.placeOf(kept[0]!) }
       else if (kept.length > 1) {
-        return `${SAID} The kehikko ${kept[0]!.kehikko?.name || key} has ${kept.length} places in ${name} (${kept.map((entry) => port.placeSpace(entry)).join('; ')}), so nothing was assigned. Open it with the space you mean, and type ${command} again.`
+        return `${SAID} The kehikko ${kept[0]!.kehikko?.name || key} has ${kept.length} places in ${name} (${kept.map((entry) => spaceWords(entry)).join('; ')}), so nothing was assigned. Open it with the space you mean, and type ${command} again.`
       } else {
         const can = choices(places, showing)
         return `${SAID} No kehikko ${key} with ${aContainer} is known in ${name}, so nothing was assigned.${can.length ? ` Type one of:${listed(can)}` : ''}`
       }
     }
-  } else if (showing.length === 1) {
-    place = showing[0]!.place
-  } else if (showing.length > 1) {
-    return `${SAID} ${showing.length} kehikot with ${aContainer} are on screen in ${name}, so nothing was assigned. Say which:${listed(choices(places, showing))}`
+  } else if (spacesOnScreen.length === 1) {
+    place = spacesOnScreen[0]!.place
+  } else if (spacesOnScreen.length > 1) {
+    return `${SAID} ${spacesOnScreen.length} spaces with ${aContainer} are on screen in ${name}, so nothing was assigned. Say which:${listed(choices(places, showing))}`
   } else {
     const can = choices(places, [])
     return (
-      `${SAID} No kehikko with ${aContainer} is on screen in ${name}, so nothing was assigned. Open the kehikko this conversation belongs to and type ${command} again`
+      `${SAID} No kehikko with ${aContainer} is on screen in ${name}, so nothing was assigned. Open the space you want and type ${command} again`
       + (can.length ? `, or name one:${listed(can)}` : '.')
     )
   }
@@ -217,8 +239,8 @@ export async function answerHere<P extends HerePlace, E extends HereEntry, R ext
   if (port.homeOf(before, id) === key && (hadOwn === id || !asked.own)) {
     return keyed(
       hadOwn === id
-        ? `${SAID} This conversation is already this kehikko’s own (${said}). Nothing changed.`
-        : `${SAID} This conversation is already assigned to ${said}; ${titleOf(before, hadOwn!)} is this kehikko’s own. Type ${command} own to make this one its own instead.`,
+        ? `${SAID} This conversation is already this space’s own (${said}). Nothing changed.`
+        : `${SAID} This conversation is already assigned to ${said}; ${hadOwn ? `${titleOf(before, hadOwn)} is this space’s own. ` : ''}Type ${command} own to make this one its own.`,
       project,
       place,
     )
@@ -228,12 +250,12 @@ export async function answerHere<P extends HerePlace, E extends HereEntry, R ext
   port.told(project, { key, session: id })
 
   const done = !hadOwn
-    ? `${SAID} Assigned to ${said}. It’s now this kehikko’s own (it had none).`
+    ? `${SAID} Assigned to ${said}. It’s now this space’s own (it had none).`
     : hadOwn === id
-      ? `${SAID} Assigned to ${said}. It is this kehikko’s own.`
+      ? `${SAID} Assigned to ${said}. It is this space’s own.`
       : asked.own
-        ? `${SAID} Assigned to ${said}, as this kehikko’s own: it replaced ${titleOf(before, hadOwn)}.`
-        : `${SAID} Assigned to ${said}. ${titleOf(before, hadOwn)} stays this kehikko’s own conversation; type ${command} own to make this one its own instead.`
+        ? `${SAID} Assigned to ${said}, as this space’s own: it replaced ${titleOf(before, hadOwn)}.`
+        : `${SAID} Assigned to ${said}. ${titleOf(before, hadOwn)} stays this space’s own conversation; type ${command} own to make this one its own instead.`
   return keyed(done, project, place)
 }
 

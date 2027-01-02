@@ -1,16 +1,16 @@
 import type { RowControls } from './conversation-actions.js'
 import type { Landed } from './land-on.js'
 import { LAND_WITHIN_MS, NOT_OPENED } from './session-view.js'
+import { spaceHereCommand, spaceHereEmpty } from './space-here.js'
 
 /**
- * The conversations connected to the kehikko on screen, said in two places:
+ * The conversations connected to the space on screen, said in two places:
  * a bar on the page when there are none, and a View menu in the container's
  * header when there are.
  *
  * ## Connected
  *
- * A conversation is connected to a kehikko (strictly: to its place — the
- * epic, the picked parts and the kehikko) when the record lists it there
+ * A conversation is connected to a space when the record lists it there
  * (`places.json`). Exactly two things put it there, and neither is a guess:
  *
  *  - the module's command (`HERE_COMMAND`), typed by the person in that conversation;
@@ -19,7 +19,7 @@ import { LAND_WITHIN_MS, NOT_OPENED } from './session-view.js'
  *    of it, which is when the person first says something in it.
  *
  * Nothing else connects one: no conversation of the project is offered or
- * picked here, and none started elsewhere is filed under a kehikko because
+ * picked here, and none started elsewhere is filed under a space because
  * it happens to be running in the same folder.
  *
  * ## The bar
@@ -27,7 +27,7 @@ import { LAND_WITHIN_MS, NOT_OPENED } from './session-view.js'
  * With none connected the container still shows the program — a fresh
  * conversation in the project's folder, started by this module, at any size
  * (behind the tile too) — and one slim line above it. While that new one is
- * on screen the line says it becomes this kehikko's own once spoken to, and
+ * on screen the line says it becomes this space's own once spoken to, and
  * that the command is for one started elsewhere (`STARTED_HERE`): nobody types
  * it for a conversation this module started. With nothing of this module's on
  * screen it says nothing is connected and how to connect one
@@ -41,7 +41,7 @@ import { LAND_WITHIN_MS, NOT_OPENED } from './session-view.js'
  * container shows is a choice of what the module shows, not a jump. Its options (protocol 2.68.0,
  * an option's `group` and `detail`):
  *
- *  - under "This kehikko’s conversation", the place's own;
+ *  - under "This space’s conversation", the place's own;
  *  - under "Other conversations here", every other conversation connected to this place, the most
  *    recently active first;
  *  - each with its title as the label and, as its second line, what it is doing in words (working,
@@ -52,7 +52,7 @@ import { LAND_WITHIN_MS, NOT_OPENED } from './session-view.js'
  * Nothing from another place is ever listed, and nothing that belongs to no place: a conversation
  * started elsewhere is connected by typing the command in it. A host before 2.68.0 draws the label
  * alone: the titles, without headings or second lines. Beside the chooser, in Run: "Make this the
- * kehikko’s own" (when the one on screen is connected and not the own) and "What this conversation
+ * space’s own" (when the one on screen is connected and not the own) and "What this conversation
  * was told". There is no Go menu: nothing here is a jump. No agent may press any of these. The host
  * draws them and lays them out at every width.
  *
@@ -107,12 +107,15 @@ export interface HereWords {
 }
 
 /** The words for a program called `program` whose command is `command`, as a person reads them. */
-export function hereWords(program: string, command: string): HereWords {
+export function hereWords(program: string, commandOrPrefix: string): HereWords {
+  const prefix = commandOrPrefix === '/' || commandOrPrefix === '$' ? commandOrPrefix : null
+  const command = prefix ? spaceHereCommand(prefix) : commandOrPrefix
   return {
     HERE_COMMAND: command,
-    NONE_CONNECTED: `No conversation is connected to this kehikko. Type ${command} in the ${program} conversation you want here.`,
-    STARTED_HERE: `A new ${program} conversation: it becomes this kehikko’s own once you say something in it. For one started elsewhere, type ${command} in it.`,
-    disconnectedLine: (title) => `Disconnected ${title ? `“${cut(title, 40)}” ` : 'the conversation '}from this kehikko — it is kept, and typing ${command} in it connects it here again.`,
+    NONE_CONNECTED: prefix ? spaceHereEmpty(program, prefix)
+      : `No conversation is connected to this space. Type ${command} in the ${program} conversation you want here.`,
+    STARTED_HERE: `A new ${program} conversation: it becomes this space’s own once you say something in it. For one started elsewhere, type ${command} in it.`,
+    disconnectedLine: (title) => `Disconnected ${title ? `“${cut(title, 40)}” ` : 'the conversation '}from this space — it is kept, and typing ${command} in it connects it here again.`,
   }
 }
 
@@ -120,9 +123,9 @@ export function hereWords(program: string, command: string): HereWords {
 export const VIEW = 'conversation'
 /** A chooser option: start a new conversation here. */
 export const NEW = 'new-conversation'
-/** A chooser option: take the conversation on screen off this kehikko's list. Not confirmed: it is kept, and can be connected again. */
+/** A chooser option: take the conversation on screen off this space's list. Not confirmed: it is kept, and can be connected again. */
 export const DISCONNECT = 'disconnect-conversation'
-/** A Run: the conversation on screen becomes this kehikko's own. */
+/** A Run: the conversation on screen becomes this space's own. */
 export const MAKE_OWN = 'make-own'
 /** The switch's value while what is on screen is a new conversation that is not connected yet. */
 export const NOT_CONNECTED = 'not-connected'
@@ -147,11 +150,11 @@ const LABEL = 48
 const OPTIONS = 64
 const DETAIL = 64
 
-export const OWN_GROUP = 'This kehikko’s conversation'
+export const OWN_GROUP = 'This space’s conversation'
 export const OTHERS_GROUP = 'Other conversations here'
 export const NEW_LABEL = 'New conversation'
 export const DISCONNECT_LABEL = 'Disconnect this conversation'
-export const MAKE_OWN_LABEL = 'Make this the kehikko’s own'
+export const MAKE_OWN_LABEL = 'Make this the space’s own'
 /** What a conversation with no title yet is called. */
 export const UNTITLED = 'No prompt yet'
 
@@ -195,7 +198,7 @@ export function optionDetail(row: Pick<ConversationRow, 'state' | 'lastActive' |
 export function viewHeader(o: {
   optionAction?: (row: ConversationRow) => RowControls
   rows: readonly ConversationRow[]
-  /** The kehikko's own, null for none; undefined from a server that does not say, which then claims nothing. */
+  /** The space's own, null for none; undefined from a server that does not say, which then claims nothing. */
   own: string | null | undefined
   /** The conversation on screen: its id, or null for a new one nobody has spoken to yet. */
   viewing: string | null
@@ -231,7 +234,7 @@ export function viewHeader(o: {
       id: o.viewing ?? NOT_CONNECTED,
       label: cut(o.viewing === null ? NEW_LABEL : o.viewingLabel || UNTITLED, LABEL),
       group: hasOwn ? OTHERS_GROUP : OWN_GROUP,
-      detail: o.viewing === null ? 'new · joins this kehikko once you say something' : 'not connected to this kehikko',
+      detail: o.viewing === null ? 'new · joins this space once you say something' : 'not connected to this space',
     })
     options.sort((a, b) => Number(b.group === OWN_GROUP) - Number(a.group === OWN_GROUP))
   }
@@ -248,7 +251,7 @@ export function viewHeader(o: {
 
 /**
  * What to do with `context.show` (protocol 2.28.0): another module asked for one agent session to be
- * shown on this kehikko, and the host told this module because it says `shows: ['agent-session']`.
+ * shown on this space, and the host told this module because it says `shows: ['agent-session']`.
  *
  * - `wait`: this place's list is not read yet; decide when it is.
  * - `switch`: the session is one of this place's connected conversations: put it on screen.

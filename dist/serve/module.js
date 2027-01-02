@@ -1,16 +1,17 @@
+import { spaceHereCommand } from '../page/space-here.js';
 import { MANIFEST_KIND, PROTOCOL, manifestSchema } from 'kehikot-module-protocol';
 export const DELIVER_PATH = '/api/delivery/deliver';
 export function adoption(prefix) {
-    return `Type ${prefix}kehikot-here in it, when it runs in the folder of a project in Kehikot; from any other folder call set_my_place on the kehikko door.`;
+    return `Type ${spaceHereCommand(prefix)} in it, when it runs in the folder of a project in Kehikot; from any other folder call set_my_place on the kehikko door.`;
 }
 export function conversationHelp(display, prefix, o = {}) {
     return {
-        summary: o.summary ?? `A terminal holding the ${display} session that belongs to the place you are on: this project, the space you are in and this kehikko.`,
+        summary: o.summary ?? `A terminal holding the ${display} session that belongs to the space you are in.`,
         sections: [
             {
                 title: 'What it shows',
                 points: [
-                    o.first ?? `${display} itself, in a terminal, for the place on screen: the project, the space picked in the bar and this kehikko.`,
+                    o.first ?? `${display} itself, in a terminal, for the space picked in the bar.`,
                     'The footer says what the conversation is doing (Working, Needs you or Finished), how full its context is, and holds Compact and Clear.',
                     'In a container too small for a terminal, a tile: a ring for what the session is doing, and its title. Press it to see the session large; Answer replies to a waiting question in your words.',
                     'A new conversation it starts for a place becomes that place’s own by itself once you say something in it, at any size, the tile included. A bar says so while nothing is connected yet.',
@@ -20,10 +21,10 @@ export function conversationHelp(display, prefix, o = {}) {
                 title: 'How to use it',
                 points: [
                     ...(o.instructions ?? [
-                        'Type in the session as you would anywhere. Pick another space or another kehikko, and the session kept for that place opens.',
-                        'The Conversation chooser in the View menu lists this kehikko’s own conversation and the others here, with what each is doing; choose one to resume it, or New conversation, or Disconnect this conversation.',
+                        'Type in the session as you would anywhere. Pick another space, and the session kept for that space opens.',
+                        'The Conversation chooser in the View menu lists this space’s own conversation and the others here, with what each is doing; choose one to resume it, or New conversation, or Disconnect this conversation.',
                     ]),
-                    `Type ${prefix}kehikot-here only in a conversation started elsewhere (a terminal, a background job) to connect it to the kehikko on screen. Copy ${prefix}kehikot-here, in the footer, copies it for you.`,
+                    `Type ${spaceHereCommand(prefix)} only in a conversation started elsewhere (a terminal, a background job) to connect it to the space on screen. Copy ${spaceHereCommand(prefix)}, in the footer, copies it for you.`,
                     'When a session asks you something, or a turn ended, Kehikot’s Inbox tells you. Go to it there brings you to the conversation, at the question where it can; answer it in the session.',
                     'The module’s settings in Kehikot hold its choices, such as resuming conversations that a restart cut off.',
                 ],

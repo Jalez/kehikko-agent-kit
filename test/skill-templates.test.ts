@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
-import { convertSkill, hereSkill, loopbackOrigin, skillTemplates } from '../src/serve/skill-templates.ts'
+import { skillPath } from 'kehikot-module-protocol'
+import { convertSkill, hereSkill, loopbackOrigin, skillTemplates, spaceHereSkill } from '../src/serve/skill-templates.ts'
 
 test('templates use the current origin and fill only configured slots', () => {
   let origin = 'http://127.0.0.1:1234'
@@ -40,4 +41,30 @@ test('quoted descriptions, person-only invocation and loaded commands', () => {
   expect(skill.implicit).toBe(false)
   expect(skill.text).toContain('disable-model-invocation: true')
   expect(skill.text).toContain('Run first\n\n```sh\necho $ID\n```')
+})
+
+test('both Space here names render the same provider transport and controls', () => {
+  const request = 'POST {{origin}}/api/here with {{launchKey}} and $ARGUMENTS'
+  const controls = 'disable-model-invocation: true\nallowed-tools: Bash(curl:*)'
+  for (const prefix of ['/', '$'] as const) {
+    const here = spaceHereSkill(1234, prefix, {
+      onOrigin: () => {},
+      sha256: (text) => new Bun.CryptoHasher('sha256').update(text).digest('hex'),
+      launchKey: () => '/test-key',
+      read: (name) => {
+        expect(name).toBe('kehikot-here')
+        return `---\nname: kehikot-here\ndescription: Old wording\n${controls}\n---\n\nType \`${prefix}kehikot-here\`.\n${request}\nVersion {{version}}\n`
+      },
+    })
+    expect(here.skillDeclarations().map(({ name }) => name)).toEqual(['space-here', 'kehikot-here'])
+    for (const { name, version } of here.skillDeclarations()) {
+      const text = here.skillAt(skillPath(name))?.text
+      expect(text).toContain(`name: ${name}\n`)
+      expect(text).toContain(`Type \`${prefix}${name}\``)
+      expect(text).toContain(controls)
+      expect(text).toContain('POST http://127.0.0.1:1234/api/here with /test-key and $ARGUMENTS')
+      expect(text).toContain(`Version ${version}`)
+    }
+    expect(here.skillText('another-command')).toBeNull()
+  }
 })
