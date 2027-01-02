@@ -323,6 +323,10 @@ export declare abstract class SessionRuns<Run extends Session, Places extends Re
     protected announce(run: Run, place: NamedPlace, port: Omit<Parameters<typeof announceSession>[1], 'readPlaces' | 'log' | 'watch'> & {
         exact?: true;
     }): Run;
+    /** An exact resume retains its recorded scope without claiming a new placement. */
+    protected announceOpening(run: Run, asked: Pick<Extract<Opening, {
+        what: 'session';
+    }>, 'place' | 'exact'>, port: Omit<Parameters<typeof announceSession>[1], 'readPlaces' | 'log' | 'watch'>): Run;
     protected abstract follow(run: Run): void;
     protected abstract remember(run: Run, place: NamedPlace): void;
     protected promptBegan(run: Run): void;

@@ -111,6 +111,12 @@ export class SessionRuns extends ForegroundRuns {
         this.follow(run);
         return run;
     }
+    /** An exact resume retains its recorded scope without claiming a new placement. */
+    announceOpening(run, asked, port) {
+        if (asked.exact)
+            run.place = null;
+        return this.announce(run, asked.place, { ...port, exact: asked.exact });
+    }
     promptBegan(run) {
         run.told = null;
         run.reminder.prompt(this.now());

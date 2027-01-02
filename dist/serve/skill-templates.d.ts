@@ -59,6 +59,23 @@ export declare function spaceHereSkill(port: number, prefix: SpaceHerePrefix, op
     } | null;
     isSkillPath: (path: string) => boolean;
 };
+/** Serve space-here commands from the provider's plugin skill directory. */
+export declare function fileSpaceHereSkill(port: number, prefix: SpaceHerePrefix, pluginDir: string, options: Pick<Templates, 'onOrigin' | 'launchKey'>): {
+    servedOrigin: () => string;
+    serveFrom: (origin: string) => void;
+    skillTemplate: (name: string) => string | null;
+    fill: (template: string, origin: string, key?: string | undefined) => {
+        text: string;
+        version: string;
+    };
+    skillText: (name: string, origin?: string) => string | null;
+    skillDeclarations: (origin?: string) => ModuleSkill[];
+    skillAt: (path: string) => {
+        name: string;
+        text: string;
+    } | null;
+    isSkillPath: (path: string) => boolean;
+};
 export declare function skillTemplates({ port, onOrigin, offered, read, sha256, launchKey }: Templates): {
     servedOrigin: () => string;
     serveFrom: (origin: string) => void;
