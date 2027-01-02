@@ -151,11 +151,18 @@ export class RunLifecycle<R extends TerminalRun> {
       projectPath: string
       name: string
       environment(): NodeJS.ProcessEnv
+      beforeSpawn?(): Refusal | null
       rollback(): void
     },
   ): Promise<{ pty: Pty; screen: Screen } | Refusal> {
     try {
       const screen = await this.port.screen(size.cols, size.rows)
+      const refused = options.beforeSpawn?.()
+      if (refused) {
+        screen.dispose()
+        options.rollback()
+        return refused
+      }
       const pty = await this.port.spawn(file, args, {
         cwd: options.cwd, cols: size.cols, rows: size.rows, env: options.environment(),
       })
@@ -305,7 +312,7 @@ type Running = { known: true } | { known: false; why: 'too-old' | 'failed' }
  * recorded folder only after consent, never substitute a newly requested one. */
 export async function launchFolder<A extends Active, T extends Running>(
   project: string, settled: string | null, file: string,
-  asked: { copy?: boolean; folder?: unknown },
+  asked: { copy?: boolean; exact?: boolean; folder?: unknown },
   port: {
     name: string
     running(file: string): Promise<T>
@@ -320,7 +327,10 @@ export async function launchFolder<A extends Active, T extends Running>(
   let unchecked: 'too-old' | 'failed' | null = null
   if (settled) {
     const running = await port.running(file)
-    if (!running.known) unchecked = running.why
+    if (!running.known) {
+      if (asked.exact) return { code: port.closed.refused, why: 'Could not verify whether that conversation is already open.' }
+      unchecked = running.why
+    }
     const { open } = port.others(running, settled)
     if (open && asked.copy) copyOf = open
     else if (open) {

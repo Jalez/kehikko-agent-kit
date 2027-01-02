@@ -9,11 +9,12 @@ import { mintTicket } from 'kehikot-module-protocol/serve'
 test('a ticket is required even for a watch, and watching is opt-in', () => {
   const ticket = mintTicket()
   const program = { isId: (id: string) => id === 'known' }
-  const raw = JSON.stringify({ ticket, watch: 'known', w: false, task: true, prompt: 'ignored' })
+  const handle = '37d555b7-4304-4073-88e8-a53bd38b8757'
+  const raw = JSON.stringify({ ticket, watch: handle, w: false, task: true, prompt: 'ignored' })
   expect(typeof opening(raw, mintTicket(), program, true)).toBe('string')
   expect(typeof opening(raw, ticket, program)).toBe('string')
-  expect(opening(raw, ticket, program, true)).toEqual({ what: 'watch', session: 'known', unwatched: true, cols: 80, rows: 24 })
-  expect(typeof opening(raw.replace('known', 'invalid'), ticket, program, true)).toBe('string')
+  expect(opening(raw, ticket, program, true)).toEqual({ what: 'watch', handle, unwatched: true, cols: 80, rows: 24 })
+  expect(typeof opening(raw.replace(handle, 'known'), ticket, program, true)).toBe('string')
 })
 
 test('placement caches refresh the oldest token without sharing state', () => {

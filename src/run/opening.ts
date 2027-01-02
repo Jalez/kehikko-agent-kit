@@ -46,7 +46,8 @@ export type Opening<Task = {}> =
 
 /** Trusted fields supplied by task launchers only, never taken from an opening frame. */
 export type TaskFields<Key extends string> = Partial<Record<Key, string>> & { prepare?: true; task?: true; placeless?: true }
-export type WatchOpening = { what: 'watch'; session: string; unwatched?: true; cols: number; rows: number }
+export interface TaskWatch { watch: string; watchSession: string | null }
+export type WatchOpening = { what: 'watch'; handle: string; unwatched?: true; cols: number; rows: number }
 interface Identity {
   isId(id: string): boolean
 }
@@ -70,10 +71,10 @@ export function opening(raw: unknown, ticket: string, program: Identity, watch =
   const rows = size(held.rows, 5, 200, 24)
   if (held.exact === true && (held.install === true || held.watch !== undefined)) return 'An exact opening requires a session.'
   if (held.install === true) return { what: 'install', cols, rows }
-  /* One running conversation, by its id alone (the `agent.tasks` view): attached to, never started. */
+  /* A server-issued handle for one running terminal in the `agent.tasks` view. */
   if (watch && held.watch !== undefined) {
-    if (typeof held.watch !== 'string' || !program.isId(held.watch)) return 'That is not a session id.'
-    return { what: 'watch', session: held.watch, ...(held.w === false ? { unwatched: true as const } : {}), cols, rows }
+    if (typeof held.watch !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(held.watch)) return 'That is not a terminal watch handle.'
+    return { what: 'watch', handle: held.watch, ...(held.w === false ? { unwatched: true as const } : {}), cols, rows }
   }
 
   if (typeof held.projectPath !== 'string' || !held.projectPath) return 'A session belongs to a project, and no project was named.'
