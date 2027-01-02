@@ -23,7 +23,7 @@ knows no program, no vendor and no module.
 | `kehikot-agent-kit/page/places` | `standing(host, placeKey)`: what the host said, as a place the page holds (`Standing`); `View`, `MOST_VIEWS`: the terminal views it keeps mounted; `noticeLine(placeWords, notice, canvasEpic)`: a notice as the line a panel draws |
 | `kehikot-agent-kit/page/context-controls` | React hook for the context panel, Clear confirmation and command feedback. Pass the program name and the local Clear instructions. |
 | `kehikot-agent-kit/page/others-here` | `useConversationActions` supplies `viewHeader` with `optionAction`. Handle its presses before switching, forward the whole press and return the promise. Use `sessionClient().rename` and `detachmentFor` with `sessionClient().detach`. Wire `sessionRecords().rename` into dispatch. Inline actions require host and protocol option presses with verified passes. |
-| `kehikot-agent-kit/page/conversations` | `hereWords(program, command)`, `connected`, `viewHeader`, `showStep`, `landingStep`, `MARKS`, `ago`: the conversations connected to the kehikko on screen — the bar when there are none, the View menu when there are |
+| `kehikot-agent-kit/page/conversations` | `hereWords(program, command)`, `connected`, `viewHeader`, `showStep`, `landingStep`, `MARKS`, `ago`: the conversations connected to the space on screen — the bar when there are none, the View menu when there are |
 | `kehikot-agent-kit/page/footer` | `footerItems`, `FOOT`, `FooterState`, `FooterWords`, `doorsWords`, `contextLevel`, `clip`, `SAID_MS`, `WORKING`: the footer the host draws for the Sessions page (protocol 2.38.0), the program's words handed in |
 | `kehikot-agent-kit/page/sessions-page` | `SessionsPage`: the Sessions page drawn — the cover, the question, the installer, the tile, the views, the context line and the rows — from its state (`page/sessions-page-state`) |
 | `kehikot-agent-kit/page/sessions-page-parts` | What an agent module hands its Sessions page (`SessionsPageParts`, `SessionsPageProps`, `PageApi`): its types, rules, words, header, components and server |
@@ -93,6 +93,18 @@ and typecheck run on exactly that version, and on the newest.
 A page component (`page/told`, `page/no-conversation`, `page/elsewhere`, `page/terminal-view`, `page/sessions-rows`, `page/sessions-page`, `page/others-here`) brings its Tailwind classes in `dist/`, which
 Tailwind does not scan under `node_modules` unless told: the module's `index.css` has
 `@source '../node_modules/kehikot-agent-kit/dist';`. It takes the module's own `Button`.
+
+### Connecting an existing conversation
+
+Use `space-here` with the program’s command prefix to connect a conversation
+to the space on screen, including Root. `kehikot-here` is an alias.
+`own` makes the conversation the space’s own, `kehikko: <key>` selects a
+layout in the conversation’s project, and `off` alone disconnects it.
+
+Modules use `spaceHereSkill(port, prefix, options)` from `serve/skill-templates`
+to offer both names from their existing transport template. Apply the same
+person-only invocation controls to both names. Pass the prefix to `hereWords(program, prefix)` from `page/conversations`
+for the shared footer and its Copy action.
 
 ## The copies
 

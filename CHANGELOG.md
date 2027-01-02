@@ -7,6 +7,16 @@ version follows it (semver; CI checks it). While 0.x: `Kind: breaking` and `Kind
 The modules install a version by its tag (`#vX.Y.Z`). A tag is never moved or deleted: a module that
 does not want a version does not take it.
 
+## 0.41.0 — 2027-01-02
+
+Kind: feature
+
+Use `space-here` to connect a conversation to the space on screen, including Root.
+`kehikot-here` remains an alias with the same arguments and provider permissions.
+Layouts on the same space resolve to one destination. When a named layout is
+visible on different spaces, the command asks you to resolve the ambiguity before
+changing the conversation. The shared footer and Help use the new command name.
+
 ## 0.40.3 — 2026-12-30
 
 Kind: fix

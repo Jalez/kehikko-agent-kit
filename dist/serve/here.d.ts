@@ -1,6 +1,6 @@
 /**
- * The module's "here" command (`/kehikot-here`, or however the program spells a command): a person types it
- * in a conversation, and that conversation is assigned to the kehikko they have on screen. The answer, and
+ * The module's "here" command (`/space-here`, or however the program spells a command): a person types it
+ * in a conversation, and that conversation is filed under the space they have on screen. The answer, and
  * what it writes, are the same in every agent module; what is the program's is passed in (`HerePort`):
  *
  * - its words: the program's name, a container of it, its command, and what is said when it cannot be
@@ -44,7 +44,7 @@ export interface HereRecord<E extends HereEntry = HereEntry> {
 }
 /** What the module says in its program's words. */
 export interface HereWords {
-    /** The command as a person types it: `/kehikot-here`. */
+    /** The command as a person types it: `/space-here`. */
     command: string;
     /** A conversation of the program, with its article: “a <program> conversation”. */
     aConversation: string;
@@ -107,7 +107,7 @@ export declare function readSay(say: string): {
 } | null;
 /**
  * Do what the command with `say` asks for the conversation `id`, and say what was done in one answer for the
- * person — always starting with `SAID`. Nothing is written unless it says "Assigned".
+ * person — always starting with `SAID`. Only an assignment or disconnection changes the place record.
  */
 export declare function answerHere<P extends HerePlace, E extends HereEntry, R extends HereRecord<E>>(id: string, say: string, port: HerePort<P, E, R>): Promise<string>;
 type Found = {

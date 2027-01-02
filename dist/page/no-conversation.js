@@ -1,6 +1,6 @@
 import { createElement as h, useState } from 'react';
 /**
- * The one line above the terminal while no conversation is connected to this kehikko: what is true,
+ * The one line above the terminal while no conversation is connected to this space: what is true,
  * what to type and where, and the command to copy. The same bar in every agent module; the words are
  * the module's (its program's name, its command), and so is the button it is drawn with.
  */
@@ -33,7 +33,7 @@ export async function copyText(text) {
 }
 /**
  * The bar. With `started`, what is on screen is the new conversation the module started here, which
- * becomes the kehikko's own by itself (`words.started`): the command is only for one started elsewhere.
+ * becomes the space's own by itself (`words.started`): the command is only for one started elsewhere.
  * One row at any width it fits in, wrapping under that; never an Inbox item.
  */
 export function NoConversationBar({ words, Button, copy = copyText, started = false }) {

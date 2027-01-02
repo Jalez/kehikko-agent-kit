@@ -123,7 +123,7 @@ export interface FooterWords<C extends FooterContext = FooterContext> {
     compactMeans: string;
     /** Clear's tooltip: what the program's own /clear does. */
     clearMeans: string;
-    /** What is typed into a conversation to connect it (`/kehikot-here`). */
+    /** What is typed into a conversation to connect it (`/space-here`). */
     hereCommand: string;
     /** The bar while nothing is connected, word for word. */
     noneConnected: string;
@@ -156,7 +156,7 @@ export interface FooterState<C extends FooterContext = FooterContext> {
         } | null;
     } | null;
     /**
-     * No conversation is connected to this kehikko. `copy`: the host writes the clipboard inside the
+     * No conversation is connected to this space. `copy`: the host writes the clipboard inside the
      * person's click (protocol 2.40.0), so Copy is a footer run; `copied`: what the last one came to;
      * `started` when what is on screen is the new conversation this module started here.
      */
@@ -165,7 +165,7 @@ export interface FooterState<C extends FooterContext = FooterContext> {
         copied: 'yes' | 'failed' | null;
         started?: boolean;
     } | null;
-    /** A conversation was just disconnected from this kehikko: the sentence saying so, until dismissed. */
+    /** A conversation was just disconnected from this space: the sentence saying so, until dismissed. */
     disconnected?: string | null;
     /** The session on screen is live, and its line is shown: the meters and Compact and Clear. */
     line: {

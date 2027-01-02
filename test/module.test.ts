@@ -6,9 +6,9 @@ import { conversationRows } from '../src/behaviour/rows.ts'
 
 test('help and delivery use the command the terminal accepts', () => {
   const help = conversationHelp('Example', '$', { rules: ['Extra rule'] })
-  expect(JSON.stringify(help)).toContain('$kehikot-here')
+  expect(JSON.stringify(help)).toContain('$space-here')
   expect(help.sections.at(-1)?.points.at(-1)).toBe('Extra rule')
-  expect(adoption('/')).toStartWith('Type /kehikot-here')
+  expect(adoption('/')).toStartWith('Type /space-here')
 })
 
 test('setup and skill installation are independent capabilities', () => {

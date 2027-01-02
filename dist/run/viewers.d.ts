@@ -231,7 +231,7 @@ export declare class Viewers<R extends ViewedRun, P extends WatchRecord, F exten
     /**
      * What a framed page has open, as it says (`POST /api/showing`): its project, the place it
      * stands on, and whether this module's container is on the open kehikko. Kept until the page says
-     * otherwise or its last feed closes (`feeds`); what `$kehikot-here` takes as "on screen".
+     * otherwise or its last feed closes (`feeds`); what `$space-here` takes as "on screen".
      */
     show(page: string, showing: Omit<S, 'since'> | null): boolean;
     /**
@@ -241,11 +241,11 @@ export declare class Viewers<R extends ViewedRun, P extends WatchRecord, F exten
      */
     feeds(page: string): () => void;
     unshow(page: string): void;
-    /** The places a page has on screen in this project (resolved), with this module's container there: the latest first, one per place. */
+    /** The places a page has on screen in this project (resolved), with this module's container there: the latest first. */
     showingIn(projectPath: string): S[];
     /**
      * Every page following this project reads its list again: the record changed under it. `assigned`
-     * is `$kehikot-here` having connected a conversation to a place: the page on that place puts it on screen.
+     * is `$space-here` having connected a conversation to a place: the page on that place puts it on screen.
      */
     told(projectPath: string, assigned?: {
         key: string;

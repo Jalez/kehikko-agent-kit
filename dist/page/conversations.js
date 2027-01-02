@@ -1,20 +1,24 @@
 import { LAND_WITHIN_MS, NOT_OPENED } from './session-view.js';
+import { spaceHereCommand, spaceHereEmpty } from './space-here.js';
 /** The words for a program called `program` whose command is `command`, as a person reads them. */
-export function hereWords(program, command) {
+export function hereWords(program, commandOrPrefix) {
+    const prefix = commandOrPrefix === '/' || commandOrPrefix === '$' ? commandOrPrefix : null;
+    const command = prefix ? spaceHereCommand(prefix) : commandOrPrefix;
     return {
         HERE_COMMAND: command,
-        NONE_CONNECTED: `No conversation is connected to this kehikko. Type ${command} in the ${program} conversation you want here.`,
-        STARTED_HERE: `A new ${program} conversation: it becomes this kehikko’s own once you say something in it. For one started elsewhere, type ${command} in it.`,
-        disconnectedLine: (title) => `Disconnected ${title ? `“${cut(title, 40)}” ` : 'the conversation '}from this kehikko — it is kept, and typing ${command} in it connects it here again.`,
+        NONE_CONNECTED: prefix ? spaceHereEmpty(program, prefix)
+            : `No conversation is connected to this space. Type ${command} in the ${program} conversation you want here.`,
+        STARTED_HERE: `A new ${program} conversation: it becomes this space’s own once you say something in it. For one started elsewhere, type ${command} in it.`,
+        disconnectedLine: (title) => `Disconnected ${title ? `“${cut(title, 40)}” ` : 'the conversation '}from this space — it is kept, and typing ${command} in it connects it here again.`,
     };
 }
 /** The chooser: the View menu's switch. Its id is the one the View switch always had. */
 export const VIEW = 'conversation';
 /** A chooser option: start a new conversation here. */
 export const NEW = 'new-conversation';
-/** A chooser option: take the conversation on screen off this kehikko's list. Not confirmed: it is kept, and can be connected again. */
+/** A chooser option: take the conversation on screen off this space's list. Not confirmed: it is kept, and can be connected again. */
 export const DISCONNECT = 'disconnect-conversation';
-/** A Run: the conversation on screen becomes this kehikko's own. */
+/** A Run: the conversation on screen becomes this space's own. */
 export const MAKE_OWN = 'make-own';
 /** The switch's value while what is on screen is a new conversation that is not connected yet. */
 export const NOT_CONNECTED = 'not-connected';
@@ -35,11 +39,11 @@ export function resumeToggle(checked) {
 const LABEL = 48;
 const OPTIONS = 64;
 const DETAIL = 64;
-export const OWN_GROUP = 'This kehikko’s conversation';
+export const OWN_GROUP = 'This space’s conversation';
 export const OTHERS_GROUP = 'Other conversations here';
 export const NEW_LABEL = 'New conversation';
 export const DISCONNECT_LABEL = 'Disconnect this conversation';
-export const MAKE_OWN_LABEL = 'Make this the kehikko’s own';
+export const MAKE_OWN_LABEL = 'Make this the space’s own';
 /** What a conversation with no title yet is called. */
 export const UNTITLED = 'No prompt yet';
 const cut = (text, most) => (text.length > most ? `${text.slice(0, Math.max(1, most - 1)).trimEnd()}…` : text);
@@ -102,7 +106,7 @@ export function viewHeader(o) {
             id: o.viewing ?? NOT_CONNECTED,
             label: cut(o.viewing === null ? NEW_LABEL : o.viewingLabel || UNTITLED, LABEL),
             group: hasOwn ? OTHERS_GROUP : OWN_GROUP,
-            detail: o.viewing === null ? 'new · joins this kehikko once you say something' : 'not connected to this kehikko',
+            detail: o.viewing === null ? 'new · joins this space once you say something' : 'not connected to this space',
         });
         options.sort((a, b) => Number(b.group === OWN_GROUP) - Number(a.group === OWN_GROUP));
     }
