@@ -1,6 +1,4 @@
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readSkillTemplate } from '../record/skill-files.js';
 import { LEGACY_SPACE_HERE, SPACE_HERE, spaceHereCommand } from '../page/space-here.js';
 import { skillPath, skillTextIssue } from 'kehikot-module-protocol';
 import { askedHosts, launchSecretFile, originFor, preferred } from 'kehikot-module-protocol/serve';
@@ -70,8 +68,8 @@ export function spaceHereSkill(port, prefix, options) {
 export function fileSpaceHereSkill(port, prefix, pluginDir, options) {
     return spaceHereSkill(port, prefix, {
         ...options,
-        read: name => readFileSync(join(pluginDir, 'skills', name, 'SKILL.md'), 'utf8'),
-        sha256: text => createHash('sha256').update(text).digest('hex'),
+        read: name => readSkillTemplate(pluginDir, name),
+        sha256: text => new Bun.CryptoHasher('sha256').update(text).digest('hex'),
     });
 }
 const spaceHereScope = `The conversation belongs to a space across its layouts, including Root (the project itself). With no arguments, use the space on screen in this conversation’s project. Use \`kehikko: <key>\` to select a layout. If a layout shows more than one space, open it on the space you mean and run the command again.

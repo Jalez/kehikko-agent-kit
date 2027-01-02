@@ -1,7 +1,4 @@
-import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
+import { readSkillTemplate } from '../record/skill-files.js'
 import { LEGACY_SPACE_HERE, SPACE_HERE, spaceHereCommand, type SpaceHerePrefix } from '../page/space-here.js'
 import { skillPath, skillTextIssue, type ModuleSkill } from 'kehikot-module-protocol'
 import { askedHosts, launchSecretFile, originFor, preferred } from 'kehikot-module-protocol/serve'
@@ -87,8 +84,8 @@ export function spaceHereSkill(port: number, prefix: SpaceHerePrefix, options: O
 export function fileSpaceHereSkill(port: number, prefix: SpaceHerePrefix, pluginDir: string, options: Pick<Templates, 'onOrigin' | 'launchKey'>) {
   return spaceHereSkill(port, prefix, {
     ...options,
-    read: name => readFileSync(join(pluginDir, 'skills', name, 'SKILL.md'), 'utf8'),
-    sha256: text => createHash('sha256').update(text).digest('hex'),
+    read: name => readSkillTemplate(pluginDir, name),
+    sha256: text => new Bun.CryptoHasher('sha256').update(text).digest('hex'),
   })
 }
 
