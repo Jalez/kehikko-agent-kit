@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { sessionDoors, foregroundSession, SessionLaunches } from './lifecycle.js';
 import { TELL_ENV, TERM, ASLEEP_FOR, RESUME_SETTING, CUTOFF_TAIL } from '../serve/session-server.js';
 import { announceSession } from './session.js';
@@ -422,7 +421,7 @@ export class SessionRuns extends ForegroundRuns {
         const read = this.services.readPlaces(run.projectPath);
         if (!read.ok)
             return null;
-        const handle = randomUUID();
+        const handle = crypto.randomUUID();
         this.taskWatches.set(handle, {
             run: new WeakRef(run), session, settled: run.settled, projectPath: run.projectPath, projectId: run.projectId,
             key: run.key, viewedAt: this.taskPlace(run), home: this.services.tokens.homeOf(read.value, run.settled ?? session),
