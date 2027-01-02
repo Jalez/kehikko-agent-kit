@@ -25,7 +25,7 @@ export function SessionsPage<M extends PageTypes, I = unknown>(props: SessionsPa
   const {
     menu, manageable, others, askDelete, detach, recovery, makeOwn, requestDetach, prompt, drawsFooter, extra, size, setInPlace, views, refusal, setBlocked, log, setLog, installing, setInstalling, setAgain, readies, commanded,
     commands, typer, doings, trying, count, here, view, tryAgain, open, copyHere, stood, said, ended, standingNow, stuck, questioning,
-    leftAlone, stuckLabel, wanting, terminal, label, working, movedTo, tiled, doorsLine, restartForDoors, foldersLine, restartForFolders,
+    leftAlone, choosingTask, stuckLabel, wanting, terminal, label, working, movedTo, tiled, doorsLine, restartForDoors, foldersLine, restartForFolders,
     restartHere, notMoved, farewell, setFarewell, farewellHere, unconnected, startedHere, contextOf, fresh, footState,
     startNew, again, dismissMoved, pressFooter, toldOpen, setToldOpen,
   } = useSessionsPage(props)
@@ -45,7 +45,9 @@ export function SessionsPage<M extends PageTypes, I = unknown>(props: SessionsPa
       trying ? h(Cover, { state: 'loading', name, detail: refusal }, parts.trying) : h(Cover, { state: 'refused', name, detail: refusal, onRetry: tryAgain })),
     !drawsFooter && farewellHere && farewell && h(DisconnectedRow, { Button, said: words.disconnected(farewell.title), onDismiss: () => setFarewell(null) }),
     !hosted && manageable && !menu.open && h('button', { type: 'button', className: 'relative z-20', onClick: menu.toggle }, menu.item.label),
-    manageable && !menu.open && !view && !wanting && !stuck && (recovering || !refusal) &&
+    choosingTask && !menu.open &&
+      h('p', { role: 'status', className: 'p-2 text-sm' }, 'Choose the conversation waiting for you in the View menu.'),
+    manageable && !menu.open && !view && !choosingTask && !wanting && !stuck && (recovering || !refusal) &&
       h('p', { role: 'status', className: 'p-2 text-sm' }, 'Open Manage conversations in the header to choose a conversation.'),
     manageable && menu.open && h('div', {
       role: 'region', 'aria-label': 'Manage conversations', className: 'relative z-20 max-h-[50%] overflow-auto bg-background',
@@ -178,14 +180,16 @@ export function SessionsPage<M extends PageTypes, I = unknown>(props: SessionsPa
                   ...(one.at.space ? { space: one.at.space } : {}),
                 },
                 session: one.session,
+                ...(one.exact ? { exact: true as const } : {}),
                 ...(one.copy ? { copy: true } : {}),
               },
               shown,
               covered: shown ? covered : undefined,
-              watched: visible && one.n === view?.n,
+              onScreen: visible,
+              watched: visible && one.n === view?.n && (!one.exact || !tiled),
               onStanding: (next) => stood(one, next),
               onSaid: (heard) => said(one, heard),
-              ...(shown ? { commands, typer, finder, onFound, ...(goTo ? { lander: goTo.lander } : {}) } : {}),
+              ...(shown ? { commands, typer, finder, onFound, ...(goTo && visible && !tiled ? { lander: goTo.lander } : {}) } : {}),
               onDrawn,
               background: shown && tiled,
             }),

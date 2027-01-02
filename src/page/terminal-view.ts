@@ -115,6 +115,7 @@ export type Target =
       session: string | null
       /** The person chose to open a copy of a session another process has open. Said in the opening frame, as a word. */
       copy?: boolean
+      exact?: true
     }
   /**
    * One conversation the server already runs, by its id alone: attached to, never started, and filed nowhere
@@ -225,6 +226,7 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
   const replying = useRef(false)
   const inputVersion = useRef(0)
   const line = useRef<WebSocket | null>(null)
+  const drawnLine = useRef<WebSocket | null>(null)
   const looking = useRef(watched)
   looking.current = watched
 
@@ -365,13 +367,14 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
             asked.what === 'install'
               ? { ticket: ticket(), install: true, cols: terminal.cols, rows: terminal.rows }
               : asked.what === 'watch'
-                ? { ticket: ticket(), watch: named ?? asked.session, ...(looking.current ? {} : { w: false }), cols: terminal.cols, rows: terminal.rows }
+                ? { ticket: ticket(), watch: asked.session, ...(looking.current ? {} : { w: false }), cols: terminal.cols, rows: terminal.rows }
                 : {
                   ticket: ticket(),
                   projectPath: asked.projectPath,
                   ...(asked.projectId ? { projectId: asked.projectId } : {}),
                   place: asked.place,
                   session: named ?? asked.session,
+                  ...(asked.exact ? { exact: true } : {}),
                   ...(asked.copy ? { copy: true } : {}),
                   /* Not on screen as it opens (behind another view, or the host keeps the page hidden): attaching is not a look. */
                   ...(looking.current ? {} : { w: false }),
@@ -408,19 +411,27 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
           if (attached) {
             output.forget()
             terminal.reset()
-            terminal.write(bytes)
+            terminal.write(bytes, () => { drawnLine.current = live })
             return
           }
           attached = true
           /* Drawn wherever the view is: the host takes its cover off a page once they are (`onDrawn`), and a
              page whose cover is up is one the host keeps hidden. */
-          terminal.write(bytes, () => drawnNow.current?.())
+          terminal.write(bytes, () => {
+            drawnLine.current = live
+            drawnNow.current?.()
+          })
           return
         }
         try {
           const heard: unknown = JSON.parse(event.data)
           if (typeof heard === 'object' && heard !== null) {
             const session = (heard as { session?: unknown }).session
+            const target = start.current
+            if (target.what === 'session' && target.exact && typeof session === 'string' && session !== target.session) {
+              live.close(4003, 'The terminal changed conversations.')
+              return
+            }
             if (typeof session === 'string' && session) named = session
             said.current?.(heard as S)
           }
@@ -625,7 +636,7 @@ export function TerminalView<S extends SaidTyped = SaidTyped, C extends string =
     if (!lander) return
     const land = (question: string | null, live: boolean): Landed | null => {
       const emulator = term.current
-      if (!emulator || !line.current || line.current.readyState !== WebSocket.OPEN) return null
+      if (!visible.current || behind.current || document.visibilityState === 'hidden' || !emulator || !line.current || drawnLine.current !== line.current || line.current.readyState !== WebSocket.OPEN) return null
       gate.current.arm()
       return landOn(emulator, scrollback.current, question, { live })
     }

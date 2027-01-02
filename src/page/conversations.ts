@@ -72,6 +72,7 @@ export interface ConversationRow {
   /** Whether this module is running it now. */
   running: boolean
   state?: ConversationState
+  attention?: true
   /** The program has no record of it on this computer. */
   missing?: true
   /** Another process has it (the module's own description of which); only whether it is there is read. */
@@ -84,6 +85,7 @@ export interface ConversationRow {
 export interface ConversationListing {
   sessions: readonly ConversationRow[]
   own?: string | null
+  homes?: Readonly<Record<string, string>>
 }
 
 /** A header item this file declares, in the protocol's header shape: a switch, a run or a toggle. */
@@ -183,11 +185,11 @@ export function chooserLabel(title: string): string {
  * One conversation's second line: what it is doing, when it was last active, and "(running
  * elsewhere)" when another process has it.
  */
-export function optionDetail(row: Pick<ConversationRow, 'state' | 'lastActive' | 'running' | 'elsewhere' | 'as'>, now: number): string {
+export function optionDetail(row: Pick<ConversationRow, 'state' | 'attention' | 'lastActive' | 'running' | 'elsewhere' | 'as'>, now: number): string {
   const when = row.lastActive ? ago(row.lastActive, now) : ''
   /* Another process has it: one this module only looks at (a background session, a copy), or one it is not running at all. */
   const away = row.as || (row.elsewhere && !row.running) ? '(running elsewhere)' : ''
-  return cut([stateWord(row.state), when, away].filter(Boolean).join(' · '), DETAIL)
+  return cut([stateWord(row.attention ? 'needs-you' : row.state), when, away].filter(Boolean).join(' · '), DETAIL)
 }
 
 /**
@@ -270,7 +272,7 @@ export function showStep(
   if (!show || !isNews(show, actedOn)) return { do: 'none' }
   if (show.subject !== 'agent-session') return { do: 'not-here' }
   if (!listing) return { do: 'wait' }
-  return connected(listing).some((one) => one.id === show.id) ? { do: 'switch', session: show.id } : { do: 'not-here' }
+  return !Object.hasOwn(listing.homes ?? {}, show.id) && connected(listing).some((one) => one.id === show.id) ? { do: 'switch', session: show.id } : { do: 'not-here' }
 }
 
 /**

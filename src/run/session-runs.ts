@@ -193,7 +193,7 @@ export abstract class SessionRuns<Run extends Session, Places extends RecordOfSe
     }
   }
 
-  protected announce(run: Run, place: NamedPlace, port: Omit<Parameters<typeof announceSession>[1], 'readPlaces' | 'log' | 'watch'>) {
+  protected announce(run: Run, place: NamedPlace, port: Omit<Parameters<typeof announceSession>[1], 'readPlaces' | 'log' | 'watch'> & { exact?: true }) {
     this.runs.set(run.id, run)
     announceSession(run, {
       ...port,
@@ -202,7 +202,7 @@ export abstract class SessionRuns<Run extends Session, Places extends RecordOfSe
       log: (line) => this.log(`${this.policy.prefix}: ${line}`),
     })
     this.recount(run.projectPath)
-    if (run.settled) this.remember(run, place)
+    if (run.settled && !port.exact) this.remember(run, place)
     this.follow(run)
     return run
   }
@@ -987,6 +987,7 @@ export abstract class LocalRuns<Run extends Session, Places extends RecordOfSess
       runs: this.runs,
       refused: CLOSED.refused,
       freshToken: this.services.freshToken,
+      exact: request.exact,
       read: this.services.readPlaces,
       change: this.services.changeAttachment,
     })

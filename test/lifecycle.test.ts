@@ -131,7 +131,7 @@ test('doors issue the reservation once for a fresh launch, never on a resume or 
 
 test('repair refusal stops launch before process checks and unsupported read-only resumes fail closed', async () => {
   const events: string[] = []
-  const open = (repair: boolean | null, settled: string | null = 'new') => foregroundLaunch('/p', 'old', { session: 'old' }, {
+  const open = (repair: boolean | null, settled: string | null = 'new', exact = false) => foregroundLaunch('/p', 'old', { session: 'old', exact }, {
     program: {
       name: 'tool', find: () => ({ file: 'bin' }),
       settled: async () => { events.push('settled'); return settled },
@@ -153,6 +153,8 @@ test('repair refusal stops launch before process checks and unsupported read-onl
   expect(await open(null)).toMatchObject({ code: 2 })
   expect(events.splice(0)).toEqual(['recover', 'settled'])
   expect(await open(true, null)).toMatchObject({ code: 2 })
+  expect(events.splice(0)).toEqual(['recover', 'settled'])
+  expect(await open(true, 'new', true)).toMatchObject({ code: 2 })
   expect(events.splice(0)).toEqual(['recover', 'settled'])
   expect(await open(false)).toEqual({ code: 2, why: 'conflict' })
   expect(events).toEqual(['recover', 'settled', 'repair new'])
@@ -182,4 +184,28 @@ test('failed terminal setup unwinds a reservation once and cannot spawn', async 
   })
   expect(result).toEqual({ code: 3, why: 'Tool could not be started on this machine.' })
   expect(events).toEqual(['release', 'cleanup'])
+})
+
+test('resume a task from its recorded space beside the personal attachment', async () => {
+  const starts = new SessionLaunches()
+  const record = {
+    sessions: { task: { task: true as const, home: 'space' }, personal: { home: 'space' } },
+    places: { space: { epic: null, parts: [], kehikko: null, own: 'personal', current: 'personal', sessions: ['personal', 'task'] } },
+  }
+  const before = structuredClone(record)
+  let launched = 0
+  const open = (id: string) => starts.start('/project', 'space', id, id, false, async () => {
+    launched++
+    return { code: 2, why: 'synthetic launch' }
+  }, {
+    runs: new Map(), refused: 1, freshToken() { throw Error('resume reserved a new session') },
+    read: () => ({ ok: true, value: record }),
+    change() { throw Error('resume changed attachments') },
+  })
+  expect(await open('task')).toEqual({ code: 2, why: 'synthetic launch' })
+  record.sessions.task.home = 'elsewhere'
+  expect(await open('task')).toMatchObject({ code: 1 })
+  record.sessions.task.home = 'space'
+  expect(launched).toBe(1)
+  expect(record).toEqual(before)
 })

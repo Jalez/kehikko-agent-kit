@@ -37,6 +37,7 @@ export type Opening<Task = {}> =
       place: NamedPlace
       session: string | null
       copy?: true
+      exact?: true
       unwatched?: true
       folder?: string
       cols: number
@@ -67,6 +68,7 @@ export function opening(raw: unknown, ticket: string, program: Identity, watch =
   }
   const cols = size(held.cols, 20, 500, 80)
   const rows = size(held.rows, 5, 200, 24)
+  if (held.exact === true && (held.install === true || held.watch !== undefined)) return 'An exact opening requires a session.'
   if (held.install === true) return { what: 'install', cols, rows }
   /* One running conversation, by its id alone (the `agent.tasks` view): attached to, never started. */
   if (watch && held.watch !== undefined) {
@@ -79,6 +81,7 @@ export function opening(raw: unknown, ticket: string, program: Identity, watch =
   if (!place) return 'That did not say which place the session is for.'
   const session = held.session ?? null
   if (session !== null && (typeof session !== 'string' || !program.isId(session))) return 'That is not a session id.'
+  if (held.exact === true && (session === null || held.copy === true)) return 'An exact opening requires a session and cannot open a copy.'
   const projectId = typeof held.projectId === 'string' && PROJECT_ID.test(held.projectId) ? held.projectId : null
   return {
     what: 'session',
@@ -86,6 +89,7 @@ export function opening(raw: unknown, ticket: string, program: Identity, watch =
     ...(projectId ? { projectId } : {}),
     place,
     session,
+    ...(held.exact === true ? { exact: true as const } : {}),
     ...(held.copy === true && session !== null ? { copy: true as const } : {}),
     ...(held.w === false ? { unwatched: true as const } : {}),
     cols,
